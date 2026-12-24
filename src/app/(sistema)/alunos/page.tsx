@@ -159,6 +159,12 @@ async function ListaAlunos({
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
+        {primeiro(sp.excluido) && (
+          <p role="status" className="rounded-xl bg-sucesso-claro p-3 font-semibold text-sucesso">
+            Aluno excluído.
+            {primeiro(sp.pasta) === "erro" && " A pasta no Drive não pôde ir para a lixeira; apague-a manualmente."}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className={tituloPagina}>Alunos</h1>
           <Link href="/alunos/novo" className={botaoPrimario}>

@@ -18,8 +18,10 @@ Sistema interno para os donos de uma escola (EJA, supletivo, pós EAD): cadastro
 ## Regras
 - RLS em toda tabela. Nunca desativar para "fazer funcionar".
 - Chave secreta do Supabase e credenciais do Google nunca vão para o cliente nem para o Git.
-- Nada de excluir alunos: usar status `cancelado`.
-- `historico` é escrito apenas por trigger.
+- Aluno real que sai: status `cancelado`. Excluir só pela função `excluir_aluno` (botão na ficha, senha de
+  exclusão conferida no banco; decisão de 24/12/2026 para testes com alunos fictícios). Apaga também a pasta no Drive.
+- `historico` é escrito apenas por trigger e só é apagado junto com o aluno, por `excluir_aluno`.
+  `atividades` nunca é alterado nem apagado.
 - Schema só muda por migration em `supabase/migrations/`.
 - Dados reais de alunos nunca em seeds, testes ou logs.
 - Datas exibidas em dd/mm/aaaa, fuso America/Sao_Paulo. CPF salvo só com números.
@@ -126,7 +128,7 @@ PLATAFORMA_CHAVE=
 - Vários cursos por cadastro, com quantidade (ex.: 1 Médio + 1 Técnico, 2 Fundamental): cada unidade é uma
   matrícula; contrato comum copiado para todas; valor por matrícula. Migration `fase3_varios_cursos`.
 - Feito: Configurações (listas, documentos obrigatórios, registro de atividades), lista de alunos, cadastro em
-  4 etapas, ficha. Falta: editar dados e mudar situação.
+  4 etapas, ficha, edição e mudança de situação (`/alunos/[id]/editar`), exclusão com senha.
 - Aluno sem foto de perfil: só iniciais (`foto_drive_id` fica sem uso).
 - Fotos da entrega do certificado: tabela `fotos_entrega`, arquivos na pasta do aluno no Drive.
 - Ficha para impressão em `/alunos/[id]/imprimir` (A4; PDF pelo "Salvar como PDF" do navegador;

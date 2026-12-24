@@ -1,6 +1,9 @@
 "use server";
 
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { driveConfigurado, moverParaLixeira } from "@/lib/google/drive";
 import { decifrarSenha } from "@/lib/cripto/plataforma";
 
 // Mostra a senha da plataforma só quando alguém pede. A leitura passa pelo
@@ -19,4 +22,39 @@ export async function revelarSenha(matriculaId: string): Promise<{ senha: string
   } catch {
     return { senha: null, erro: "Não foi possível ler a senha (chave do servidor diferente?)." };
   }
+}
+
+export type EstadoExclusao = { erro: string | null; aviso?: string };
+
+// Exclusão protegida por senha: quem confere a senha é a função do banco.
+// Depois de apagar, manda a pasta do aluno no Drive para a lixeira.
+export async function excluirAluno(_: EstadoExclusao, fd: FormData): Promise<EstadoExclusao> {
+  const alunoId = String(fd.get("aluno_id") ?? "");
+  const senha = String(fd.get("senha") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(alunoId)) return { erro: "Aluno inválido." };
+  if (!senha) return { erro: "Digite a senha de exclusão." };
+  if (fd.get("confirmo") !== "on") return { erro: "Marque a confirmação." };
+
+  const supabase = await createClient();
+  const { data: pasta, error } = await supabase.rpc("excluir_aluno", { aluno: alunoId, senha });
+  if (error) {
+    if (error.code === "28P01") return { erro: "Senha incorreta." };
+    if (error.code === "P0002" && error.message.includes("senha")) {
+      return { erro: "A senha de exclusão ainda não foi definida no banco." };
+    }
+    if (error.code === "42501") return { erro: "Sua conta não tem permissão." };
+    return { erro: "Não foi possível excluir. Tente de novo." };
+  }
+
+  let aviso: string | undefined;
+  if (pasta) {
+    try {
+      if (!driveConfigurado()) throw new Error("Drive não configurado");
+      await moverParaLixeira(pasta);
+    } catch {
+      aviso = "pasta";
+    }
+  }
+  revalidatePath("/", "layout");
+  redirect(aviso ? "/alunos?excluido=1&pasta=erro" : "/alunos?excluido=1");
 }

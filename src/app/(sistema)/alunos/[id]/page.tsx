@@ -18,6 +18,7 @@ import {
 } from "@/lib/formatos";
 import { painel, selo, subMenuItem, tituloPainel } from "@/components/estilos";
 import { SenhaPlataforma } from "./senha-plataforma";
+import { ExcluirAluno } from "./excluir-aluno";
 
 export const metadata: Metadata = { title: "Ficha do aluno" };
 
@@ -160,6 +161,7 @@ async function Ficha({
         </section>
 
         <section className={`${painel} flex flex-wrap justify-around gap-4`} aria-label="Ações">
+          <Acao href={`/alunos/${id}/editar`} interno cor="bg-alerta-claro text-alerta" rotulo="Editar e situação" icone="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
           <Acao href={whatsapp} cor="bg-sucesso-claro text-sucesso" rotulo="WhatsApp" icone="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z" />
           <Acao
             href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
@@ -326,6 +328,12 @@ async function Ficha({
               );
             })}
           </ol>
+        </section>
+
+        <section className={`${painel} flex flex-col gap-2 border border-perigo-claro`}>
+          <h2 className="font-bold text-perigo">Excluir aluno</h2>
+          <p className="text-suave">Para apagar alunos de teste. Pede a senha de exclusão.</p>
+          <ExcluirAluno alunoId={aluno.id} nome={aluno.nome} />
         </section>
       </div>
 

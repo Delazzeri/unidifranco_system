@@ -548,6 +548,10 @@ export type Database = {
       }
     }
     Functions: {
+      excluir_aluno: {
+        Args: { aluno: string; senha: string }
+        Returns: string
+      }
       cadastrar_aluno: {
         Args: { aluno: Json; matricula: Json }
         Returns: string

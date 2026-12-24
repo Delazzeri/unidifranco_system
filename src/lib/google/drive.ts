@@ -95,3 +95,18 @@ export async function criarSessaoUpload({
   }
   return sessao;
 }
+
+// Manda um arquivo ou pasta criado pelo app para a lixeira do Drive
+// (files.update com trashed=true; recuperável por 30 dias na lixeira).
+export async function moverParaLixeira(arquivoId: string): Promise<void> {
+  const token = await obterAccessToken();
+  const resposta = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(arquivoId)}`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ trashed: true }),
+    },
+  );
+  if (!resposta.ok) throw new Error(`Drive recusou a lixeira (${resposta.status})`);
+}
