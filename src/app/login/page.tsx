@@ -18,23 +18,24 @@ const DESTAQUES = [
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row">
-      <section className="relative isolate flex flex-col justify-between gap-10 overflow-hidden bg-marinho px-6 py-8 text-white sm:px-10 lg:w-[55%] lg:px-16 lg:py-12">
-        {/* Foto de formatura ao fundo, coberta por um degradê azul da marca */}
-        <Image
-          src={fundoLogin}
-          alt=""
-          fill
-          priority
-          placeholder="blur"
-          sizes="(min-width: 1024px) 55vw, 100vw"
-          className="-z-20 object-cover object-[60%_center]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(160deg,rgb(0_23_128/0.96)_0%,rgb(0_23_128/0.86)_45%,rgb(0_115_180/0.72)_100%)]"
-        />
-        <Image src={logoBranco} alt="UniDiFranco" className="h-auto w-44 lg:w-52" priority />
+    <div className="relative isolate min-h-screen overflow-hidden bg-marinho text-white">
+      {/* Foto de formatura na tela toda, coberta por um degradê azul da marca */}
+      <Image
+        src={fundoLogin}
+        alt=""
+        fill
+        priority
+        placeholder="blur"
+        sizes="100vw"
+        className="-z-20 object-cover object-[60%_center]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(110deg,rgb(0_23_128/0.96)_0%,rgb(0_23_128/0.86)_45%,rgb(0_115_180/0.62)_100%)]"
+      />
+      <div className="mx-auto flex min-h-screen max-w-7xl flex-col gap-8 px-5 py-8 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:px-16 lg:py-12">
+      <section className="flex flex-col justify-between gap-10 lg:self-stretch">
+        <Image src={logoBranco} alt="UniDiFranco" sizes="208px" className="h-auto w-44 lg:w-52" priority />
 
         <div className="hidden max-w-xl flex-col gap-10 lg:flex">
           <div className="flex flex-col gap-4">
@@ -54,7 +55,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="hidden text-sm text-[#9fb0e6] lg:block">
+        <p className="hidden text-sm text-[#b9c6ee] lg:block">
           © UniDiFranco ·{" "}
           <Link href="/privacidade" className="underline-offset-4 hover:text-white hover:underline">
             Política de Privacidade
@@ -63,8 +64,8 @@ export default function LoginPage() {
 
       </section>
 
-      <main className="flex flex-1 items-center justify-center bg-fundo px-4 py-10 sm:px-8">
-        <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_60px_-20px_rgb(0_23_128/0.25)] ring-1 ring-borda sm:p-10">
+      <main className="flex w-full justify-center lg:w-auto">
+        <div className="w-full max-w-md rounded-3xl bg-white p-8 text-tinta shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45)] sm:p-10">
           <div className="mb-7">
             <h2 className="font-titulo text-3xl font-semibold text-marinho">Bem-vindo de volta</h2>
             <p className="mt-1 text-suave">Entre com a sua conta da equipe.</p>
@@ -88,6 +89,14 @@ export default function LoginPage() {
           </p>
         </div>
       </main>
+
+      <p className="text-center text-sm text-[#b9c6ee] lg:hidden">
+        © UniDiFranco ·{" "}
+        <Link href="/privacidade" className="underline underline-offset-4">
+          Política de Privacidade
+        </Link>
+      </p>
+      </div>
     </div>
   );
 }
