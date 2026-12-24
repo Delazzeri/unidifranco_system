@@ -1,6 +1,7 @@
 import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Form from "next/form";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -166,7 +167,7 @@ async function ListaAlunos({
         </section>
 
         {/* Busca no estilo do Google: lupa, campo e botão dentro da mesma caixa */}
-        <form
+        <Form
           action="/alunos"
           className="flex h-14 items-center gap-2 rounded-2xl border border-borda bg-white pr-1.5 pl-4 shadow-[0_2px_10px_rgb(0_23_128/0.06)] focus-within:border-azul focus-within:ring-2 focus-within:ring-azul/25"
         >
@@ -189,7 +190,7 @@ async function ListaAlunos({
           <button type="submit" className={`${botaoPrimario} shrink-0 rounded-xl`}>
             Buscar
           </button>
-        </form>
+        </Form>
 
         <section className={`${painel} overflow-x-auto p-2`}>
           {filtrada.length === 0 ? (
