@@ -36,3 +36,13 @@ body {
     background: #fff;
   }
 }
+
+/* Fundo da marca: azul-marinho com pontilhado sutil e brilho azul. */
+.fundo-marca {
+  background-color: var(--color-marinho);
+  background-image:
+    radial-gradient(circle at 85% 10%, rgb(0 115 180 / 0.55), transparent 45%),
+    radial-gradient(circle at 0% 100%, rgb(0 115 180 / 0.35), transparent 40%),
+    radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
+}
