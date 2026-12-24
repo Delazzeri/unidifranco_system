@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { VincularGoogle } from "./vincular-google";
+import { TesteDrive } from "./teste-drive";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -11,6 +12,7 @@ export default function Page() {
       <Suspense fallback={null}>
         <VincularGoogle />
       </Suspense>
+      <TesteDrive />
     </div>
   );
 }
