@@ -20,6 +20,8 @@ export type Database = {
           bairro: string | null
           cidade: string | null
           cidade_ibge: number | null
+          cep: string | null
+          pagamento_observacao: string | null
           como_conheceu: string | null
           consentimento_marketing_em: string | null
           cpf: string
@@ -45,6 +47,8 @@ export type Database = {
           bairro?: string | null
           cidade?: string | null
           cidade_ibge?: number | null
+          cep?: string | null
+          pagamento_observacao?: string | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null
           cpf: string
@@ -69,6 +73,8 @@ export type Database = {
           bairro?: string | null
           cidade?: string | null
           cidade_ibge?: number | null
+          cep?: string | null
+          pagamento_observacao?: string | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null
           cpf?: string
@@ -436,6 +442,40 @@ export type Database = {
           },
         ]
       }
+      pagamentos: {
+        Row: {
+          aluno_id: string
+          cobranca: string | null
+          criado_em: string
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          id: string
+          parcelas: number
+          primeiro_vencimento: string | null
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          aluno_id: string
+          cobranca?: string | null
+          criado_em?: string
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          id?: string
+          parcelas?: number
+          primeiro_vencimento?: string | null
+          valor: number
+        }
+        Update: {
+          aluno_id?: string
+          cobranca?: string | null
+          criado_em?: string
+          forma?: Database["public"]["Enums"]["forma_pagamento"]
+          id?: string
+          parcelas?: number
+          primeiro_vencimento?: string | null
+          valor?: number
+        }
+        Relationships: []
+      }
       perfis: {
         Row: {
           ativo: boolean
@@ -552,15 +592,14 @@ export type Database = {
         Args: { aluno: string; senha: string }
         Returns: string
       }
-      cadastrar_aluno: {
-        Args: { aluno: Json; matricula: Json }
-        Returns: string
-      }
+      cadastrar_aluno:
+        | { Args: { aluno: Json; matricula: Json }; Returns: string }
+        | { Args: { aluno: Json; matricula: Json; pagamentos: Json }; Returns: string }
       usuario_ativo: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       documento_status: "pendente" | "enviado" | "conferido"
-      forma_pagamento: "credito" | "debito" | "pix" | "boleto"
+      forma_pagamento: "credito" | "debito" | "pix" | "boleto" | "dinheiro"
       matricula_status:
         | "matriculado"
         | "em_curso"
@@ -698,7 +737,7 @@ export const Constants = {
   public: {
     Enums: {
       documento_status: ["pendente", "enviado", "conferido"],
-      forma_pagamento: ["credito", "debito", "pix", "boleto"],
+      forma_pagamento: ["credito", "debito", "pix", "boleto", "dinheiro"],
       matricula_status: [
         "matriculado",
         "em_curso",

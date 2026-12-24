@@ -1,9 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { salvarAluno, salvarMatricula, type EstadoEdicao } from "./actions";
+import { salvarAluno, salvarMatricula, salvarPagamentos, type EstadoEdicao } from "./actions";
+import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagamentos";
 import { CampoCidade } from "@/components/campo-cidade";
-import { FORMA_PAGAMENTO, PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone } from "@/lib/formatos";
+import { CampoSenha } from "@/components/campo-senha";
+import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone } from "@/lib/formatos";
 import { botaoPrimario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -58,7 +60,18 @@ export function FormAluno({ aluno }: { aluno: Aluno }) {
           <input name="email" type="email" maxLength={150} defaultValue={aluno.email ?? ""} className={campo} />
         </label>
       </div>
-      <div className="grid gap-4 sm:grid-cols-[110px_1fr_1fr]">
+      <div className="grid gap-4 sm:grid-cols-[140px_110px_1fr_1fr]">
+        <label className={rotulo}>
+          CEP
+          <input
+            name="cep"
+            inputMode="numeric"
+            pattern="\d{5}-?\d{3}"
+            title="8 números"
+            defaultValue={aluno.cep ? `${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}` : ""}
+            className={campo}
+          />
+        </label>
         <CampoCidade ufInicial={aluno.uf ?? "RS"} cidadeInicial={aluno.cidade ?? ""} />
         <label className={rotulo}>
           Bairro *
@@ -132,7 +145,6 @@ export function FormMatricula({
 }) {
   const [estado, acao, salvando] = useActionState(salvarMatricula, inicial);
   const [status, setStatus] = useState(m.status);
-  const [forma, setForma] = useState(m.forma_pagamento ?? "");
   const precisaConclusao = status === "concluido" || status === "certificado_retirado";
 
   return (
@@ -238,37 +250,6 @@ export function FormMatricula({
             className={campo}
           />
         </label>
-        <label className={rotulo}>
-          Forma de pagamento
-          <select name="forma_pagamento" value={forma} onChange={(e) => setForma(e.target.value)} className={campo}>
-            <option value="">Não informada</option>
-            {Object.entries(FORMA_PAGAMENTO).map(([v, r]) => (
-              <option key={v} value={v}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
-        {forma === "boleto" && (
-          <>
-            <label className={rotulo}>
-              Condições do boleto
-              <input name="boleto_condicoes" maxLength={200} defaultValue={m.boleto_condicoes ?? ""} className={campo} />
-            </label>
-            <label className={rotulo}>
-              Primeira parcela
-              <input name="boleto_primeira_parcela" type="date" defaultValue={m.boleto_primeira_parcela ?? ""} className={campo} />
-            </label>
-            <label className={rotulo}>
-              Última parcela
-              <input name="boleto_ultima_parcela" type="date" defaultValue={m.boleto_ultima_parcela ?? ""} className={campo} />
-            </label>
-            <label className={rotulo}>
-              Cobrança
-              <input name="boleto_cobranca" maxLength={200} defaultValue={m.boleto_cobranca ?? ""} className={campo} />
-            </label>
-          </>
-        )}
       </div>
 
       <div className="grid gap-4 border-t border-[#eef1f6] pt-4 sm:grid-cols-2">
@@ -279,9 +260,8 @@ export function FormMatricula({
         <div className="flex flex-col gap-1.5">
           <label className={rotulo}>
             {m.plataforma_senha_cifrada ? "Nova senha da plataforma" : "Senha da plataforma"}
-            <input
+            <CampoSenha
               name="plataforma_senha"
-              type="password"
               maxLength={200}
               autoComplete="new-password"
               placeholder={m.plataforma_senha_cifrada ? "Em branco mantém a atual" : ""}
@@ -300,6 +280,30 @@ export function FormMatricula({
       <Retorno estado={estado} salvando={salvando} />
       <button type="submit" disabled={salvando} className={`${botaoPrimario} self-end`}>
         {salvando ? "Salvando…" : "Salvar matrícula"}
+      </button>
+    </form>
+  );
+}
+
+export function FormPagamentos({
+  alunoId,
+  total,
+  iniciais,
+  observacao,
+}: {
+  alunoId: string;
+  total: number;
+  iniciais: LinhaPagamento[];
+  observacao: string;
+}) {
+  const [estado, acao, salvando] = useActionState(salvarPagamentos, inicial);
+  return (
+    <form onSubmit={enviar(acao)} className={`${painel} flex flex-col gap-4`}>
+      <input type="hidden" name="aluno_id" value={alunoId} />
+      <EditorPagamentos total={total} iniciais={iniciais} observacao={observacao} />
+      <Retorno estado={estado} salvando={salvando} />
+      <button type="submit" disabled={salvando} className={`${botaoPrimario} self-end`}>
+        {salvando ? "Salvando…" : "Salvar pagamento"}
       </button>
     </form>
   );

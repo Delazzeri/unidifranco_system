@@ -18,6 +18,7 @@ import {
   subMenuAtivo,
   subMenuItem,
   tituloPagina,
+  colunaFixa,
 } from "@/components/estilos";
 
 export const metadata: Metadata = { title: "Alunos" };
@@ -129,7 +130,7 @@ async function ListaAlunos({
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       {/* Menu secundário: situação e polo */}
-      <nav aria-label="Filtros de alunos" className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 lg:w-56 lg:shrink-0 lg:flex-col">
+      <nav aria-label="Filtros de alunos" className={`flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
         <span className="hidden px-3 pb-1 text-xs font-bold tracking-wider text-suave lg:block">SITUAÇÃO</span>
         <Link href={link({ q: filtros.q }, {})} className={`${subMenuItem} shrink-0 gap-3 ${!filtros.situacao && !filtros.polo && !filtros.pendentes ? subMenuAtivo : ""}`}>
           Todos <span className="text-sm opacity-70">{lista.length}</span>
@@ -260,7 +261,7 @@ async function ListaAlunos({
       </div>
 
       {/* Painel de destaque */}
-      <aside className="flex flex-col gap-3 rounded-2xl bg-azul p-5 text-white xl:w-72 xl:shrink-0">
+      <aside className={`flex flex-col gap-3 rounded-2xl bg-azul p-5 text-white ${colunaFixa} lg:w-72 lg:shrink-0`}>
         <h2 className="font-titulo text-lg font-semibold">Atenção</h2>
         {atencao.length === 0 ? (
           <p className="text-[#d8e9f6]">Nada urgente por enquanto.</p>

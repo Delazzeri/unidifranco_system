@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
 import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Json } from "@/lib/supabase/database.types";
+import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 
 export type EstadoCadastro = { erro: string | null };
 
@@ -43,6 +44,8 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const cidade = texto(fd, "cidade", 100);
   const cidadeIbge = Number(fd.get("cidade_ibge")) || null;
   const bairro = texto(fd, "bairro", 100);
+  const cep = somenteDigitos(String(fd.get("cep") ?? ""));
+  if (cep && cep.length !== 8) return { erro: "CEP precisa ter 8 números." };
 
   if (!nome || nome.length < 3) return { erro: "Informe o nome completo do aluno." };
   if (!cpfValido(cpf)) return { erro: "CPF inválido. Confira os números." };
@@ -59,24 +62,21 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const instituicaoId = id(fd, "instituicao_id");
   const provas = opcao(fd, "provas", Constants.public.Enums.modalidade_prova);
   const meses = Number(fd.get("periodo_plataforma_meses"));
-  const formaPagamento = opcao(fd, "forma_pagamento", Constants.public.Enums.forma_pagamento);
   if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição certificadora." };
   if (!provas) return { erro: "Escolha como serão as provas." };
   if (!Number.isInteger(meses) || meses < 1 || meses > 120) {
     return { erro: "Informe o período de acesso à plataforma em meses." };
   }
-  if (!formaPagamento) return { erro: "Escolha a forma de pagamento." };
+  const { pagamentos, erro: erroPagamento } = lerPagamentos(fd);
+  if (erroPagamento) return { erro: erroPagamento };
+  const total = precos.reduce<number>((s, p) => s + (p ?? 0), 0);
+  const erroSoma = conferirSoma(pagamentos, total);
+  if (erroSoma) return { erro: erroSoma };
 
   const prazoMin = data(fd, "prazo_min_conclusao");
   const prazoMax = data(fd, "prazo_max_conclusao");
   if (prazoMin && prazoMax && prazoMax < prazoMin) {
     return { erro: "O prazo máximo precisa ser depois do prazo mínimo." };
-  }
-  const boleto = formaPagamento === "boleto";
-  const primeira = boleto ? data(fd, "boleto_primeira_parcela") : null;
-  const ultima = boleto ? data(fd, "boleto_ultima_parcela") : null;
-  if (primeira && ultima && ultima < primeira) {
-    return { erro: "A última parcela precisa ser depois da primeira." };
   }
 
   const senha = String(fd.get("plataforma_senha") ?? "");
@@ -98,6 +98,8 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     cidade,
     cidade_ibge: cidadeIbge,
     bairro,
+    cep: cep || null,
+    pagamento_observacao: texto(fd, "pagamento_observacao", 500),
     genero: texto(fd, "genero", 50),
     escolaridade: texto(fd, "escolaridade", 100),
     como_conheceu: texto(fd, "como_conheceu", 150),
@@ -116,11 +118,6 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     prazo_max_conclusao: prazoMax,
     liberacao_login: data(fd, "liberacao_login"),
     periodo_plataforma_meses: meses,
-    forma_pagamento: formaPagamento,
-    boleto_condicoes: boleto ? texto(fd, "boleto_condicoes", 200) : null,
-    boleto_primeira_parcela: primeira,
-    boleto_ultima_parcela: ultima,
-    boleto_cobranca: boleto ? texto(fd, "boleto_cobranca", 200) : null,
     plataforma_email: texto(fd, "plataforma_email", 150),
     plataforma_senha_cifrada: senhaCifrada,
   };
@@ -130,6 +127,7 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const { data: novoId, error } = await supabase.rpc("cadastrar_aluno", {
     aluno: aluno as Json,
     matricula: matriculas as Json,
+    pagamentos: pagamentos as Json,
   });
 
   if (error || !novoId) {

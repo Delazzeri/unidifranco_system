@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { descreverPagamento } from "@/lib/pagamentos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado } from "@/lib/google/drive";
 import {
-  FORMA_PAGAMENTO,
   PROVAS,
   STATUS_MATRICULA,
   formatarCPF,
@@ -16,7 +16,7 @@ import {
   numeroMatricula,
   somenteDigitos,
 } from "@/lib/formatos";
-import { painel, selo, subMenuItem, tituloPainel } from "@/components/estilos";
+import { colunaFixa, painel, selo, subMenuItem, tituloPainel } from "@/components/estilos";
 import { SenhaPlataforma } from "./senha-plataforma";
 import { ExcluirAluno } from "./excluir-aluno";
 
@@ -62,7 +62,7 @@ async function Ficha({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pendencias }, { data: historico }, { data: perfis }, { data: fotos }] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pendencias }, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -83,6 +83,7 @@ async function Ficha({
         .limit(30),
       supabase.from("perfis").select("id, nome"),
       supabase.from("fotos_entrega").select("id, drive_file_id, nome_arquivo, enviado_em").eq("aluno_id", id).order("enviado_em"),
+      supabase.from("pagamentos").select("id, forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", id).order("criado_em"),
     ]);
 
   if (!aluno) notFound();
@@ -99,7 +100,7 @@ async function Ficha({
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <nav aria-label="Seções da ficha" className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 lg:sticky lg:top-20 lg:w-56 lg:shrink-0 lg:flex-col">
+      <nav aria-label="Seções da ficha" className={`flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
         <Link href="/alunos" className={`${subMenuItem} shrink-0 font-semibold text-azul`}>
           ← Todos os alunos
         </Link>
@@ -293,22 +294,21 @@ async function Ficha({
             <Linha key={m.id} rotulo={m.curso?.nome ?? "Curso"} valor={formatarMoeda(m.preco)} />
           ))}
           <Linha rotulo="Total" valor={formatarMoeda(total)} forte />
-          {(() => {
-            const m = matriculas?.[0];
-            if (!m) return null;
-            return (
-              <>
-                <Linha rotulo="Forma de pagamento" valor={m.forma_pagamento ? FORMA_PAGAMENTO[m.forma_pagamento] : null} />
-                {m.forma_pagamento === "boleto" && (
-                  <>
-                    <Linha rotulo="Condições" valor={m.boleto_condicoes} />
-                    <Linha rotulo="Parcelas" valor={`${formatarData(m.boleto_primeira_parcela)} a ${formatarData(m.boleto_ultima_parcela)}`} />
-                    <Linha rotulo="Cobrança" valor={m.boleto_cobranca} />
-                  </>
-                )}
-              </>
-            );
-          })()}
+          <h3 className="mt-2 font-semibold text-suave">{(pagamentos ?? []).length > 1 ? "Pagamento combinado" : "Pagamento"}</h3>
+          {(pagamentos ?? []).length === 0 && <p className="text-suave">Forma de pagamento não informada.</p>}
+          {(pagamentos ?? []).map((p) => (
+            <div key={p.id} className="flex flex-col gap-0.5">
+              <p className="font-semibold">{descreverPagamento(p)}</p>
+              {p.forma === "boleto" && (p.primeiro_vencimento || p.cobranca) && (
+                <p className="text-sm text-suave">
+                  {p.primeiro_vencimento && `1º vencimento ${formatarData(p.primeiro_vencimento)}`}
+                  {p.primeiro_vencimento && p.cobranca && " · "}
+                  {p.cobranca && `Cobrança: ${p.cobranca}`}
+                </p>
+              )}
+            </div>
+          ))}
+          {aluno.pagamento_observacao && <Linha rotulo="Observações" valor={aluno.pagamento_observacao} />}
         </section>
 
         <section id="historico" className={`${painel} flex scroll-mt-20 flex-col gap-2`}>
@@ -337,7 +337,7 @@ async function Ficha({
         </section>
       </div>
 
-      <aside className="flex flex-col items-center gap-3 rounded-2xl bg-azul p-6 text-center text-white xl:sticky xl:top-20 xl:w-72 xl:shrink-0">
+      <aside className={`flex flex-col items-center gap-3 rounded-2xl bg-azul p-6 text-center text-white ${colunaFixa} lg:w-72 lg:shrink-0`}>
         <span className="flex h-24 w-24 items-center justify-center rounded-full border-[3px] border-white bg-white/20 font-titulo text-3xl font-semibold">
           {iniciais(aluno.nome)}
         </span>
@@ -350,6 +350,7 @@ async function Ficha({
           <Dado rotulo="WhatsApp" valor={formatarTelefone(aluno.telefone)} />
           <Dado rotulo="Nascimento" valor={formatarData(aluno.nascimento)} />
           <Dado rotulo="Cidade" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""} · ${aluno.bairro ?? ""}` : "—"} />
+          {aluno.cep && <Dado rotulo="CEP" valor={`${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}`} />}
           {aluno.email && <Dado rotulo="E-mail" valor={aluno.email} />}
         </dl>
       </aside>

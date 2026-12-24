@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { tituloPagina } from "@/components/estilos";
-import { FormAluno, FormMatricula } from "./formularios";
+import { FormAluno, FormMatricula, FormPagamentos } from "./formularios";
 
 export const metadata: Metadata = { title: "Editar aluno" };
 
@@ -22,14 +22,17 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
 
   const supabase = await createClient();
   const ordem = { ascending: true } as const;
-  const [{ data: aluno }, { data: matriculas }, { data: polos }, { data: instituicoes }, { data: vendedores }] = await Promise.all([
+  const [{ data: aluno }, { data: matriculas }, { data: polos }, { data: instituicoes }, { data: vendedores }, { data: pagamentos }] = await Promise.all([
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase.from("matriculas").select("*, curso:cursos(nome)").eq("aluno_id", id).order("data_inicio"),
     supabase.from("polos").select("id, nome, ativo").order("nome", ordem),
     supabase.from("instituicoes_certificadoras").select("id, nome, ativo").order("nome", ordem),
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
+    supabase.from("pagamentos").select("*").eq("aluno_id", id).order("criado_em"),
   ]);
   if (!aluno) notFound();
+  const total = (matriculas ?? []).filter((m) => m.status !== "cancelado").reduce((s, m) => s + (m.preco ?? 0), 0);
+  const moeda = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
@@ -44,6 +47,18 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
       {(matriculas ?? []).map((m) => (
         <FormMatricula key={m.id} matricula={m} polos={polos ?? []} instituicoes={instituicoes ?? []} vendedores={vendedores ?? []} />
       ))}
+      <FormPagamentos
+        alunoId={aluno.id}
+        total={total}
+        observacao={aluno.pagamento_observacao ?? ""}
+        iniciais={(pagamentos ?? []).map((p) => ({
+          forma: p.forma,
+          valor: moeda(p.valor),
+          parcelas: p.parcelas,
+          vencimento: p.primeiro_vencimento ?? "",
+          cobranca: p.cobranca ?? "",
+        }))}
+      />
     </div>
   );
 }

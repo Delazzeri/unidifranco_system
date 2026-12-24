@@ -13,3 +13,7 @@ export const selo = "inline-block rounded-md px-2.5 py-0.5 text-sm font-semibold
 export const subMenuItem =
   "flex items-center justify-between rounded-xl px-3 py-2.5 text-[15px] text-[#2a3352] hover:bg-fundo";
 export const subMenuAtivo = "bg-marinho text-white hover:bg-marinho";
+
+// Coluna lateral que fica parada enquanto só o meio rola (computador).
+export const colunaFixa =
+  "lg:sticky lg:top-0 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto";

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { descreverPagamento } from "@/lib/pagamentos";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
-  FORMA_PAGAMENTO,
   PROVAS,
   STATUS_MATRICULA,
   formatarCPF,
@@ -36,7 +36,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }] = await Promise.all([
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }] = await Promise.all([
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("matriculas")
@@ -45,13 +45,13 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
       .order("data_inicio"),
     supabase.from("tipos_documento").select("id, nome, obrigatorio").order("nome"),
     supabase.from("documentos").select("tipo_id, status, enviado_em").eq("aluno_id", id),
+    supabase.from("pagamentos").select("id, forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", id).order("criado_em"),
   ]);
   if (!aluno) notFound();
 
   const entregues = new Map((documentos ?? []).filter((d) => d.status !== "pendente").map((d) => [d.tipo_id, d]));
   const docs = (tipos ?? []).filter((t) => t.obrigatorio || entregues.has(t.id));
   const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
-  const pagamento = matriculas?.[0];
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -80,6 +80,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
             <Campo rotulo="E-mail" valor={aluno.email} />
             <Campo rotulo="Cidade/UF" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""}` : null} />
             <Campo rotulo="Bairro" valor={aluno.bairro} />
+            <Campo rotulo="CEP" valor={aluno.cep ? `${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}` : null} />
             <Campo rotulo="Gênero" valor={aluno.genero} />
             <Campo rotulo="Escolaridade" valor={aluno.escolaridade} />
             <Campo rotulo="Como conheceu" valor={aluno.como_conheceu} />
@@ -111,14 +112,19 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
         <Secao titulo="Financeiro">
           <Grade>
             <Campo rotulo="Total" valor={formatarMoeda(total)} />
-            <Campo rotulo="Forma de pagamento" valor={pagamento?.forma_pagamento ? FORMA_PAGAMENTO[pagamento.forma_pagamento] : null} />
-            {pagamento?.forma_pagamento === "boleto" && (
-              <>
-                <Campo rotulo="Condições" valor={pagamento.boleto_condicoes} />
-                <Campo rotulo="Parcelas" valor={`${formatarData(pagamento.boleto_primeira_parcela)} a ${formatarData(pagamento.boleto_ultima_parcela)}`} />
-                <Campo rotulo="Cobrança" valor={pagamento.boleto_cobranca} />
-              </>
-            )}
+            {(pagamentos ?? []).length === 0 && <Campo rotulo="Forma de pagamento" valor={null} />}
+            {(pagamentos ?? []).map((p, i) => (
+              <Campo
+                key={p.id}
+                rotulo={(pagamentos ?? []).length > 1 ? `Pagamento ${i + 1}` : "Pagamento"}
+                valor={[
+                  descreverPagamento(p),
+                  p.primeiro_vencimento ? `1º venc. ${formatarData(p.primeiro_vencimento)}` : "",
+                  p.cobranca ? `cobrança: ${p.cobranca}` : "",
+                ].filter(Boolean).join(" · ")}
+              />
+            ))}
+            {aluno.pagamento_observacao && <Campo rotulo="Observações" valor={aluno.pagamento_observacao} largo />}
           </Grade>
         </Secao>
 

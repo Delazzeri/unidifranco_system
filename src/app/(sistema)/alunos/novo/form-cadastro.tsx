@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { cadastrarAluno, type EstadoCadastro } from "./actions";
+import { CampoSenha } from "@/components/campo-senha";
+import { EditorPagamentos } from "@/components/editor-pagamentos";
 import {
-  FORMA_PAGAMENTO,
   PROVAS,
   UFS,
   formatarMoeda,
@@ -19,6 +20,7 @@ import {
   rotulo,
   tituloPagina,
   tituloPainel,
+  colunaFixa,
 } from "@/components/estilos";
 
 type Opcao = { id: string; nome: string };
@@ -49,12 +51,14 @@ export function FormCadastro({
   polos,
   instituicoes,
   vendedores,
+  bairros,
 }: {
   hoje: string;
   cursos: Curso[];
   polos: Opcao[];
   instituicoes: Opcao[];
   vendedores: Opcao[];
+  bairros: { cidade: string; bairro: string }[];
 }) {
   const [estado, acao, salvando] = useActionState(cadastrarAluno, { erro: null } as EstadoCadastro);
   const [etapa, setEtapa] = useState(0);
@@ -69,12 +73,13 @@ export function FormCadastro({
   const [municipios, setMunicipios] = useState<Municipio[]>([]);
   const [erroIbge, setErroIbge] = useState(false);
   const [cidade, setCidade] = useState("");
+  const [bairro, setBairro] = useState("");
+  const [cep, setCep] = useState("");
+  const [avisoCep, setAvisoCep] = useState<string | null>(null);
 
   // Cursos e financeiro
   const [quantidades, setQuantidades] = useState<Record<string, number>>({});
-  const [forma, setForma] = useState("");
   const [precos, setPrecos] = useState<Record<string, string>>({});
-  const [verSenha, setVerSenha] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -94,6 +99,38 @@ export function FormCadastro({
   const municipio = municipios.find(
     (m) => m.nome.localeCompare(cidade.trim(), "pt-BR", { sensitivity: "base" }) === 0,
   );
+
+  // CEP completo: busca UF, cidade e bairro no ViaCEP (o bairro pode vir vazio em cidades pequenas).
+  async function buscarCep(valor: string) {
+    const d = somenteDigitos(valor);
+    if (d.length !== 8) return;
+    setAvisoCep("Buscando CEP…");
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${d}/json/`);
+      const j = (await r.json()) as { erro?: unknown; uf?: string; localidade?: string; bairro?: string };
+      if (!r.ok || j.erro || !j.uf) {
+        setAvisoCep("CEP não encontrado. Preencha o endereço à mão.");
+        return;
+      }
+      if (j.uf !== uf) {
+        setMunicipios([]);
+        setUf(j.uf);
+      }
+      setCidade(j.localidade ?? "");
+      if (j.bairro) setBairro(j.bairro);
+      setAvisoCep(j.bairro ? null : "Cidade encontrada; digite o bairro.");
+    } catch {
+      setAvisoCep("Não foi possível consultar o CEP. Preencha o endereço à mão.");
+    }
+  }
+
+  const bairrosDaCidade = Array.from(
+    new Set(
+      bairros
+        .filter((b) => b.cidade.localeCompare(cidade.trim(), "pt-BR", { sensitivity: "base" }) === 0)
+        .map((b) => b.bairro),
+    ),
+  ).sort((x, y) => x.localeCompare(y, "pt-BR"));
 
   // Cada unidade escolhida vira uma matrícula (ex.: 2 × Fundamental = 2 linhas).
   const linhas = useMemo(
@@ -142,7 +179,7 @@ export function FormCadastro({
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <nav aria-label="Etapas do cadastro" className="flex flex-col gap-1 rounded-2xl bg-white p-4 lg:w-60 lg:shrink-0">
+      <nav aria-label="Etapas do cadastro" className={`flex flex-col gap-1 rounded-2xl bg-white p-4 ${colunaFixa} lg:w-60 lg:shrink-0`}>
         <Link href="/alunos" className="mb-2 font-semibold text-azul hover:underline">
           ← Cancelar
         </Link>
@@ -242,7 +279,25 @@ export function FormCadastro({
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-[110px_1fr_1fr]">
+          <div className="grid gap-4 sm:grid-cols-[160px_110px_1fr_1fr]">
+            <label className={rotulo}>
+              CEP
+              <input
+                name="cep"
+                inputMode="numeric"
+                pattern="\d{5}-?\d{3}"
+                title="8 números"
+                placeholder="00000-000"
+                value={cep}
+                onChange={(e) => {
+                  const d = somenteDigitos(e.target.value).slice(0, 8);
+                  setCep(d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d);
+                  if (d.length === 8) void buscarCep(d);
+                }}
+                className={campo}
+                autoComplete="off"
+              />
+            </label>
             <label className={rotulo}>
               Estado *
               <select
@@ -282,9 +337,24 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Bairro *
-              <input name="bairro" required maxLength={100} className={campo} />
+              <input
+                name="bairro"
+                required
+                maxLength={100}
+                list="lista-bairros"
+                value={bairro}
+                onChange={(e) => setBairro(e.target.value)}
+                className={campo}
+                autoComplete="off"
+              />
+              <datalist id="lista-bairros">
+                {bairrosDaCidade.map((b) => (
+                  <option key={b} value={b} />
+                ))}
+              </datalist>
             </label>
           </div>
+          {avisoCep && <p className="-mt-2 text-sm text-suave">{avisoCep}</p>}
           {erroIbge && (
             <p className="text-sm text-alerta">
               Não foi possível carregar a lista de cidades do IBGE. Digite o nome da cidade.
@@ -466,18 +536,7 @@ export function FormCadastro({
               </label>
               <label className={rotulo}>
                 Senha de acesso
-                <span className="flex gap-2">
-                  <input
-                    name="plataforma_senha"
-                    type={verSenha ? "text" : "password"}
-                    maxLength={200}
-                    autoComplete="new-password"
-                    className={campo}
-                  />
-                  <button type="button" onClick={() => setVerSenha((v) => !v)} className="shrink-0 px-2 font-semibold text-azul">
-                    {verSenha ? "Ocultar" : "Mostrar"}
-                  </button>
-                </span>
+                <CampoSenha name="plataforma_senha" maxLength={200} autoComplete="new-password" className={campo} />
               </label>
             </div>
           </div>
@@ -492,20 +551,6 @@ export function FormCadastro({
           className={`${painel} flex flex-col gap-5`}
         >
           <legend className="sr-only">Financeiro</legend>
-          <label className={`${rotulo} max-w-sm`}>
-            Forma de pagamento *
-            <select name="forma_pagamento" required value={forma} onChange={(e) => setForma(e.target.value)} className={campo}>
-              <option value="" disabled>
-                Escolha
-              </option>
-              {Object.entries(FORMA_PAGAMENTO).map(([v, r]) => (
-                <option key={v} value={v}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </label>
-
           <div className="flex flex-col gap-3">
             <h2 className={tituloPainel}>Valor de cada curso</h2>
             {linhas.map((l) => (
@@ -536,26 +581,9 @@ export function FormCadastro({
             )}
           </div>
 
-          {forma === "boleto" && (
-            <div className="grid gap-4 border-t border-[#eef1f6] pt-5 sm:grid-cols-2">
-              <label className={`${rotulo} sm:col-span-2`}>
-                Condições do boleto
-                <input name="boleto_condicoes" maxLength={200} placeholder="Ex.: 10 parcelas de R$ 120,00" className={campo} />
-              </label>
-              <label className={rotulo}>
-                Primeira parcela
-                <input name="boleto_primeira_parcela" type="date" className={campo} />
-              </label>
-              <label className={rotulo}>
-                Última parcela
-                <input name="boleto_ultima_parcela" type="date" className={campo} />
-              </label>
-              <label className={`${rotulo} sm:col-span-2`}>
-                Cobrança (plataforma ou responsável)
-                <input name="boleto_cobranca" maxLength={200} className={campo} />
-              </label>
-            </div>
-          )}
+          <div className="border-t border-[#eef1f6] pt-5">
+            <EditorPagamentos total={total} />
+          </div>
         </fieldset>
 
         {/* Etapa 4: revisão */}
@@ -571,7 +599,7 @@ export function FormCadastro({
             <dt className="text-suave">Cursos</dt>
             <dd>{linhas.map((l) => l.nome).join(", ") || "—"}</dd>
             <dt className="text-suave">Total</dt>
-            <dd>{formatarMoeda(total)} · {FORMA_PAGAMENTO[forma as keyof typeof FORMA_PAGAMENTO] ?? "—"}</dd>
+            <dd>{formatarMoeda(total)}</dd>
           </dl>
           <p className="mt-2 rounded-xl bg-azul-claro p-3 text-[#00456e]">
             Os documentos são anexados na ficha do aluno, depois de salvar.

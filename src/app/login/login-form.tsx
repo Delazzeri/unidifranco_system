@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
+import { CampoSenha } from "@/components/campo-senha";
 import { entrar, type EstadoLogin } from "@/lib/auth/actions";
 
 const estadoInicial: EstadoLogin = { erro: null };
@@ -18,7 +19,6 @@ function Icone({ d }: { d: string }) {
 
 export function LoginForm() {
   const [estado, acao, enviando] = useActionState(entrar, estadoInicial);
-  const [verSenha, setVerSenha] = useState(false);
 
   return (
     <form action={acao} className="flex flex-col gap-4">
@@ -31,17 +31,13 @@ export function LoginForm() {
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#33405f]">
         Senha
-        <span className="relative">
-          <Icone d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />
-          <input name="senha" type={verSenha ? "text" : "password"} autoComplete="current-password" required className={`${campo} pr-20`} />
-          <button
-            type="button"
-            onClick={() => setVerSenha((v) => !v)}
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg px-2 py-1 text-sm font-semibold text-azul hover:bg-fundo"
-          >
-            {verSenha ? "Ocultar" : "Mostrar"}
-          </button>
-        </span>
+        <CampoSenha
+          antes={<Icone d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4" />}
+          name="senha"
+          autoComplete="current-password"
+          required
+          className={campo}
+        />
       </label>
       {estado.erro && (
         <p role="alert" className="rounded-xl bg-perigo-claro px-3 py-2.5 text-sm font-semibold text-perigo">

@@ -95,11 +95,15 @@ export const STATUS_MATRICULA = {
 export type StatusMatricula = keyof typeof STATUS_MATRICULA;
 
 export const FORMA_PAGAMENTO = {
-  credito: "Cartão de crédito",
-  debito: "Cartão de débito",
   pix: "Pix",
+  dinheiro: "Dinheiro",
+  debito: "Cartão de débito",
+  credito: "Cartão de crédito",
   boleto: "Boleto",
 } as const;
+
+/** Formas que aceitam parcelamento (até 12x). */
+export const PARCELAVEL = new Set(["credito", "boleto"]);
 
 export const PROVAS = { online: "Online", presencial: "Presencial" } as const;
 

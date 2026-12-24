@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
 import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Database } from "@/lib/supabase/database.types";
+import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 
 export type EstadoEdicao = { erro: string | null; ok?: boolean };
 
@@ -44,6 +45,8 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
   const uf = opcao(fd, "uf", UFS);
   const cidade = texto(fd, "cidade", 100);
   const bairro = texto(fd, "bairro", 100);
+  const cep = somenteDigitos(String(fd.get("cep") ?? ""));
+  if (cep && cep.length !== 8) return { erro: "CEP precisa ter 8 números." };
 
   if (!alunoId) return { erro: "Aluno inválido." };
   if (!nome || nome.length < 3) return { erro: "Informe o nome completo." };
@@ -73,6 +76,7 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
       cidade,
       cidade_ibge: Number(fd.get("cidade_ibge")) || null,
       bairro,
+      cep: cep || null,
       genero: texto(fd, "genero", 50),
       escolaridade: texto(fd, "escolaridade", 100),
       como_conheceu: texto(fd, "como_conheceu", 150),
@@ -98,7 +102,6 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   const meses = texto(fd, "periodo_plataforma_meses") ? Number(fd.get("periodo_plataforma_meses")) : null;
   const prazoMin = data(fd, "prazo_min_conclusao");
   const prazoMax = data(fd, "prazo_max_conclusao");
-  const forma = opcao(fd, "forma_pagamento", Constants.public.Enums.forma_pagamento);
 
   if (!matriculaId || !status) return { erro: "Matrícula inválida." };
   if (!inicio) return { erro: "Informe a data do contrato." };
@@ -119,7 +122,6 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     return { erro: "Período da plataforma: de 1 a 120 meses." };
   }
 
-  const boleto = forma === "boleto";
   const dados: Database["public"]["Tables"]["matriculas"]["Update"] = {
     status,
     data_inicio: inicio,
@@ -137,11 +139,6 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     prazo_min_conclusao: prazoMin,
     prazo_max_conclusao: prazoMax,
     preco: lerMoeda(String(fd.get("preco") ?? "")),
-    forma_pagamento: forma,
-    boleto_condicoes: boleto ? texto(fd, "boleto_condicoes") : null,
-    boleto_primeira_parcela: boleto ? data(fd, "boleto_primeira_parcela") : null,
-    boleto_ultima_parcela: boleto ? data(fd, "boleto_ultima_parcela") : null,
-    boleto_cobranca: boleto ? texto(fd, "boleto_cobranca") : null,
     plataforma_email: texto(fd, "plataforma_email", 150),
   };
 
@@ -157,6 +154,41 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   const supabase = await createClient();
   const { error } = await supabase.from("matriculas").update(dados).eq("id", matriculaId);
   if (error) return { erro: erroBanco(error.code) };
+
+  revalidatePath("/", "layout");
+  return { erro: null, ok: true };
+}
+
+// Troca as formas de pagamento do aluno: grava as novas e só depois apaga as antigas,
+// para não perder nada se algo falhar no meio. Tudo fica no histórico e no registro de atividades.
+export async function salvarPagamentos(_: EstadoEdicao, fd: FormData): Promise<EstadoEdicao> {
+  const alunoId = id(fd, "aluno_id");
+  if (!alunoId) return { erro: "Aluno inválido." };
+  const { pagamentos, erro } = lerPagamentos(fd);
+  if (erro) return { erro };
+
+  const supabase = await createClient();
+  const [{ data: matriculas, error: e1 }, { data: antigos, error: e2 }] = await Promise.all([
+    supabase.from("matriculas").select("preco, status").eq("aluno_id", alunoId),
+    supabase.from("pagamentos").select("id").eq("aluno_id", alunoId),
+  ]);
+  if (e1 || e2) return { erro: erroBanco((e1 ?? e2)?.code) };
+  const total = (matriculas ?? []).filter((m) => m.status !== "cancelado").reduce((s, m) => s + (m.preco ?? 0), 0);
+  const erroSoma = conferirSoma(pagamentos, total);
+  if (erroSoma) return { erro: erroSoma };
+
+  const { error: e3 } = await supabase.from("pagamentos").insert(pagamentos.map((p) => ({ ...p, aluno_id: alunoId })));
+  if (e3) return { erro: erroBanco(e3.code) };
+  const ids = (antigos ?? []).map((p) => p.id);
+  if (ids.length) {
+    const { error: e4 } = await supabase.from("pagamentos").delete().in("id", ids);
+    if (e4) return { erro: erroBanco(e4.code) };
+  }
+  const { error: e5 } = await supabase
+    .from("alunos")
+    .update({ pagamento_observacao: texto(fd, "pagamento_observacao", 500) })
+    .eq("id", alunoId);
+  if (e5) return { erro: erroBanco(e5.code) };
 
   revalidatePath("/", "layout");
   return { erro: null, ok: true };

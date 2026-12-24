@@ -134,6 +134,12 @@ PLATAFORMA_CHAVE=
 - Ficha para impressão em `/alunos/[id]/imprimir` (A4; PDF pelo "Salvar como PDF" do navegador;
   sem a senha da plataforma). O `ficha.pdf` no Drive vem junto com o Drive.
 - Drive (pasta, anexos, fotos) adiado até a autorização com os sócios; a tela mostra o aviso.
+- Pagamento (24/12/2026, migration `fase3_pagamentos_cep`): tabela `pagamentos`, uma linha por forma (combinado =
+  várias linhas; soma confere com o total dos cursos), formas Pix, Dinheiro, Débito, Crédito e Boleto, parcelas de 1 a 12x
+  (crédito e boleto), observação livre em `alunos.pagamento_observacao`. Colunas `matriculas.forma_pagamento` e
+  `boleto_*` obsoletas. Cadastro pela `cadastrar_aluno(aluno, matricula, pagamentos)`.
+- Endereço: CEP opcional (`alunos.cep`) que preenche UF, cidade e bairro pelo ViaCEP; bairros já usados viram sugestão.
+- Layout: no computador só o meio rola; cabeçalho, trilho e colunas laterais ficam parados.
 
 ## Fase 4: acompanhamento (iniciada em 24/12/2026)
 
