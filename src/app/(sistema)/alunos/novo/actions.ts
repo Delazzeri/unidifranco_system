@@ -7,6 +7,7 @@ import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
 import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Json } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
+import { garantirPastaAluno, sincronizarDepois } from "@/lib/drive-aluno";
 
 export type EstadoCadastro = { erro: string | null };
 
@@ -136,6 +137,11 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     if (error?.code === "23514") return { erro: "Algum dado está fora do esperado. Confira as datas e valores." };
     return { erro: "Não foi possível salvar o cadastro. Tente de novo." };
   }
+
+  // Pasta no Drive já no cadastro; se o Drive falhar, o cadastro fica salvo e a ficha
+  // mostra o botão para tentar de novo (pasta_status = erro).
+  await garantirPastaAluno(supabase, novoId);
+  sincronizarDepois(supabase, novoId);
 
   revalidatePath("/", "layout");
   redirect(`/alunos/${novoId}?novo=1`);

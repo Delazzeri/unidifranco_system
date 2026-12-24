@@ -110,3 +110,108 @@ export async function moverParaLixeira(arquivoId: string): Promise<void> {
   );
   if (!resposta.ok) throw new Error(`Drive recusou a lixeira (${resposta.status})`);
 }
+
+const API = "https://www.googleapis.com/drive/v3";
+const PASTA = "application/vnd.google-apps.folder";
+
+async function chamar<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const token = await obterAccessToken();
+  const resposta = await fetch(url, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, ...(init.headers ?? {}) },
+    cache: "no-store",
+  });
+  if (!resposta.ok) {
+    // Só o status: o corpo pode trazer dados do arquivo.
+    const erro = new Error(`Drive respondeu ${resposta.status}`) as Error & { status?: number };
+    erro.status = resposta.status;
+    throw erro;
+  }
+  return (await resposta.json()) as T;
+}
+
+export type ArquivoDrive = {
+  id: string;
+  name: string;
+  mimeType: string;
+  parents?: string[];
+  trashed?: boolean;
+  size?: string;
+};
+
+/** Cria uma pasta (por padrão dentro de ALUNOS) e devolve o id. */
+export async function criarPasta(nome: string, paiId?: string): Promise<string> {
+  const pasta = await chamar<{ id: string }>(`${API}/files?fields=id`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify({
+      name: nome,
+      mimeType: PASTA,
+      parents: [paiId ?? variavel("GOOGLE_DRIVE_ROOT_FOLDER_ID")],
+    }),
+  });
+  return pasta.id;
+}
+
+export async function renomear(id: string, nome: string): Promise<void> {
+  await chamar(`${API}/files/${encodeURIComponent(id)}?fields=id`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json; charset=UTF-8" },
+    body: JSON.stringify({ name: nome }),
+  });
+}
+
+/** Dados de um arquivo criado pelo app; null se não existir mais. */
+export async function obterArquivo(id: string): Promise<ArquivoDrive | null> {
+  try {
+    return await chamar<ArquivoDrive>(
+      `${API}/files/${encodeURIComponent(id)}?fields=id,name,mimeType,parents,trashed,size`,
+    );
+  } catch (e) {
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
+  }
+}
+
+/**
+ * Envia um arquivo pequeno gerado no servidor (ex.: ficha.pdf). Com substituirId,
+ * troca o conteúdo do arquivo existente (mantém o mesmo link); se ele sumiu, cria outro.
+ */
+export async function enviarArquivo({
+  nome,
+  mimeType,
+  conteudo,
+  pastaId,
+  substituirId,
+}: {
+  nome: string;
+  mimeType: string;
+  conteudo: Uint8Array;
+  pastaId: string;
+  substituirId?: string | null;
+}): Promise<string> {
+  if (substituirId) {
+    try {
+      const atual = await chamar<{ id: string }>(
+        `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(substituirId)}?uploadType=media&fields=id`,
+        { method: "PATCH", headers: { "Content-Type": mimeType }, body: conteudo as BodyInit },
+      );
+      return atual.id;
+    } catch (e) {
+      if ((e as { status?: number }).status !== 404) throw e;
+    }
+  }
+  const limite = `unidifranco${Date.now()}`;
+  const meta = JSON.stringify({ name: nome, mimeType, parents: [pastaId] });
+  const corpo = new Blob([
+    `--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n`,
+    `--${limite}\r\nContent-Type: ${mimeType}\r\n\r\n`,
+    conteudo as BlobPart,
+    `\r\n--${limite}--`,
+  ]);
+  const novo = await chamar<{ id: string }>(
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+    { method: "POST", headers: { "Content-Type": `multipart/related; boundary=${limite}` }, body: corpo },
+  );
+  return novo.id;
+}

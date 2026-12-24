@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/formatos";
+import { sincronizarDepois } from "@/lib/drive-aluno";
 import type { AcaoRapida } from "@/lib/acompanhamento";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -48,7 +49,13 @@ export async function acaoRapida(matriculaId: string, acao: AcaoRapida): Promise
       return { erro: "Ação inválida." };
   }
 
-  const { error } = await supabase.from("matriculas").update(dados).eq("id", matriculaId);
+  const { data: salva, error } = await supabase
+    .from("matriculas")
+    .update(dados)
+    .eq("id", matriculaId)
+    .select("aluno_id")
+    .maybeSingle();
+  if (salva) sincronizarDepois(supabase, salva.aluno_id);
   if (error) {
     if (error.code === "23514") return { erro: "As datas não batem com as regras. Ajuste pela edição da ficha." };
     if (error.code === "42501") return { erro: "Sua conta não tem permissão." };

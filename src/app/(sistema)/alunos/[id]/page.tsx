@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado } from "@/lib/google/drive";
+import { BotaoConferido, BotaoSincronizar, EnviarDrive } from "./enviar-drive";
 import {
   PROVAS,
   STATUS_MATRICULA,
@@ -168,7 +169,7 @@ async function Ficha({
             href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
             cor="bg-azul-claro text-azul"
             rotulo="Pasta no Drive"
-            aviso={drivePronto ? "Pasta ainda não criada" : "Drive aguardando autorização"}
+            aviso={drivePronto ? (aluno.pasta_status === "erro" ? "Erro ao criar a pasta" : "Pasta ainda não criada") : "Drive não configurado"}
             icone="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
           />
           <Acao href={`/alunos/${id}/imprimir`} interno cor="bg-[#eceefb] text-marinho" rotulo="Imprimir / PDF" icone="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
@@ -210,10 +211,42 @@ async function Ficha({
             <h2 className={tituloPainel}>Documentos</h2>
             {pendentes.size > 0 && <span className="font-semibold text-alerta">{pendentes.size} pendente{pendentes.size > 1 ? "s" : ""}</span>}
           </div>
-          {!drivePronto && (
+          {!drivePronto ? (
             <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
-              Anexar arquivos fica disponível quando o Google Drive da escola for autorizado.
+              O Google Drive não está configurado neste servidor; anexar arquivos fica indisponível.
             </p>
+          ) : !aluno.drive_folder_id || aluno.pasta_status === "erro" ? (
+            <div className="flex flex-col gap-1 rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
+              <span>
+                {aluno.pasta_status === "erro"
+                  ? "Não foi possível criar a pasta do aluno no Drive."
+                  : "A pasta do aluno no Drive ainda não foi criada."}{" "}
+                Ela também é criada sozinha no primeiro anexo.
+              </span>
+              <BotaoSincronizar alunoId={aluno.id} rotulo="Criar pasta e ficha.pdf agora" />
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-start gap-x-4 gap-y-1 text-sm">
+              <a
+                href={`https://drive.google.com/drive/folders/${aluno.drive_folder_id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-azul hover:underline"
+              >
+                Abrir pasta no Drive
+              </a>
+              {aluno.ficha_drive_id && (
+                <a
+                  href={`https://drive.google.com/file/d/${aluno.ficha_drive_id}/view`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-azul hover:underline"
+                >
+                  Ver ficha.pdf
+                </a>
+              )}
+              <BotaoSincronizar alunoId={aluno.id} rotulo={aluno.ficha_drive_id ? "Atualizar ficha.pdf" : "Gerar ficha.pdf"} />
+            </div>
           )}
           <ul className="flex flex-col divide-y divide-[#eef1f6]">
             {docsPrincipais.map((t) => {
@@ -225,9 +258,26 @@ async function Ficha({
                     {t.obrigatorio && <span className="ml-2 text-xs font-semibold text-suave">obrigatório</span>}
                   </span>
                   {doc ? (
-                    <span className="font-semibold text-sucesso">Entregue {doc.enviado_em ? `em ${formatarData(doc.enviado_em)}` : ""}</span>
+                    <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                      <span className="font-semibold text-sucesso">Entregue {doc.enviado_em ? `em ${formatarData(doc.enviado_em)}` : ""}</span>
+                      {doc.drive_file_id && (
+                        <a
+                          href={`https://drive.google.com/file/d/${doc.drive_file_id}/view`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-azul hover:underline"
+                        >
+                          Ver
+                        </a>
+                      )}
+                      <BotaoConferido alunoId={aluno.id} documentoId={doc.id} conferido={doc.status === "conferido"} />
+                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Trocar" />}
+                    </span>
                   ) : (
-                    <span className="font-semibold text-alerta">Pendente</span>
+                    <span className="flex flex-wrap items-center justify-end gap-x-3">
+                      <span className="font-semibold text-alerta">Pendente</span>
+                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Anexar" />}
+                    </span>
                   )}
                 </li>
               );
@@ -246,8 +296,12 @@ async function Ficha({
               <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>
               <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
                 {docsOutros.map((t) => (
-                  <li key={t.id} className="flex justify-between gap-2 py-2 text-suave">
-                    {t.nome} <span>Não entregue</span>
+                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-suave">
+                    {t.nome}
+                    <span className="flex items-center gap-3">
+                      Não entregue
+                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Anexar" />}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -258,13 +312,11 @@ async function Ficha({
         <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className={tituloPainel}>Fotos da entrega do certificado</h2>
-            <button type="button" disabled={!drivePronto} className="font-semibold text-azul hover:underline disabled:cursor-not-allowed disabled:text-suave disabled:no-underline">
-              + Adicionar fotos
-            </button>
+            {drivePronto && <EnviarDrive alunoId={aluno.id} destino="foto" rotulo="+ Adicionar fotos" varios />}
           </div>
           {!drivePronto && (
             <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
-              As fotos são guardadas na pasta do aluno no Google Drive. Adicionar fica disponível quando o Drive da escola for autorizado.
+              As fotos são guardadas na pasta do aluno no Google Drive, que não está configurado neste servidor.
             </p>
           )}
           {(fotos ?? []).length === 0 ? (

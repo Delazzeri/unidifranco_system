@@ -6,6 +6,7 @@ import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
 import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Database } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
+import { sincronizarDepois } from "@/lib/drive-aluno";
 
 export type EstadoEdicao = { erro: string | null; ok?: boolean };
 
@@ -58,7 +59,7 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
   const supabase = await createClient();
   const { data: atual } = await supabase
     .from("alunos")
-    .select("consentimento_marketing_em")
+    .select("consentimento_marketing_em, nome")
     .eq("id", alunoId)
     .maybeSingle();
   if (!atual) return { erro: "Aluno não encontrado." };
@@ -86,6 +87,7 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
     })
     .eq("id", alunoId);
   if (error) return { erro: erroBanco(error.code) };
+  sincronizarDepois(supabase, alunoId, atual.nome !== nome);
 
   revalidatePath("/", "layout");
   return { erro: null, ok: true };
@@ -152,8 +154,14 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("matriculas").update(dados).eq("id", matriculaId);
+  const { data: salva, error } = await supabase
+    .from("matriculas")
+    .update(dados)
+    .eq("id", matriculaId)
+    .select("aluno_id")
+    .maybeSingle();
   if (error) return { erro: erroBanco(error.code) };
+  if (salva) sincronizarDepois(supabase, salva.aluno_id);
 
   revalidatePath("/", "layout");
   return { erro: null, ok: true };
@@ -189,6 +197,7 @@ export async function salvarPagamentos(_: EstadoEdicao, fd: FormData): Promise<E
     .update({ pagamento_observacao: texto(fd, "pagamento_observacao", 500) })
     .eq("id", alunoId);
   if (e5) return { erro: erroBanco(e5.code) };
+  sincronizarDepois(supabase, alunoId);
 
   revalidatePath("/", "layout");
   return { erro: null, ok: true };

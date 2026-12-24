@@ -3,7 +3,8 @@
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
 - Execute **somente a Fase 4**. Não antecipe fases. (Fases 1 e 3 concluídas em 24/12/2026; a 3 sem as partes do Drive.)
-- Pendência da Fase 2: autorizar o Drive na conta da escola (`npm run google:autorizar`), testar o upload local e na Vercel. A Fase 3 não pode depender disso para funcionar.
+- Fase 2: Drive autorizado na conta da escola em 24/12/2026 (pasta `ALUNOS` criada; variáveis na Vercel). Falha no Drive
+  nunca impede o cadastro. Partes do Drive da Fase 3 feitas em 24/12/2026, a pedido do usuário.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
 
 ## Produto
@@ -133,7 +134,11 @@ PLATAFORMA_CHAVE=
 - Fotos da entrega do certificado: tabela `fotos_entrega`, arquivos na pasta do aluno no Drive.
 - Ficha para impressão em `/alunos/[id]/imprimir` (A4; PDF pelo "Salvar como PDF" do navegador;
   sem a senha da plataforma). O `ficha.pdf` no Drive vem junto com o Drive.
-- Drive (pasta, anexos, fotos) adiado até a autorização com os sócios; a tela mostra o aviso.
+- Drive (24/12/2026): pasta do aluno criada no cadastro (ou no primeiro anexo / botão da ficha) e renomeada quando o nome
+  muda; documentos e fotos enviados do navegador direto para a pasta do aluno (o servidor confere que o arquivo está
+  na pasta antes de registrar); trocar documento manda o anterior para a lixeira; "conferido" marcado na ficha;
+  `ficha.pdf` (pdf-lib, sem a senha da plataforma) regravado em segundo plano a cada alteração (`alunos.ficha_drive_id`,
+  migration `fase3_drive_ficha`). Código em `src/lib/drive-aluno.ts` e `src/app/(sistema)/alunos/[id]/drive-actions.ts`.
 - Pagamento (24/12/2026, migration `fase3_pagamentos_cep`): tabela `pagamentos`, uma linha por forma (combinado =
   várias linhas; soma confere com o total dos cursos), formas Pix, Dinheiro, Débito, Crédito e Boleto, parcelas de 1 a 12x
   (crédito e boleto), observação livre em `alunos.pagamento_observacao`. Colunas `matriculas.forma_pagamento` e
