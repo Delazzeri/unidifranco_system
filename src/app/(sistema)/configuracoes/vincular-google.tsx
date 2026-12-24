@@ -43,7 +43,11 @@ export function VincularGoogle() {
       },
     });
     if (error) {
-      setErro("Não foi possível iniciar o vínculo com o Google.");
+      setErro(
+        error.code === "manual_linking_disabled"
+          ? 'O vínculo está desativado no Supabase: ative "Allow manual linking" em Authentication.'
+          : "Não foi possível iniciar o vínculo com o Google.",
+      );
       setEnviando(false);
     }
   }
