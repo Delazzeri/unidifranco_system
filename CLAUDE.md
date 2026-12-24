@@ -50,12 +50,17 @@ GOOGLE_DRIVE_ROOT_FOLDER_ID=
 3. Gerar os tipos TypeScript do banco.
 4. Criar os clientes Supabase (navegador e servidor).
 5. Proteger todas as rotas, exceto `/login`, com o mecanismo da versão instalada (`proxy.ts` ou `middleware.ts`). Validar a sessão no servidor.
-6. Tela de login (e-mail e senha) e logout. Sem tela de cadastro.
+6. Tela de login (e-mail e senha, e "Entrar com Google") e logout. Sem tela de cadastro.
+   O Google só entra em contas já criadas com o mesmo e-mail (cadastros desligados);
+   quem não tem `perfis.ativo` continua sem acesso aos dados.
 7. Usuário sem `perfis.ativo` vê "Acesso aguardando liberação".
 8. Layout com menu: Alunos, Acompanhamento, Dashboard, Configurações (páginas vazias).
 
 ### Passos manuais (avisar o usuário)
 - Desligar novos cadastros em Authentication no painel do Supabase.
+- Login com Google: criar cliente OAuth "Aplicativo da Web" no Google Cloud (separado do
+  cliente do Drive da fase 2) e ativar o provedor Google no Supabase. Cadastrar as URLs
+  do app em Authentication → URL Configuration (Site URL e Redirect URLs `/auth/callback`).
 - Criar os donos pelo painel e liberar cada um no SQL Editor:
   `update perfis set ativo = true, nome = 'Nome' where id = '<uuid>';`
 
