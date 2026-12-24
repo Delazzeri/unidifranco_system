@@ -2,7 +2,7 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Execute **somente a Fase 3**. Não antecipe fases. (Fase 1 concluída em 24/12/2026.)
+- Execute **somente a Fase 3**. Não antecipe fases. (Fases 1 e 3 concluídas em 24/12/2026; a 3 sem as partes do Drive.)
 - Pendência da Fase 2: autorizar o Drive na conta da escola (`npm run google:autorizar`), testar o upload local e na Vercel. A Fase 3 não pode depender disso para funcionar.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
 
@@ -104,7 +104,7 @@ PLATAFORMA_CHAVE=
 - Credenciais do Google só no `.env.local` e na Vercel, nunca no Git nem no cliente.
 - `lint`, checagem de tipos e build passam.
 
-## Fase 3: cadastro e ficha
+## Fase 3: cadastro e ficha (concluída em 24/12/2026, exceto partes do Drive)
 
 ### Decisões (24/12/2026)
 - Campos vêm do formulário "Checklist alunos" (Google Forms). Migration `fase3_ficha`.
@@ -138,7 +138,9 @@ PLATAFORMA_CHAVE=
 ## Fases seguintes
 4. Acompanhamento: pendências, conclusão e certificado
 5. Dashboards só com dados agregados
-6. Importação dos alunos antigos, backup e treinamento
+6. Notificações Web Push (PWA). Referência: `docs/arquitetura-notificacoes-web-push.pdf`, a discutir com o
+   usuário antes de começar (stack, escopo e o que notificar não estão decididos; o PDF é proposta, não contrato).
+7. Importação dos alunos antigos, backup e treinamento
 
 ## SQL da migration inicial
 ```sql
