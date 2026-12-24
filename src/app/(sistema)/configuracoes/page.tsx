@@ -84,7 +84,9 @@ async function Listas() {
         descricao="Quem emite o certificado."
         itens={instituicoes.data ?? []}
       />
-      <CursosEspecificos cursos={cursos.data ?? []} habilitacoes={habilitacoes.data ?? []} />
+      <div className="lg:col-span-2 2xl:col-span-3">
+        <CursosEspecificos cursos={cursos.data ?? []} habilitacoes={habilitacoes.data ?? []} />
+      </div>
       <div className="grid gap-5 lg:col-span-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] 2xl:col-span-3">
         <DocumentosConfig tipos={tipos.data ?? []} />
         <ExigenciasConfig exigencias={exigencias} tipos={tipos.data ?? []} cursos={cursos.data ?? []} />

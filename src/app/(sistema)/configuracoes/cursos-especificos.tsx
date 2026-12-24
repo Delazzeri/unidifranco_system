@@ -22,8 +22,9 @@ export function CursosEspecificos({ cursos, habilitacoes }: { cursos: Curso[]; h
       cursoId={cursoId}
       vazio="Este curso não pede curso específico. Adicione um para passar a pedir."
       itens={itens}
+      colunas
       topo={
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-[#33405f]">
+        <label className="flex max-w-md flex-col gap-1.5 text-sm font-semibold text-[#33405f]">
           Curso
           <select value={cursoId} onChange={(e) => setCursoId(e.target.value)} className={campo}>
             {cursos.map((c) => {

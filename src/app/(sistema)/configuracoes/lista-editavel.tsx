@@ -22,6 +22,7 @@ export function ListaEditavel({
   cursoId,
   topo,
   vazio = "Nenhum item ainda.",
+  colunas = false,
 }: {
   lista: Lista;
   titulo: string;
@@ -30,6 +31,7 @@ export function ListaEditavel({
   cursoId?: string;
   topo?: ReactNode;
   vazio?: string;
+  colunas?: boolean;
 }) {
   const [estado, acao, salvando] = useActionState(adicionarItem, inicial);
 
@@ -40,7 +42,13 @@ export function ListaEditavel({
         <p className="text-suave">{descricao}</p>
       </div>
       {topo}
-      <ul className="flex max-h-[28rem] flex-col divide-y divide-[#eef1f6] overflow-y-auto">
+      <ul
+        className={`max-h-[28rem] overflow-y-auto ${
+          colunas
+            ? "grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3 [&>li]:border-b [&>li]:border-[#eef1f6]"
+            : "flex flex-col divide-y divide-[#eef1f6]"
+        }`}
+      >
         {itens.map((item) => (
           <LinhaItem key={item.id} lista={lista} item={item} />
         ))}
