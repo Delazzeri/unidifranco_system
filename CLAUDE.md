@@ -162,7 +162,7 @@ PLATAFORMA_CHAVE=
   `avatares`, pasta por usuário, URL assinada) com update só nessas colunas e só na própria linha; e-mail e senha pelo
   Supabase Auth (e-mail muda após o link de confirmação); vínculo do Google saiu de Configurações para cá.
 
-## Fase 4: acompanhamento (iniciada em 24/12/2026)
+## Fase 4: acompanhamento (concluída em 24/12/2026)
 
 ### Tarefas
 1. Tela `/acompanhamento`: uma lista do que precisa de ação, por matrícula ativa (não cancelada/trancada):
@@ -177,6 +177,12 @@ PLATAFORMA_CHAVE=
 - Cada tipo de pendência aparece e some quando resolvido.
 - Ações rápidas respeitam as regras de datas e situação.
 - `lint`, checagem de tipos e build passam.
+
+### Verificação (24/12/2026)
+- `npm test` (`testes/acompanhamento.test.mjs`, dados fictícios): cada tipo aparece e some quando resolvido.
+- Teste no banco desfeito ao final: pendências de documento somem ao anexar; conclusão antes do início, concluído
+  sem data, certificado chegando antes de solicitado e retirada sem a situação certa são barrados; histórico registra
+  cada ação com o usuário.
 
 ## Fases seguintes
 5. Dashboards só com dados agregados

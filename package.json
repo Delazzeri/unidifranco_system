@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:types": "supabase gen types typescript --remote=jhfujxddfcrnvwcfotez --schema public > src/lib/supabase/database.types.ts",
     "verificar:rls": "node --env-file=.env.local scripts/verificar-rls.mjs",
-    "google:autorizar": "node --env-file=.env.local scripts/google-autorizar.mjs"
+    "google:autorizar": "node --env-file=.env.local scripts/google-autorizar.mjs",
+    "test": "node --test \"testes/*.test.mjs\""
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
