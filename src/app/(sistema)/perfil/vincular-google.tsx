@@ -39,7 +39,7 @@ export function VincularGoogle() {
     const { error } = await createClient().auth.linkIdentity({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/configuracoes`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/perfil`,
       },
     });
     if (error) {
@@ -53,8 +53,8 @@ export function VincularGoogle() {
   }
 
   return (
-    <section className="max-w-lg rounded-2xl bg-white p-6">
-      <h2 className="font-bold text-tinta">Login com Google</h2>
+    <section className="rounded-2xl bg-white p-5">
+      <h2 className="text-lg font-bold">Login com Google</h2>
       {estado.tipo === "carregando" && (
         <p className="mt-2 text-sm text-suave">Verificando…</p>
       )}

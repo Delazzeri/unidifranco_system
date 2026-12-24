@@ -7,7 +7,7 @@ function destinoSeguro(next: string | null) {
 }
 
 // Retorno do Google (fluxo PKCE): troca o código pela sessão.
-// Usado no login e no vínculo da conta Google (Configurações).
+// Usado no login e no vínculo da conta Google (Perfil).
 // Conta Google sem acesso (cadastros desligados) volta com aviso.
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;

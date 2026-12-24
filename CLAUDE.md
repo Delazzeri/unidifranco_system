@@ -158,6 +158,9 @@ PLATAFORMA_CHAVE=
 - Cadastro em 5 etapas: a etapa Documentos mostra as exigências dos cursos escolhidos; os arquivos vão para o Drive
   logo depois de salvar (`src/lib/drive-cliente.ts`); o que não for anexado fica pendente. Pagamento combinado
   distribui o valor sozinho (a outra forma fica com o que falta).
+- Perfil do usuário em `/perfil` (migration `fase3_perfil_usuario`): nome e foto (`perfis.foto_path`, bucket privado
+  `avatares`, pasta por usuário, URL assinada) com update só nessas colunas e só na própria linha; e-mail e senha pelo
+  Supabase Auth (e-mail muda após o link de confirmação); vínculo do Google saiu de Configurações para cá.
 
 ## Fase 4: acompanhamento (iniciada em 24/12/2026)
 

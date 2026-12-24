@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 export type Atalho = { id: string; rotulo: string; icone: keyof typeof ICONES; conteudo: ReactNode };
 
-// Ferramentas pouco usadas (registro, login com Google, teste do Drive) ficam atrás de ícones
+// Ferramentas pouco usadas (registro, teste do Drive) ficam atrás de ícones
 // e abrem numa janela por cima da página.
 export function Atalhos({ itens }: { itens: Atalho[] }) {
   const janelas = useRef(new Map<string, HTMLDialogElement>());
-
-  // Volta do Google com erro de vínculo: abre a janela para a mensagem aparecer.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("erro") === "google") janelas.current.get("google")?.showModal();
-  }, []);
 
   return (
     <>
@@ -75,13 +70,6 @@ const IconeRegistro = (
   </svg>
 );
 
-const IconeLogin = (
-  <svg {...svg}>
-    <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
-    <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
-  </svg>
-);
-
 const IconeDrive = (
   <svg {...svg}>
     <path d="M12 13v8" />
@@ -90,4 +78,4 @@ const IconeDrive = (
   </svg>
 );
 
-const ICONES = { registro: IconeRegistro, login: IconeLogin, drive: IconeDrive };
+const ICONES = { registro: IconeRegistro, drive: IconeDrive };

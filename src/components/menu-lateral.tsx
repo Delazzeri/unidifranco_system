@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Avatar } from "@/components/avatar";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -63,14 +64,10 @@ function Dica({ texto }: { texto: string }) {
   );
 }
 
-function iniciais(nome: string) {
-  const partes = nome.trim().split(/\s+/);
-  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
-}
 
 // Computador: cartão escuro que recolhe para só ícones (nome aparece ao passar o mouse) e,
 // expandido, fica por cima da página. Celular: barra inferior com ícone e nome.
-export function MenuLateral({ nome }: { nome: string }) {
+export function MenuLateral({ nome, foto }: { nome: string; foto: string | null }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
 
@@ -141,16 +138,24 @@ export function MenuLateral({ nome }: { nome: string }) {
         </button>
 
         {/* Perfil */}
-        <div className={`relative hidden items-center gap-3 border-b border-white/10 pb-4 md:flex ${aberto ? "px-1" : "justify-center"}`}>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-azul font-bold text-white ring-2 ring-white/15">
-            {iniciais(nome)}
-          </span>
-          {aberto && (
-            <span className="min-w-0 leading-tight">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7f8cc4]">Equipe</span>
-              <span className="block truncate font-semibold text-white">{nome}</span>
-            </span>
-          )}
+        <div className="relative hidden border-b border-white/10 pb-4 md:block">
+          <Link
+            href="/perfil"
+            onClick={() => setAberto(false)}
+            aria-label={aberto ? undefined : "Meu perfil"}
+            aria-current={pathname === "/perfil" ? "page" : undefined}
+            className={`group relative flex items-center gap-3 rounded-xl p-1 hover:bg-white/8 ${aberto ? "" : "justify-center"}`}
+          >
+            <Avatar nome={nome} foto={foto} tamanho={44} className="ring-2 ring-white/15" />
+            {aberto ? (
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7f8cc4]">Meu perfil</span>
+                <span className="block truncate font-semibold text-white">{nome}</span>
+              </span>
+            ) : (
+              <Dica texto="Meu perfil" />
+            )}
+          </Link>
         </div>
 
         <div className="relative contents md:flex md:flex-col md:gap-1">

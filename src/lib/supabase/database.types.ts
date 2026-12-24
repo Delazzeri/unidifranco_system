@@ -525,6 +525,7 @@ export type Database = {
         Row: {
           ativo: boolean
           criado_em: string
+          foto_path: string | null
           id: string
           nome: string
         }
@@ -532,12 +533,14 @@ export type Database = {
         Insert: {
           ativo?: boolean
           criado_em?: string
+          foto_path?: string | null
           id: string
           nome: string
         }
         Update: {
           ativo?: boolean
           criado_em?: string
+          foto_path?: string | null
           id?: string
           nome?: string
         }

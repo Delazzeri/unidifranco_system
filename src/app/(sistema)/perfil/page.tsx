@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { obterPerfil } from "@/lib/auth/sessao";
+import { createClient } from "@/lib/supabase/server";
+import { tituloPagina } from "@/components/estilos";
+import { FormEmail, FormFoto, FormNome, FormSenha } from "./formularios";
+import { VincularGoogle } from "./vincular-google";
+
+export const metadata: Metadata = { title: "Meu perfil" };
+
+export default function Page() {
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+      <h1 className={tituloPagina}>Meu perfil</h1>
+      <Suspense fallback={<p className="text-suave">Carregando…</p>}>
+        <Conteudo />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Conteudo() {
+  const perfil = await obterPerfil();
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  const email = data.user?.email ?? "";
+  const novoEmail = data.user?.new_email;
+
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      <FormFoto id={perfil.id} nome={perfil.nome} foto={perfil.foto} />
+      <FormNome nome={perfil.nome} />
+      <div className="flex flex-col gap-2">
+        <FormEmail email={email} />
+        {novoEmail && (
+          <p className="rounded-xl bg-alerta-claro px-4 py-2.5 text-sm font-semibold text-alerta">
+            Aguardando confirmação de {novoEmail}.
+          </p>
+        )}
+      </div>
+      <FormSenha />
+      <div className="md:col-span-2">
+        <Suspense fallback={null}>
+          <VincularGoogle />
+        </Suspense>
+      </div>
+    </div>
+  );
+}

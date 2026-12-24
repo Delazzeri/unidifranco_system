@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { tituloPagina } from "@/components/estilos";
-import { VincularGoogle } from "./vincular-google";
 import { TesteDrive } from "./teste-drive";
 import { ListaEditavel } from "./lista-editavel";
 import { DocumentosConfig, ExigenciasConfig } from "./documentos-config";
@@ -27,16 +26,6 @@ export default function Page() {
               conteudo: (
                 <Suspense fallback={<p className="p-5 text-suave">Carregando…</p>}>
                   <Atividades />
-                </Suspense>
-              ),
-            },
-            {
-              id: "google",
-              rotulo: "Login com Google",
-              icone: "login",
-              conteudo: (
-                <Suspense fallback={null}>
-                  <VincularGoogle />
                 </Suspense>
               ),
             },

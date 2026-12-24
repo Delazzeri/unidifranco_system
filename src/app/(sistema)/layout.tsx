@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { Avatar } from "@/components/avatar";
 import { obterPerfil } from "@/lib/auth/sessao";
 import { MenuLateral } from "@/components/menu-lateral";
 import { BotaoSair } from "@/components/botao-sair";
@@ -18,13 +20,6 @@ export default function SistemaLayout({
       <AreaProtegida>{children}</AreaProtegida>
     </Suspense>
   );
-}
-
-function iniciais(nome: string) {
-  const partes = nome.trim().split(/\s+/);
-  const primeira = partes[0]?.[0] ?? "";
-  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
-  return (primeira + ultima).toUpperCase();
 }
 
 // Lê a sessão no servidor a cada requisição. Usuário inativo não vê o
@@ -71,17 +66,14 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
             <p className="font-semibold">{perfil.nome}</p>
             <BotaoSair />
           </div>
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-marinho font-bold text-white md:hidden"
-          >
-            {iniciais(perfil.nome)}
-          </span>
+          <Link href="/perfil" aria-label="Meu perfil" className="rounded-full md:hidden">
+            <Avatar nome={perfil.nome} foto={perfil.foto} />
+          </Link>
           <BotaoSair className="sm:hidden" />
         </div>
       </header>
       <div className="flex flex-1 md:min-h-0 print:block">
-        <MenuLateral nome={perfil.nome} />
+        <MenuLateral nome={perfil.nome} foto={perfil.foto} />
         <main className="relative min-w-0 flex-1 p-4 pb-24 md:overflow-y-auto md:p-6 print:overflow-visible print:p-0">{children}</main>
       </div>
     </div>
