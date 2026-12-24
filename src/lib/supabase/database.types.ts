@@ -216,6 +216,34 @@ export type Database = {
           },
         ]
       }
+      fotos_entrega: {
+        Row: {
+          aluno_id: string
+          drive_file_id: string
+          enviado_em: string
+          id: string
+          matricula_id: string | null
+          nome_arquivo: string
+        }
+        ComputedFields: never
+        Insert: {
+          aluno_id: string
+          drive_file_id: string
+          enviado_em?: string
+          id?: string
+          matricula_id?: string | null
+          nome_arquivo: string
+        }
+        Update: {
+          aluno_id?: string
+          drive_file_id?: string
+          enviado_em?: string
+          id?: string
+          matricula_id?: string | null
+          nome_arquivo?: string
+        }
+        Relationships: []
+      }
       historico: {
         Row: {
           acao: string

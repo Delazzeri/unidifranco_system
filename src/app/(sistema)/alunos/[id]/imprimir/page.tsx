@@ -1,0 +1,180 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import {
+  FORMA_PAGAMENTO,
+  PROVAS,
+  STATUS_MATRICULA,
+  formatarCPF,
+  formatarData,
+  formatarDataHora,
+  formatarMoeda,
+  formatarTelefone,
+  numeroMatricula,
+} from "@/lib/formatos";
+import { botaoSecundario } from "@/components/estilos";
+import { BotaoImprimir } from "./botao-imprimir";
+import logoAzul from "../../../../../../public/marca/logo-azul.png";
+
+export const metadata: Metadata = { title: "Ficha para impressão" };
+
+// Ficha em formato de folha A4. "Salvar como PDF" vem da janela de impressão
+// do navegador. A senha da plataforma nunca sai na impressão.
+export default function Page(props: PageProps<"/alunos/[id]/imprimir">) {
+  return (
+    <Suspense fallback={<p className="text-suave">Preparando ficha…</p>}>
+      <FichaImpressa params={props.params} />
+    </Suspense>
+  );
+}
+
+async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const supabase = await createClient();
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }] = await Promise.all([
+    supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("matriculas")
+      .select("*, curso:cursos(nome, modalidade), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)")
+      .eq("aluno_id", id)
+      .order("data_inicio"),
+    supabase.from("tipos_documento").select("id, nome, obrigatorio").order("nome"),
+    supabase.from("documentos").select("tipo_id, status, enviado_em").eq("aluno_id", id),
+  ]);
+  if (!aluno) notFound();
+
+  const entregues = new Map((documentos ?? []).filter((d) => d.status !== "pendente").map((d) => [d.tipo_id, d]));
+  const docs = (tipos ?? []).filter((t) => t.obrigatorio || entregues.has(t.id));
+  const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
+  const pagamento = matriculas?.[0];
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div className="flex w-full max-w-[210mm] flex-wrap justify-between gap-3 print:hidden">
+        <Link href={`/alunos/${id}`} className={botaoSecundario}>
+          ← Voltar à ficha
+        </Link>
+        <BotaoImprimir />
+      </div>
+
+      <article className="w-full max-w-[210mm] bg-white p-[12mm] text-[13px] leading-snug text-black shadow-sm print:max-w-none print:p-0 print:shadow-none">
+        <header className="flex items-center justify-between border-b-2 border-marinho pb-3">
+          <Image src={logoAzul} alt="UniDiFranco" className="h-10 w-auto" priority />
+          <div className="text-right">
+            <h1 className="font-titulo text-lg font-semibold text-marinho">Ficha do aluno</h1>
+            <p>Matrícula nº {numeroMatricula(aluno.matricula_numero)}</p>
+          </div>
+        </header>
+
+        <Secao titulo="Dados pessoais">
+          <Grade>
+            <Campo rotulo="Nome completo" valor={aluno.nome} largo />
+            <Campo rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
+            <Campo rotulo="Nascimento" valor={formatarData(aluno.nascimento)} />
+            <Campo rotulo="WhatsApp" valor={formatarTelefone(aluno.telefone)} />
+            <Campo rotulo="E-mail" valor={aluno.email} />
+            <Campo rotulo="Cidade/UF" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""}` : null} />
+            <Campo rotulo="Bairro" valor={aluno.bairro} />
+            <Campo rotulo="Gênero" valor={aluno.genero} />
+            <Campo rotulo="Escolaridade" valor={aluno.escolaridade} />
+            <Campo rotulo="Como conheceu" valor={aluno.como_conheceu} />
+          </Grade>
+        </Secao>
+
+        {(matriculas ?? []).map((m, i) => (
+          <Secao key={m.id} titulo={`Curso ${(matriculas ?? []).length > 1 ? i + 1 : ""}: ${m.curso?.nome ?? ""}`}>
+            <Grade>
+              <Campo rotulo="Modalidade" valor={m.curso?.modalidade} />
+              <Campo rotulo="Situação" valor={STATUS_MATRICULA[m.status].rotulo} />
+              <Campo rotulo="Polo" valor={m.polo?.nome} />
+              <Campo rotulo="Certificadora" valor={m.instituicao?.nome} />
+              <Campo rotulo="Vendedor" valor={m.vendedor?.nome} />
+              <Campo rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
+              <Campo rotulo="Contrato" valor={formatarData(m.data_inicio)} />
+              <Campo rotulo="Liberação do login" valor={formatarData(m.liberacao_login)} />
+              <Campo rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+              <Campo rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
+              <Campo rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
+              <Campo rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
+              <Campo rotulo="Login da plataforma" valor={m.plataforma_email} />
+              <Campo rotulo="Conclusão" valor={formatarData(m.data_conclusao)} />
+              <Campo rotulo="Valor" valor={formatarMoeda(m.preco)} />
+            </Grade>
+          </Secao>
+        ))}
+
+        <Secao titulo="Financeiro">
+          <Grade>
+            <Campo rotulo="Total" valor={formatarMoeda(total)} />
+            <Campo rotulo="Forma de pagamento" valor={pagamento?.forma_pagamento ? FORMA_PAGAMENTO[pagamento.forma_pagamento] : null} />
+            {pagamento?.forma_pagamento === "boleto" && (
+              <>
+                <Campo rotulo="Condições" valor={pagamento.boleto_condicoes} />
+                <Campo rotulo="Parcelas" valor={`${formatarData(pagamento.boleto_primeira_parcela)} a ${formatarData(pagamento.boleto_ultima_parcela)}`} />
+                <Campo rotulo="Cobrança" valor={pagamento.boleto_cobranca} />
+              </>
+            )}
+          </Grade>
+        </Secao>
+
+        <Secao titulo="Documentos">
+          {docs.length === 0 ? (
+            <p>Nenhum documento obrigatório definido.</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
+              {docs.map((t) => {
+                const d = entregues.get(t.id);
+                return (
+                  <li key={t.id} className="flex items-center gap-2">
+                    <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center border border-black text-[11px]">
+                      {d ? "✓" : ""}
+                    </span>
+                    {t.nome}
+                    {d ? <span className="text-[11px]">({formatarData(d.enviado_em)})</span> : <span className="text-[11px]">(pendente)</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Secao>
+
+        <div className="mt-14 grid grid-cols-2 gap-10 text-center">
+          <div className="border-t border-black pt-1">Assinatura do aluno</div>
+          <div className="border-t border-black pt-1">UniDiFranco</div>
+        </div>
+
+        <footer className="mt-8 flex justify-between border-t border-borda pt-2 text-[11px] text-suave">
+          <span>UniDiFranco · unidifranco@gmail.com</span>
+          <span>Impresso em {formatarDataHora(new Date().toISOString())}</span>
+        </footer>
+      </article>
+    </div>
+  );
+}
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-5 break-inside-avoid">
+      <h2 className="mb-2 border-b border-borda pb-1 font-titulo text-[14px] font-semibold text-marinho">{titulo}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Grade({ children }: { children: React.ReactNode }) {
+  return <dl className="grid grid-cols-3 gap-x-5 gap-y-2">{children}</dl>;
+}
+
+function Campo({ rotulo, valor, largo }: { rotulo: string; valor: string | null | undefined; largo?: boolean }) {
+  return (
+    <div className={largo ? "col-span-3" : ""}>
+      <dt className="text-[11px] uppercase tracking-wide text-suave">{rotulo}</dt>
+      <dd className="font-semibold">{valor || "—"}</dd>
+    </div>
+  );
+}

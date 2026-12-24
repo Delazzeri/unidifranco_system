@@ -26,3 +26,13 @@ body {
   background: var(--color-fundo);
   color: var(--color-tinta);
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #fff;
+  }
+}

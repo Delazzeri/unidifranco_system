@@ -55,7 +55,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-borda bg-white px-4 md:px-5">
+      <header className="sticky top-0 z-10 flex print:hidden h-16 shrink-0 items-center justify-between gap-4 border-b border-borda bg-white px-4 md:px-5">
         <Image
           src={logoAzul}
           alt="UniDiFranco"
@@ -78,7 +78,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
       </header>
       <div className="flex flex-1">
         <MenuLateral />
-        <main className="min-w-0 flex-1 p-4 pb-24 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 pb-24 md:p-6 print:p-0">{children}</main>
       </div>
     </div>
   );

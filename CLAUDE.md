@@ -126,7 +126,12 @@ PLATAFORMA_CHAVE=
 - Vários cursos por cadastro, com quantidade (ex.: 1 Médio + 1 Técnico, 2 Fundamental): cada unidade é uma
   matrícula; contrato comum copiado para todas; valor por matrícula. Migration `fase3_varios_cursos`.
 - Feito: Configurações (listas, documentos obrigatórios, registro de atividades), lista de alunos, cadastro em
-  4 etapas, ficha. Falta: editar dados, foto, `ficha.pdf`, pasta e anexos no Drive (dependem da Fase 2).
+  4 etapas, ficha. Falta: editar dados e mudar situação.
+- Aluno sem foto de perfil: só iniciais (`foto_drive_id` fica sem uso).
+- Fotos da entrega do certificado: tabela `fotos_entrega`, arquivos na pasta do aluno no Drive.
+- Ficha para impressão em `/alunos/[id]/imprimir` (A4; PDF pelo "Salvar como PDF" do navegador;
+  sem a senha da plataforma). O `ficha.pdf` no Drive vem junto com o Drive.
+- Drive (pasta, anexos, fotos) adiado até a autorização com os sócios; a tela mostra o aviso.
 
 ## Fases seguintes
 4. Acompanhamento: pendências, conclusão e certificado

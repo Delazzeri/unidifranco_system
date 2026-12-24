@@ -29,7 +29,12 @@ export default function Page(props: PageProps<"/alunos/[id]">) {
   );
 }
 
-const TABELAS: Record<string, string> = { alunos: "dados do aluno", matriculas: "matrícula", documentos: "documento" };
+const TABELAS: Record<string, string> = {
+  alunos: "dados do aluno",
+  matriculas: "matrícula",
+  documentos: "documento",
+  fotos_entrega: "foto da entrega do certificado",
+};
 const IGNORAR = new Set(["atualizado_em", "criado_em", "id", "aluno_id"]);
 
 function camposAlterados(antes: unknown, depois: unknown): string[] {
@@ -56,7 +61,7 @@ async function Ficha({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pendencias }, { data: historico }, { data: perfis }] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pendencias }, { data: historico }, { data: perfis }, { data: fotos }] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -76,6 +81,7 @@ async function Ficha({
         .order("criado_em", { ascending: false })
         .limit(30),
       supabase.from("perfis").select("id, nome"),
+      supabase.from("fotos_entrega").select("id, drive_file_id, nome_arquivo, enviado_em").eq("aluno_id", id).order("enviado_em"),
     ]);
 
   if (!aluno) notFound();
@@ -101,6 +107,7 @@ async function Ficha({
         <a href="#documentos" className={`${subMenuItem} shrink-0`}>
           Documentos {pendentes.size > 0 && <span className="font-bold text-alerta">{pendentes.size}</span>}
         </a>
+        <a href="#entrega" className={`${subMenuItem} shrink-0`}>Entrega do certificado</a>
         <a href="#financeiro" className={`${subMenuItem} shrink-0`}>Financeiro</a>
         <a href="#historico" className={`${subMenuItem} shrink-0`}>Histórico</a>
       </nav>
@@ -161,7 +168,7 @@ async function Ficha({
             aviso={drivePronto ? "Pasta ainda não criada" : "Drive aguardando autorização"}
             icone="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
           />
-          <Acao href={null} cor="bg-[#eceefb] text-marinho" rotulo="Ficha em PDF" aviso="Em breve" icone="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
+          <Acao href={`/alunos/${id}/imprimir`} interno cor="bg-[#eceefb] text-marinho" rotulo="Imprimir / PDF" icone="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
         </section>
 
         <section id="cursos" className="grid scroll-mt-20 gap-5 xl:grid-cols-2">
@@ -242,6 +249,39 @@ async function Ficha({
                 ))}
               </ul>
             </details>
+          )}
+        </section>
+
+        <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className={tituloPainel}>Fotos da entrega do certificado</h2>
+            <button type="button" disabled={!drivePronto} className="font-semibold text-azul hover:underline disabled:cursor-not-allowed disabled:text-suave disabled:no-underline">
+              + Adicionar fotos
+            </button>
+          </div>
+          {!drivePronto && (
+            <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
+              As fotos são guardadas na pasta do aluno no Google Drive. Adicionar fica disponível quando o Drive da escola for autorizado.
+            </p>
+          )}
+          {(fotos ?? []).length === 0 ? (
+            <p className="text-suave">Nenhuma foto ainda.</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {(fotos ?? []).map((f) => (
+                <li key={f.id}>
+                  <a
+                    href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 hover:bg-azul-claro"
+                  >
+                    <span className="truncate font-semibold">{f.nome_arquivo}</span>
+                    <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
@@ -327,7 +367,7 @@ function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-function Acao({ href, cor, rotulo, icone, aviso }: { href: string | null; cor: string; rotulo: string; icone: string; aviso?: string }) {
+function Acao({ href, cor, rotulo, icone, aviso, interno }: { href: string | null; cor: string; rotulo: string; icone: string; aviso?: string; interno?: boolean }) {
   const conteudo = (
     <>
       <span className={`flex h-13 w-13 items-center justify-center rounded-full ${cor}`}>
@@ -340,6 +380,13 @@ function Acao({ href, cor, rotulo, icone, aviso }: { href: string | null; cor: s
     </>
   );
   const classe = "flex w-28 flex-col items-center gap-1.5 text-center text-sm";
+  if (href && interno) {
+    return (
+      <Link href={href} className={`${classe} hover:text-azul`}>
+        {conteudo}
+      </Link>
+    );
+  }
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={`${classe} hover:text-azul`}>
       {conteudo}

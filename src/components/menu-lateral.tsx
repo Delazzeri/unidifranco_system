@@ -33,7 +33,7 @@ export function MenuLateral() {
   return (
     <nav
       aria-label="Seções"
-      className="fixed inset-x-0 bottom-0 z-20 flex h-17 items-center justify-around bg-marinho md:static md:h-auto md:w-20 md:shrink-0 md:flex-col md:justify-start md:gap-2 md:py-4"
+      className="fixed inset-x-0 bottom-0 z-20 flex print:hidden h-17 items-center justify-around bg-marinho md:static md:h-auto md:w-20 md:shrink-0 md:flex-col md:justify-start md:gap-2 md:py-4"
     >
       {ITENS.map(({ href, rotulo, icone }) => {
         const ativo = pathname === href || pathname.startsWith(`${href}/`);
