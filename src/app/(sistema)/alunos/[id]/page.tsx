@@ -21,6 +21,7 @@ import {
 import { colunaFixa, painel, selo, subMenuItem, tituloPainel } from "@/components/estilos";
 import { SenhaPlataforma } from "./senha-plataforma";
 import { ExcluirAluno } from "./excluir-aluno";
+import { carregarExigencias, exigenciasDoAluno } from "@/lib/exigencias";
 
 export const metadata: Metadata = { title: "Ficha do aluno" };
 
@@ -64,7 +65,7 @@ async function Ficha({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pendencias }, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -74,9 +75,9 @@ async function Ficha({
         )
         .eq("aluno_id", id)
         .order("data_inicio"),
-      supabase.from("tipos_documento").select("id, nome, obrigatorio").order("nome"),
+      supabase.from("tipos_documento").select("id, nome").order("nome"),
       supabase.from("documentos").select("id, tipo_id, status, drive_file_id, enviado_em").eq("aluno_id", id),
-      supabase.from("pendencias").select("tipo_id").eq("aluno_id", id),
+      carregarExigencias(supabase),
       supabase
         .from("historico")
         .select("id, usuario_id, tabela, acao, antes, depois, criado_em")
@@ -91,11 +92,13 @@ async function Ficha({
   if (!aluno) notFound();
 
   const nomes = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
-  const pendentes = new Set((pendencias ?? []).map((p) => p.tipo_id));
   const entregues = new Map((documentos ?? []).filter((d) => d.status !== "pendente").map((d) => [d.tipo_id, d]));
-  // Mostra os obrigatórios e os que já foram entregues; o resto fica recolhido.
-  const docsPrincipais = (tipos ?? []).filter((t) => t.obrigatorio || entregues.has(t.id));
-  const docsOutros = (tipos ?? []).filter((t) => !t.obrigatorio && !entregues.has(t.id));
+  const nomeTipo = new Map((tipos ?? []).map((t) => [t.id, t.nome]));
+  // Exigidos pelos cursos do aluno; depois os entregues; o resto fica recolhido.
+  const exigidos = exigenciasDoAluno(exigencias, matriculas ?? [], new Set(entregues.keys()));
+  const pendentes = exigidos.filter((e) => !e.cumpridaPor);
+  const docsEntregues = (tipos ?? []).filter((t) => entregues.has(t.id));
+  const docsOutros = (tipos ?? []).filter((t) => !entregues.has(t.id));
   const drivePronto = driveConfigurado();
   const whatsapp = aluno.telefone ? `https://wa.me/55${somenteDigitos(aluno.telefone)}` : null;
   const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
@@ -110,7 +113,7 @@ async function Ficha({
         <a href="#observacoes" className={`${subMenuItem} shrink-0`}>Observações</a>
         <a href="#cursos" className={`${subMenuItem} shrink-0`}>Cursos e contrato</a>
         <a href="#documentos" className={`${subMenuItem} shrink-0`}>
-          Documentos {pendentes.size > 0 && <span className="font-bold text-alerta">{pendentes.size}</span>}
+          Documentos {pendentes.length > 0 && <span className="font-bold text-alerta">{pendentes.length}</span>}
         </a>
         <a href="#entrega" className={`${subMenuItem} shrink-0`}>Entrega do certificado</a>
         <a href="#financeiro" className={`${subMenuItem} shrink-0`}>Financeiro</a>
@@ -215,7 +218,7 @@ async function Ficha({
         <section id="documentos" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className={tituloPainel}>Documentos</h2>
-            {pendentes.size > 0 && <span className="font-semibold text-alerta">{pendentes.size} pendente{pendentes.size > 1 ? "s" : ""}</span>}
+            {pendentes.length > 0 && <span className="font-semibold text-alerta">{pendentes.length} pendente{pendentes.length > 1 ? "s" : ""}</span>}
           </div>
           {!drivePronto ? (
             <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
@@ -254,49 +257,72 @@ async function Ficha({
               <BotaoSincronizar alunoId={aluno.id} rotulo={aluno.ficha_drive_id ? "Atualizar ficha.pdf" : "Gerar ficha.pdf"} />
             </div>
           )}
-          <ul className="flex flex-col divide-y divide-[#eef1f6]">
-            {docsPrincipais.map((t) => {
-              const doc = entregues.get(t.id);
-              return (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <span>
-                    {t.nome}
-                    {t.obrigatorio && <span className="ml-2 text-xs font-semibold text-suave">obrigatório</span>}
-                  </span>
-                  {doc ? (
-                    <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                      <span className="font-semibold text-sucesso">Entregue {doc.enviado_em ? `em ${formatarData(doc.enviado_em)}` : ""}</span>
-                      {doc.drive_file_id && (
-                        <a
-                          href={`https://drive.google.com/file/d/${doc.drive_file_id}/view`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-azul hover:underline"
-                        >
-                          Ver
-                        </a>
-                      )}
-                      <BotaoConferido alunoId={aluno.id} documentoId={doc.id} conferido={doc.status === "conferido"} />
-                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Trocar" />}
-                    </span>
+          <div className="flex flex-col gap-1">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Exigidos para os cursos</h3>
+            <ul className="flex flex-col divide-y divide-[#eef1f6]">
+              {exigidos.map((e) => (
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <span className="font-semibold">{e.nome}</span>
+                  {e.cumpridaPor ? (
+                    <span className="font-semibold text-sucesso">Entregue: {nomeTipo.get(e.cumpridaPor)}</span>
                   ) : (
-                    <span className="flex flex-wrap items-center justify-end gap-x-3">
+                    <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                       <span className="font-semibold text-alerta">Pendente</span>
-                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Anexar" />}
+                      {drivePronto && e.tipos.length > 1 && <span className="text-sm text-suave">anexe um destes:</span>}
+                      {drivePronto &&
+                        e.tipos.map((t) => (
+                          <EnviarDrive
+                            key={t}
+                            alunoId={aluno.id}
+                            destino="documento"
+                            tipoId={t}
+                            rotulo={e.tipos.length > 1 ? (nomeTipo.get(t) ?? "Anexar") : "Anexar"}
+                          />
+                        ))}
                     </span>
                   )}
                 </li>
-              );
-            })}
-            {docsPrincipais.length === 0 && (
-              <li className="py-2 text-suave">
-                Nenhum documento obrigatório definido.{" "}
-                <Link href="/configuracoes" className="font-semibold text-azul hover:underline">
-                  Definir em Configurações
-                </Link>
-              </li>
-            )}
-          </ul>
+              ))}
+              {exigidos.length === 0 && (
+                <li className="py-2 text-suave">
+                  Nenhum documento exigido para os cursos deste aluno.{" "}
+                  <Link href="/configuracoes" className="font-semibold text-azul hover:underline">
+                    Definir em Configurações
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </div>
+          {docsEntregues.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Entregues ({docsEntregues.length})</h3>
+              <ul className="flex flex-col divide-y divide-[#eef1f6]">
+                {docsEntregues.map((t) => {
+                  const doc = entregues.get(t.id)!;
+                  return (
+                    <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                      <span>{t.nome}</span>
+                      <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                        <span className="font-semibold text-sucesso">Entregue {doc.enviado_em ? `em ${formatarData(doc.enviado_em)}` : ""}</span>
+                        {doc.drive_file_id && (
+                          <a
+                            href={`https://drive.google.com/file/d/${doc.drive_file_id}/view`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-azul hover:underline"
+                          >
+                            Ver
+                          </a>
+                        )}
+                        <BotaoConferido alunoId={aluno.id} documentoId={doc.id} conferido={doc.status === "conferido"} />
+                        {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Trocar" />}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           {docsOutros.length > 0 && (
             <details>
               <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>

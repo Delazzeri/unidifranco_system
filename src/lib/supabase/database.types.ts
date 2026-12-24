@@ -216,17 +216,37 @@ export type Database = {
             foreignKeyName: "documentos_tipo_id_fkey"
             columns: ["tipo_id"]
             isOneToOne: false
-            referencedRelation: "pendencias"
-            referencedColumns: ["tipo_id"]
-          },
-          {
-            foreignKeyName: "documentos_tipo_id_fkey"
-            columns: ["tipo_id"]
-            isOneToOne: false
             referencedRelation: "tipos_documento"
             referencedColumns: ["id"]
           },
         ]
+      }
+      exigencia_cursos: {
+        Row: { curso_id: string; exigencia_id: string; id: string }
+        ComputedFields: never
+        Insert: { curso_id: string; exigencia_id: string; id?: string }
+        Update: { curso_id?: string; exigencia_id?: string; id?: string }
+        Relationships: [
+          { foreignKeyName: "exigencia_cursos_curso_id_fkey"; columns: ["curso_id"]; isOneToOne: false; referencedRelation: "cursos"; referencedColumns: ["id"] },
+          { foreignKeyName: "exigencia_cursos_exigencia_id_fkey"; columns: ["exigencia_id"]; isOneToOne: false; referencedRelation: "exigencias"; referencedColumns: ["id"] },
+        ]
+      }
+      exigencia_documentos: {
+        Row: { exigencia_id: string; id: string; tipo_id: string }
+        ComputedFields: never
+        Insert: { exigencia_id: string; id?: string; tipo_id: string }
+        Update: { exigencia_id?: string; id?: string; tipo_id?: string }
+        Relationships: [
+          { foreignKeyName: "exigencia_documentos_exigencia_id_fkey"; columns: ["exigencia_id"]; isOneToOne: false; referencedRelation: "exigencias"; referencedColumns: ["id"] },
+          { foreignKeyName: "exigencia_documentos_tipo_id_fkey"; columns: ["tipo_id"]; isOneToOne: false; referencedRelation: "tipos_documento"; referencedColumns: ["id"] },
+        ]
+      }
+      exigencias: {
+        Row: { ativo: boolean; criado_em: string; id: string; nome: string; todos_cursos: boolean }
+        ComputedFields: never
+        Insert: { ativo?: boolean; criado_em?: string; id?: string; nome: string; todos_cursos?: boolean }
+        Update: { ativo?: boolean; criado_em?: string; id?: string; nome?: string; todos_cursos?: boolean }
+        Relationships: []
       }
       fotos_entrega: {
         Row: {
@@ -578,8 +598,8 @@ export type Database = {
         Row: {
           aluno_id: string | null
           documento: string | null
+          exigencia_id: string | null
           matricula_id: string | null
-          tipo_id: string | null
         }
         ComputedFields: never
         Relationships: [

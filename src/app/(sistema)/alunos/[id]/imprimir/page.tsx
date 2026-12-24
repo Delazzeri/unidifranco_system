@@ -17,6 +17,7 @@ import {
 } from "@/lib/formatos";
 import { botaoSecundario } from "@/components/estilos";
 import { BotaoImprimir } from "./botao-imprimir";
+import { carregarExigencias, documentosParaFicha, exigenciasDoAluno } from "@/lib/exigencias";
 import logoAzul from "../../../../../../public/marca/logo-azul.png";
 
 export const metadata: Metadata = { title: "Ficha para impressão" };
@@ -36,21 +37,23 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }] = await Promise.all([
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }, exigencias] = await Promise.all([
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("matriculas")
       .select("*, curso:cursos(nome, modalidade), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)")
       .eq("aluno_id", id)
       .order("data_inicio"),
-    supabase.from("tipos_documento").select("id, nome, obrigatorio").order("nome"),
+    supabase.from("tipos_documento").select("id, nome").order("nome"),
     supabase.from("documentos").select("tipo_id, status, enviado_em").eq("aluno_id", id),
     supabase.from("pagamentos").select("id, forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", id).order("criado_em"),
+    carregarExigencias(supabase),
   ]);
   if (!aluno) notFound();
 
   const entregues = new Map((documentos ?? []).filter((d) => d.status !== "pendente").map((d) => [d.tipo_id, d]));
-  const docs = (tipos ?? []).filter((t) => t.obrigatorio || entregues.has(t.id));
+  const exigidos = exigenciasDoAluno(exigencias, matriculas ?? [], new Set(entregues.keys()));
+  const docs = documentosParaFicha(exigidos, tipos ?? [], entregues);
   const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
 
   return (
@@ -137,18 +140,17 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
 
         <Secao titulo="Documentos">
           {docs.length === 0 ? (
-            <p>Nenhum documento obrigatório definido.</p>
+            <p>Nenhum documento exigido ou entregue.</p>
           ) : (
-            <ul className="grid grid-cols-3 gap-x-4 gap-y-0.5">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5">
               {docs.map((t) => {
-                const d = entregues.get(t.id);
                 return (
-                  <li key={t.id} className="flex items-center gap-2">
+                  <li key={t.nome} className="flex items-center gap-2">
                     <span aria-hidden="true" className="inline-flex h-3 w-3 shrink-0 items-center justify-center border border-black text-[9px]">
-                      {d ? "✓" : ""}
+                      {t.entregue ? "✓" : ""}
                     </span>
                     {t.nome}
-                    {d ? <span className="text-[9px]">({formatarData(d.enviado_em)})</span> : <span className="text-[9px]">(pendente)</span>}
+                    {t.entregue ? (t.data && <span className="text-[9px]">({formatarData(t.data)})</span>) : <span className="text-[9px]">(pendente)</span>}
                   </li>
                 );
               })}

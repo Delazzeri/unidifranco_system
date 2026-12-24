@@ -74,7 +74,8 @@ async function ListaAlunos({
   const pendentesPorAluno = new Map<string, string[]>();
   for (const p of pendencias ?? []) {
     if (!p.aluno_id || !p.documento) continue;
-    pendentesPorAluno.set(p.aluno_id, [...(pendentesPorAluno.get(p.aluno_id) ?? []), p.documento]);
+    const atuais = pendentesPorAluno.get(p.aluno_id) ?? [];
+    if (!atuais.includes(p.documento)) pendentesPorAluno.set(p.aluno_id, [...atuais, p.documento]);
   }
 
   const lista = (alunos ?? []).map((a) => {

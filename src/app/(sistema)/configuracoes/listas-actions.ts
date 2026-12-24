@@ -62,16 +62,6 @@ export async function alternarAtivo(formData: FormData): Promise<void> {
   revalidatePath("/", "layout");
 }
 
-export async function alternarObrigatorio(formData: FormData): Promise<void> {
-  const id = String(formData.get("id") ?? "");
-  const obrigatorio = formData.get("obrigatorio") === "true";
-  if (!id) return;
-
-  const supabase = await createClient();
-  await supabase.from("tipos_documento").update({ obrigatorio }).eq("id", id);
-  revalidatePath("/", "layout");
-}
-
 export async function adicionarTipoDocumento(_: Resultado, formData: FormData): Promise<Resultado> {
   const nome = nomeDo(formData);
   if (nome.length < 2 || nome.length > 120) return { erro: "Informe o nome do documento." };
@@ -79,8 +69,81 @@ export async function adicionarTipoDocumento(_: Resultado, formData: FormData): 
   const supabase = await createClient();
   const { error } = await supabase
     .from("tipos_documento")
-    .insert({ nome, obrigatorio: formData.get("obrigatorio") === "on" });
+    .insert({ nome });
   if (error) return { erro: mensagem(error.code) };
   revalidatePath("/", "layout");
   return { erro: null };
+}
+
+export async function renomearTipoDocumento(_: Resultado, formData: FormData): Promise<Resultado> {
+  const id = String(formData.get("id") ?? "");
+  const nome = nomeDo(formData);
+  if (!id) return { erro: "Documento inválido." };
+  if (nome.length < 2 || nome.length > 120) return { erro: "Informe o nome do documento." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("tipos_documento").update({ nome }).eq("id", id);
+  if (error) return { erro: mensagem(error.code) };
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+// Cria ou altera uma exigência: nome, cursos em que vale e documentos aceitos (basta um).
+export async function salvarExigencia(_: Resultado, formData: FormData): Promise<Resultado> {
+  const id = String(formData.get("id") ?? "");
+  const nome = nomeDo(formData);
+  const todos = formData.get("abrangencia") === "todos";
+  const cursos = [...new Set(formData.getAll("cursos").map(String))].filter((c) => UUID.test(c));
+  const tipos = [...new Set(formData.getAll("tipos").map(String))].filter((t) => UUID.test(t));
+  if (id && !UUID.test(id)) return { erro: "Exigência inválida." };
+  if (nome.length < 2 || nome.length > 120) return { erro: "Dê um nome à exigência (ex.: Documento com CPF)." };
+  if (!todos && cursos.length === 0) return { erro: "Escolha ao menos um curso ou marque todos os cursos." };
+  if (tipos.length === 0) return { erro: "Marque ao menos um documento que cumpre a exigência." };
+
+  const supabase = await createClient();
+  let exigenciaId = id;
+  if (id) {
+    const { error } = await supabase.from("exigencias").update({ nome, todos_cursos: todos }).eq("id", id);
+    if (error) return { erro: mensagem(error.code) };
+  } else {
+    const { data, error } = await supabase.from("exigencias").insert({ nome, todos_cursos: todos }).select("id").single();
+    if (error) return { erro: mensagem(error.code) };
+    exigenciaId = data.id;
+  }
+
+  const cursosFinal = todos ? [] : cursos;
+  const [{ data: cursosAtuais }, { data: tiposAtuais }] = await Promise.all([
+    supabase.from("exigencia_cursos").select("id, curso_id").eq("exigencia_id", exigenciaId),
+    supabase.from("exigencia_documentos").select("id, tipo_id").eq("exigencia_id", exigenciaId),
+  ]);
+  const sairCursos = (cursosAtuais ?? []).filter((c) => !cursosFinal.includes(c.curso_id)).map((c) => c.id);
+  const entrarCursos = cursosFinal.filter((c) => !(cursosAtuais ?? []).some((a) => a.curso_id === c));
+  const sairTipos = (tiposAtuais ?? []).filter((t) => !tipos.includes(t.tipo_id)).map((t) => t.id);
+  const entrarTipos = tipos.filter((t) => !(tiposAtuais ?? []).some((a) => a.tipo_id === t));
+
+  const passos = await Promise.all([
+    sairCursos.length ? supabase.from("exigencia_cursos").delete().in("id", sairCursos) : null,
+    entrarCursos.length
+      ? supabase.from("exigencia_cursos").insert(entrarCursos.map((curso_id) => ({ exigencia_id: exigenciaId, curso_id })))
+      : null,
+    sairTipos.length ? supabase.from("exigencia_documentos").delete().in("id", sairTipos) : null,
+    entrarTipos.length
+      ? supabase.from("exigencia_documentos").insert(entrarTipos.map((tipo_id) => ({ exigencia_id: exigenciaId, tipo_id })))
+      : null,
+  ]);
+  const falha = passos.find((r) => r?.error);
+  if (falha?.error) return { erro: mensagem(falha.error.code) };
+
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
+
+export async function alternarExigencia(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) return;
+  const supabase = await createClient();
+  await supabase.from("exigencias").update({ ativo: formData.get("ativo") === "true" }).eq("id", id);
+  revalidatePath("/", "layout");
 }

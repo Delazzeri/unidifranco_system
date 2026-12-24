@@ -14,27 +14,29 @@ import {
   numeroMatricula,
 } from "@/lib/formatos";
 import { descreverPagamento } from "@/lib/pagamentos";
+import { carregarExigencias, documentosParaFicha, exigenciasDoAluno } from "@/lib/exigencias";
 
 type Cliente = SupabaseClient<Database>;
 
 // Mesmo conteúdo da ficha de impressão (/alunos/[id]/imprimir). Nunca inclui a senha da plataforma.
 export async function carregarDadosFicha(supabase: Cliente, alunoId: string) {
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }, exigencias] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", alunoId).maybeSingle(),
       supabase
         .from("matriculas")
         .select(
-          "status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, nivelamento, plataforma_email, data_conclusao, preco, provas, curso:cursos(nome, modalidade), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
+          "curso_id, status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, nivelamento, plataforma_email, data_conclusao, preco, provas, curso:cursos(nome, modalidade), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
         )
         .eq("aluno_id", alunoId)
         .order("data_inicio"),
-      supabase.from("tipos_documento").select("id, nome, obrigatorio").order("nome"),
+      supabase.from("tipos_documento").select("id, nome").order("nome"),
       supabase.from("documentos").select("tipo_id, status, enviado_em").eq("aluno_id", alunoId),
       supabase.from("pagamentos").select("forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", alunoId).order("criado_em"),
+      carregarExigencias(supabase),
     ]);
   if (!aluno) return null;
-  return { aluno, matriculas: matriculas ?? [], tipos: tipos ?? [], documentos: documentos ?? [], pagamentos: pagamentos ?? [] };
+  return { aluno, matriculas: matriculas ?? [], tipos: tipos ?? [], documentos: documentos ?? [], pagamentos: pagamentos ?? [], exigencias };
 }
 
 type Dados = NonNullable<Awaited<ReturnType<typeof carregarDadosFicha>>>;
@@ -211,23 +213,22 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
   }
 
   const entregues = new Map(d.documentos.filter((x) => x.status !== "pendente").map((x) => [x.tipo_id, x]));
-  const docs = d.tipos.filter((t) => t.obrigatorio || entregues.has(t.id));
+  const docs = documentosParaFicha(exigenciasDoAluno(d.exigencias, d.matriculas, new Set(entregues.keys())), d.tipos, entregues);
   secao("Documentos");
   if (docs.length === 0) {
     y -= 12;
-    texto("Nenhum documento obrigatório definido.", margem, y, normal, 8.5);
+    texto("Nenhum documento exigido ou entregue.", margem, y, normal, 8.5);
   }
   docs.forEach((t, i) => {
-    const col = i % 3;
+    const col = i % 2;
     if (col === 0) {
       novaPaginaSePreciso(12);
       y -= 12;
     }
-    const x = margem + col * (largura / 3);
-    const doc = entregues.get(t.id);
+    const x = margem + col * (largura / 2);
     pagina.drawRectangle({ x, y: y - 1.5, width: 7.5, height: 7.5, borderColor: rgb(0, 0, 0), borderWidth: 0.7 });
-    if (doc) texto("X", x + 1.6, y - 0.3, negrito, 6.5);
-    const rotulo = quebrar(`${t.nome} ${doc ? `(${formatarData(doc.enviado_em)})` : "(pendente)"}`, normal, 8.5, largura / 3 - 16)[0];
+    if (t.entregue) texto("X", x + 1.6, y - 0.3, negrito, 6.5);
+    const rotulo = quebrar(`${t.nome} ${t.entregue ? (t.data ? `(${formatarData(t.data)})` : "") : "(pendente)"}`, normal, 8.5, largura / 2 - 16)[0];
     texto(rotulo, x + 12, y, normal, 8.5);
   });
 

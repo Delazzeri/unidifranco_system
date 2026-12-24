@@ -10,6 +10,9 @@ const TABELAS: Record<string, string> = {
   vendedores: "Vendedor",
   instituicoes_certificadoras: "Certificadora",
   tipos_documento: "Tipo de documento",
+  exigencias: "Documento exigido",
+  exigencia_cursos: "Curso da exigência",
+  exigencia_documentos: "Documento aceito",
   cursos: "Curso",
   perfis: "Usuário",
 };

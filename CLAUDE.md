@@ -148,6 +148,10 @@ PLATAFORMA_CHAVE=
 - Cursos Graduação, Pós Graduação e Técnico por Competência; observação livre do aluno (`alunos.observacao`, editada
   na ficha); registro de alterações recolhido no fim da ficha; ficha impressa e `ficha.pdf` cabem em uma página
   (migration `fase3_cursos_observacao`).
+- Documentos exigidos por curso (migration `fase3_exigencias_documentos`): tabela `exigencias` (todos os cursos ou
+  cursos escolhidos em `exigencia_cursos`), cumprida por qualquer documento de `exigencia_documentos` (ex.: "Documento
+  com CPF" = CPF, RG ou CNH; Médio exige comprovante do fundamental). Editável em Configurações. A view `pendencias`
+  agora lista exigências (`exigencia_id`); `tipos_documento.obrigatorio` obsoleto. Lógica em `src/lib/exigencias.ts`.
 
 ## Fase 4: acompanhamento (iniciada em 24/12/2026)
 
