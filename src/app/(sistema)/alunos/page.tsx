@@ -13,7 +13,6 @@ import {
 } from "@/lib/formatos";
 import {
   botaoPrimario,
-  campo,
   painel,
   selo,
   subMenuAtivo,
@@ -166,20 +165,28 @@ async function ListaAlunos({
           <Contador valor={paraRetirar.length} cor="bg-sucesso-claro text-sucesso" texto="certificados" destaque="para retirar" />
         </section>
 
-        <form action="/alunos" className="flex gap-2">
+        {/* Busca no estilo do Google: lupa, campo e botão dentro da mesma caixa */}
+        <form
+          action="/alunos"
+          className="flex h-14 items-center gap-2 rounded-2xl border border-borda bg-white pr-1.5 pl-4 shadow-[0_2px_10px_rgb(0_23_128/0.06)] focus-within:border-azul focus-within:ring-2 focus-within:ring-azul/25"
+        >
           {filtros.situacao && <input type="hidden" name="situacao" value={filtros.situacao} />}
           {filtros.polo && <input type="hidden" name="polo" value={filtros.polo} />}
-          <label className="flex-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-suave" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <label className="min-w-0 flex-1">
             <span className="sr-only">Buscar aluno</span>
             <input
               type="search"
               name="q"
               defaultValue={filtros.q}
               placeholder="Buscar por nome, CPF ou matrícula"
-              className={campo}
+              className="h-12 w-full bg-transparent text-base text-tinta outline-none placeholder:text-suave"
             />
           </label>
-          <button type="submit" className={botaoPrimario}>
+          <button type="submit" className={`${botaoPrimario} shrink-0 rounded-xl`}>
             Buscar
           </button>
         </form>
