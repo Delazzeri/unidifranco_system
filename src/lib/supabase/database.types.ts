@@ -276,6 +276,15 @@ export type Database = {
         }
         Relationships: []
       }
+      habilitacoes: {
+        Row: { ativo: boolean; curso_id: string; id: string; nome: string }
+        ComputedFields: never
+        Insert: { ativo?: boolean; curso_id: string; id?: string; nome: string }
+        Update: { ativo?: boolean; curso_id?: string; id?: string; nome?: string }
+        Relationships: [
+          { foreignKeyName: "habilitacoes_curso_id_fkey"; columns: ["curso_id"]; isOneToOne: false; referencedRelation: "cursos"; referencedColumns: ["id"] },
+        ]
+      }
       historico: {
         Row: {
           acao: string
@@ -347,6 +356,7 @@ export type Database = {
           certificado_chegou_em: string | null
           certificado_solicitado_em: string | null
           curso_id: string
+          habilitacao_id: string | null
           data_conclusao: string | null
           data_inicio: string
           data_retirada_certificado: string | null
@@ -377,6 +387,7 @@ export type Database = {
           certificado_chegou_em?: string | null
           certificado_solicitado_em?: string | null
           curso_id: string
+          habilitacao_id?: string | null
           data_conclusao?: string | null
           data_inicio?: string
           data_retirada_certificado?: string | null
@@ -408,6 +419,7 @@ export type Database = {
           certificado_chegou_em?: string | null
           certificado_solicitado_em?: string | null
           curso_id?: string
+          habilitacao_id?: string | null
           data_conclusao?: string | null
           data_inicio?: string
           data_retirada_certificado?: string | null
@@ -431,6 +443,13 @@ export type Database = {
           plataforma_senha_cifrada?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "matriculas_habilitacao_fkey"
+            columns: ["habilitacao_id", "curso_id"]
+            isOneToOne: false
+            referencedRelation: "habilitacoes"
+            referencedColumns: ["id", "curso_id"]
+          },
           {
             foreignKeyName: "matriculas_aluno_id_fkey"
             columns: ["aluno_id"]

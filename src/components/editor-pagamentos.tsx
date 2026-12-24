@@ -36,11 +36,34 @@ export function EditorPagamentos({
     setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, ...parte } : l)));
   }
 
+  // Distribuição automática: a linha que não está sendo digitada (a última, ou a penúltima quando
+  // se digita a última) fica com o que falta para fechar o total.
+  function ajustar(ls: LinhaPagamento[], editada: number): LinhaPagamento[] {
+    if (ls.length < 2 || total <= 0) return ls;
+    const alvo = editada === ls.length - 1 ? ls.length - 2 : ls.length - 1;
+    const outros = ls.reduce((s, l, j) => (j === alvo ? s : s + (lerMoeda(l.valor) ?? 0)), 0);
+    const resto = Math.max(0, Math.round((total - outros) * 100) / 100);
+    return ls.map((l, j) => (j === alvo ? { ...l, valor: valorTexto(resto) } : l));
+  }
+
+  function mudarValor(i: number, valor: string) {
+    setLinhas((ls) => ajustar(ls.map((l, j) => (j === i ? { ...l, valor } : l)), i));
+  }
+
   function combinar() {
     setLinhas((ls) => {
-      // Ao combinar, a primeira linha passa a ter valor próprio (começa com o total).
-      const primeira = ls.length === 1 && !ls[0].valor ? [{ ...ls[0], valor: valorTexto(total) }] : ls;
-      return [...primeira, NOVA];
+      // A nova forma já entra com o que falta; a primeira, se vazia, começa com o total.
+      const base = ls.length === 1 && !ls[0].valor ? [{ ...ls[0], valor: valorTexto(total) }] : ls;
+      const usado = base.reduce((s, l) => s + (lerMoeda(l.valor) ?? 0), 0);
+      const falta = Math.round((total - usado) * 100) / 100;
+      return [...base, { ...NOVA, valor: falta > 0 ? valorTexto(falta) : "" }];
+    });
+  }
+
+  function tirar(i: number) {
+    setLinhas((ls) => {
+      const resto = ls.filter((_, j) => j !== i);
+      return resto.length > 1 ? ajustar(resto, -1) : resto;
     });
   }
 
@@ -57,7 +80,7 @@ export function EditorPagamentos({
               ? "Soma confere com o total"
               : diferenca > 0
                 ? `Faltam ${formatarMoeda(diferenca)}`
-                : `Passou ${formatarMoeda(-diferenca)} do total`}
+                : `A soma passa do total em ${formatarMoeda(-diferenca)}`}
           </p>
         )}
       </div>
@@ -99,7 +122,7 @@ export function EditorPagamentos({
                     pattern="[0-9.]*(,[0-9]{1,2})?"
                     title="Ex.: 1.200,00"
                     value={l.valor}
-                    onChange={(e) => mudar(i, { valor: e.target.value })}
+                    onChange={(e) => mudarValor(i, e.target.value)}
                     className={`${campo} text-right`}
                   />
                 </label>
@@ -131,7 +154,7 @@ export function EditorPagamentos({
               {combinado && (
                 <button
                   type="button"
-                  onClick={() => setLinhas((ls) => ls.filter((_, j) => j !== i))}
+                  onClick={() => tirar(i)}
                   aria-label={`Tirar forma ${i + 1}`}
                   className="h-12 rounded-xl px-3 font-semibold text-perigo hover:bg-perigo-claro"
                 >

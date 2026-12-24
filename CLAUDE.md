@@ -152,6 +152,12 @@ PLATAFORMA_CHAVE=
   cursos escolhidos em `exigencia_cursos`), cumprida por qualquer documento de `exigencia_documentos` (ex.: "Documento
   com CPF" = CPF, RG ou CNH; Médio exige comprovante do fundamental). Editável em Configurações. A view `pendencias`
   agora lista exigências (`exigencia_id`); `tipos_documento.obrigatorio` obsoleto. Lógica em `src/lib/exigencias.ts`.
+- Curso específico (migration `fase3_cursos_especificos`): `habilitacoes` por curso (ex.: Graduação → Pedagogia; lista
+  inicial do site unidifranco.com.br, editável em Configurações) e `matriculas.habilitacao_id` (FK composta garante o
+  mesmo curso). Curso com lista exige a escolha no cadastro. Para os dashboards.
+- Cadastro em 5 etapas: a etapa Documentos mostra as exigências dos cursos escolhidos; os arquivos vão para o Drive
+  logo depois de salvar (`src/lib/drive-cliente.ts`); o que não for anexado fica pendente. Pagamento combinado
+  distribui o valor sozinho (a outra forma fica com o que falta).
 
 ## Fase 4: acompanhamento (iniciada em 24/12/2026)
 

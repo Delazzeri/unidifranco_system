@@ -2,36 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  concluirDocumento,
-  concluirFoto,
-  iniciarEnvio,
-  marcarConferido,
-  sincronizarDrive,
-  type Destino,
-} from "./drive-actions";
-
-// O arquivo vai do navegador direto para a sessão de upload criada no servidor.
-function enviarParaSessao(url: string, arquivo: File, aoProgredir: (p: number) => void) {
-  return new Promise<{ id?: string }>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) aoProgredir(Math.round((e.loaded / e.total) * 100));
-    };
-    xhr.onload = () => {
-      if (xhr.status === 200 || xhr.status === 201) {
-        try {
-          resolve(JSON.parse(xhr.responseText));
-        } catch {
-          resolve({});
-        }
-      } else reject(new Error(`o Drive respondeu ${xhr.status}`));
-    };
-    xhr.onerror = () => reject(new Error("falha de rede"));
-    xhr.send(arquivo);
-  });
-}
+import { marcarConferido, sincronizarDrive, type Destino } from "./drive-actions";
+import { enviarAoDrive } from "@/lib/drive-cliente";
 
 export function EnviarDrive({
   alunoId,
@@ -55,33 +27,9 @@ export function EnviarDrive({
     setErro(null);
     for (const [i, arquivo] of arquivos.entries()) {
       const prefixo = arquivos.length > 1 ? `${i + 1}/${arquivos.length} · ` : "";
-      setProgresso(`${prefixo}preparando…`);
-      const sessao = await iniciarEnvio({
-        alunoId,
-        destino,
-        tipoId,
-        nome: arquivo.name,
-        tipo: arquivo.type,
-        tamanho: arquivo.size,
-      });
-      if (!sessao.ok) {
-        setErro(`${arquivo.name}: ${sessao.erro}`);
-        break;
-      }
-      try {
-        const enviado = await enviarParaSessao(sessao.url, arquivo, (p) => setProgresso(`${prefixo}${p}%`));
-        if (!enviado.id) throw new Error("resposta sem arquivo");
-        setProgresso(`${prefixo}registrando…`);
-        const fim =
-          destino === "foto"
-            ? await concluirFoto(alunoId, enviado.id)
-            : await concluirDocumento(alunoId, tipoId ?? "", enviado.id);
-        if (!fim.ok) {
-          setErro(`${arquivo.name}: ${fim.erro}`);
-          break;
-        }
-      } catch (e) {
-        setErro(`${arquivo.name}: envio não concluído (${e instanceof Error ? e.message : "erro"}).`);
+      const r = await enviarAoDrive({ alunoId, destino, tipoId, arquivo }, (etapa) => setProgresso(`${prefixo}${etapa}`));
+      if (!r.ok) {
+        setErro(`${arquivo.name}: ${r.erro}`);
         break;
       }
     }

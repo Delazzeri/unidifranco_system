@@ -1,3 +1,4 @@
+import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -64,7 +65,7 @@ async function ListaAlunos({
     supabase
       .from("alunos")
       .select(
-        "id, nome, cpf, matricula_numero, matriculas(id, status, prazo_max_conclusao, certificado_chegou_em, curso:cursos(nome), polo:polos(id, nome))",
+        "id, nome, cpf, matricula_numero, matriculas(id, status, prazo_max_conclusao, certificado_chegou_em, curso:cursos(nome), habilitacao:habilitacoes(nome), polo:polos(id, nome))",
       )
       .order("matricula_numero", { ascending: false }),
     supabase.from("pendencias").select("aluno_id, documento"),
@@ -239,7 +240,7 @@ async function ListaAlunos({
                         </span>
                       )}
                     </td>
-                    <td className="border-b border-[#eef1f6] px-3 py-3">{[...new Set(a.matriculas.map((m) => m.curso?.nome))].join(", ")}</td>
+                    <td className="border-b border-[#eef1f6] px-3 py-3">{[...new Set(a.matriculas.map((m) => nomeDoCurso(m)))].join(", ")}</td>
                     <td className="border-b border-[#eef1f6] px-3 py-3">{[...new Set(a.matriculas.map((m) => m.polo?.nome).filter(Boolean))].join(", ") || "—"}</td>
                     <td className="border-b border-[#eef1f6] px-3 py-3">
                       <span className="flex flex-wrap gap-1">

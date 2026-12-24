@@ -1,3 +1,4 @@
+import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -31,7 +32,7 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
     supabase
       .from("matriculas")
       .select(
-        "id, aluno_id, status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, data_conclusao, certificado_solicitado_em, certificado_chegou_em, aluno:alunos(nome), curso:cursos(nome), polo:polos(id, nome)",
+        "id, aluno_id, status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, data_conclusao, certificado_solicitado_em, certificado_chegou_em, aluno:alunos(nome), curso:cursos(nome), habilitacao:habilitacoes(nome), polo:polos(id, nome)",
       )
       .not("status", "in", "(cancelado,trancado)"),
     supabase.from("pendencias").select("matricula_id, documento"),
@@ -47,7 +48,7 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
     id: m.id,
     aluno_id: m.aluno_id,
     aluno_nome: m.aluno?.nome ?? "—",
-    curso: m.curso?.nome ?? "—",
+    curso: m.curso ? nomeDoCurso(m) : "—",
     polo_id: m.polo?.id ?? null,
     polo: m.polo?.nome ?? null,
     status: m.status,

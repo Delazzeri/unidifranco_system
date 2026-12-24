@@ -22,9 +22,10 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
 
   const supabase = await createClient();
   const ordem = { ascending: true } as const;
-  const [{ data: aluno }, { data: matriculas }, { data: polos }, { data: instituicoes }, { data: vendedores }, { data: pagamentos }] = await Promise.all([
+  const [{ data: aluno }, { data: matriculas }, { data: habilitacoes }, { data: polos }, { data: instituicoes }, { data: vendedores }, { data: pagamentos }] = await Promise.all([
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase.from("matriculas").select("*, curso:cursos(nome)").eq("aluno_id", id).order("data_inicio"),
+    supabase.from("habilitacoes").select("id, curso_id, nome, ativo").order("nome", ordem),
     supabase.from("polos").select("id, nome, ativo").order("nome", ordem),
     supabase.from("instituicoes_certificadoras").select("id, nome, ativo").order("nome", ordem),
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
@@ -45,7 +46,14 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
       </div>
       <FormAluno aluno={aluno} />
       {(matriculas ?? []).map((m) => (
-        <FormMatricula key={m.id} matricula={m} polos={polos ?? []} instituicoes={instituicoes ?? []} vendedores={vendedores ?? []} />
+        <FormMatricula
+          key={m.id}
+          matricula={m}
+          habilitacoes={(habilitacoes ?? []).filter((h) => h.curso_id === m.curso_id)}
+          polos={polos ?? []}
+          instituicoes={instituicoes ?? []}
+          vendedores={vendedores ?? []}
+        />
       ))}
       <FormPagamentos
         alunoId={aluno.id}

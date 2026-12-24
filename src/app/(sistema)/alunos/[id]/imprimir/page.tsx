@@ -1,3 +1,4 @@
+import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
 import Image from "next/image";
@@ -41,7 +42,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("matriculas")
-      .select("*, curso:cursos(nome, modalidade), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)")
+      .select("*, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)")
       .eq("aluno_id", id)
       .order("data_inicio"),
     supabase.from("tipos_documento").select("id, nome").order("nome"),
@@ -91,7 +92,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
         </Secao>
 
         {(matriculas ?? []).map((m, i) => (
-          <Secao key={m.id} titulo={`Curso ${(matriculas ?? []).length > 1 ? i + 1 : ""}: ${m.curso?.nome ?? ""}`}>
+          <Secao key={m.id} titulo={`Curso ${(matriculas ?? []).length > 1 ? i + 1 : ""}: ${nomeDoCurso(m)}`}>
             <Grade>
               <Campo rotulo="Modalidade" valor={m.curso?.modalidade} />
               <Campo rotulo="Situação" valor={STATUS_MATRICULA[m.status].rotulo} />

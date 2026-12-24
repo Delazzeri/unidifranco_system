@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/formatos";
 import { FormCadastro } from "./form-cadastro";
+import { carregarExigencias } from "@/lib/exigencias";
+import { driveConfigurado } from "@/lib/google/drive";
 
 export const metadata: Metadata = { title: "Novo aluno" };
 
@@ -17,14 +19,16 @@ export default function Page() {
 async function Carregar() {
   const supabase = await createClient();
   const ordem = { ascending: true } as const;
-  const [cursos, polos, instituicoes, vendedores, bairros] = await Promise.all([
+  const [cursos, polos, instituicoes, vendedores, bairros, habilitacoes, tipos, exigencias] = await Promise.all([
     supabase.from("cursos").select("id, nome, modalidade").eq("ativo", true).order("nome", ordem),
     supabase.from("polos").select("id, nome").eq("ativo", true).order("nome", ordem),
     supabase.from("instituicoes_certificadoras").select("id, nome").eq("ativo", true).order("nome", ordem),
     supabase.from("vendedores").select("id, nome").eq("ativo", true).order("nome", ordem),
     // Bairros já usados, para sugerir (o IBGE não tem lista de bairros).
     supabase.from("alunos").select("cidade, bairro").not("bairro", "is", null).limit(2000),
-
+    supabase.from("habilitacoes").select("id, curso_id, nome").eq("ativo", true).order("nome", ordem),
+    supabase.from("tipos_documento").select("id, nome").order("nome", ordem),
+    carregarExigencias(supabase),
   ]);
 
   return (
@@ -34,6 +38,10 @@ async function Carregar() {
       polos={polos.data ?? []}
       instituicoes={instituicoes.data ?? []}
       vendedores={vendedores.data ?? []}
+      habilitacoes={habilitacoes.data ?? []}
+      tipos={tipos.data ?? []}
+      exigencias={exigencias.filter((e) => e.ativo)}
+      drivePronto={driveConfigurado()}
       bairros={(bairros.data ?? []).flatMap((b) => (b.cidade && b.bairro ? [{ cidade: b.cidade, bairro: b.bairro }] : []))}
     />
   );

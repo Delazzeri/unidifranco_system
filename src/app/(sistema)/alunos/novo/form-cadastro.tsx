@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { cadastrarAluno, type EstadoCadastro } from "./actions";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { cadastrarAluno } from "./actions";
+import { enviarAoDrive } from "@/lib/drive-cliente";
+import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
 import { EditorPagamentos } from "@/components/editor-pagamentos";
 import { AvisoCpf, type SituacaoCpf } from "@/components/aviso-cpf";
@@ -27,8 +30,11 @@ import {
 type Opcao = { id: string; nome: string };
 type Curso = Opcao & { modalidade: string };
 type Municipio = { id: number; nome: string };
+type Habilitacao = { id: string; curso_id: string; nome: string };
 
-const ETAPAS = ["Dados do aluno", "Cursos e contrato", "Financeiro", "Revisar e salvar"] as const;
+const ETAPAS = ["Dados do aluno", "Cursos e contrato", "Financeiro", "Documentos", "Revisar e salvar"] as const;
+const LIMITE_ARQUIVO = 25 * 1024 * 1024;
+const TIPO_ACEITO = /^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/;
 
 function mascaraCPF(v: string) {
   const d = somenteDigitos(v).slice(0, 11);
@@ -53,6 +59,10 @@ export function FormCadastro({
   instituicoes,
   vendedores,
   bairros,
+  habilitacoes,
+  tipos,
+  exigencias,
+  drivePronto,
 }: {
   hoje: string;
   cursos: Curso[];
@@ -60,8 +70,16 @@ export function FormCadastro({
   instituicoes: Opcao[];
   vendedores: Opcao[];
   bairros: { cidade: string; bairro: string }[];
+  habilitacoes: Habilitacao[];
+  tipos: Opcao[];
+  exigencias: Exigencia[];
+  drivePronto: boolean;
 }) {
-  const [estado, acao, salvando] = useActionState(cadastrarAluno, { erro: null } as EstadoCadastro);
+  const router = useRouter();
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [envio, setEnvio] = useState<string | null>(null);
+  const [concluido, setConcluido] = useState<{ alunoId: string; falhas: string[] } | null>(null);
   const [etapa, setEtapa] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const etapasRef = useRef<(HTMLFieldSetElement | null)[]>([]);
@@ -82,6 +100,11 @@ export function FormCadastro({
   // Cursos e financeiro
   const [quantidades, setQuantidades] = useState<Record<string, number>>({});
   const [precos, setPrecos] = useState<Record<string, string>>({});
+  const [especificos, setEspecificos] = useState<Record<string, string>>({});
+
+  // Documentos escolhidos agora (tipo → arquivo); vão para o Drive depois de salvar.
+  const [anexos, setAnexos] = useState<Record<string, File>>({});
+  const [escolhaExigencia, setEscolhaExigencia] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let ativo = true;
@@ -134,18 +157,76 @@ export function FormCadastro({
     ),
   ).sort((x, y) => x.localeCompare(y, "pt-BR"));
 
+  const nomeHabilitacao = new Map(habilitacoes.map((h) => [h.id, h.nome]));
+  const nomeTipo = (id: string) => tipos.find((t) => t.id === id)?.nome ?? "Documento";
+
   // Cada unidade escolhida vira uma matrícula (ex.: 2 × Fundamental = 2 linhas).
   const linhas = useMemo(
     () =>
       cursos.flatMap((c) =>
-        Array.from({ length: quantidades[c.id] ?? 0 }, (_, i) => ({
-          chave: `${c.id}-${i}`,
-          cursoId: c.id,
-          nome: (quantidades[c.id] ?? 0) > 1 ? `${c.nome} (${i + 1})` : c.nome,
-        })),
+        Array.from({ length: quantidades[c.id] ?? 0 }, (_, i) => {
+          const chave = `${c.id}-${i}`;
+          const especifico = nomeHabilitacao.get(especificos[chave] ?? "");
+          const base = (quantidades[c.id] ?? 0) > 1 ? `${c.nome} (${i + 1})` : c.nome;
+          return { chave, cursoId: c.id, habilitacaoId: especificos[chave] ?? "", nome: especifico ? `${base}: ${especifico}` : base };
+        }),
       ),
-    [cursos, quantidades],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cursos, quantidades, especificos],
   );
+
+  // Exigências dos cursos escolhidos (mesma regra da ficha).
+  const cursosEscolhidos = new Set(linhas.map((l) => l.cursoId));
+  const exigidos = exigencias.filter((e) => cursosEscolhidos.size > 0 && (e.todos_cursos || e.cursos.some((c) => cursosEscolhidos.has(c))));
+  const tiposExigidos = new Set(exigidos.flatMap((e) => e.tipos));
+  const qtdAnexos = Object.keys(anexos).length;
+  const pendentesAgora = exigidos.filter((e) => !e.tipos.some((t) => anexos[t])).length;
+
+  function anexar(tipoId: string, arquivo: File) {
+    if (!TIPO_ACEITO.test(arquivo.type)) {
+      setAviso(`${arquivo.name}: envie PDF ou foto (JPG, PNG, WEBP ou HEIC).`);
+      return;
+    }
+    if (arquivo.size > LIMITE_ARQUIVO) {
+      setAviso(`${arquivo.name}: o limite é 25 MB por arquivo.`);
+      return;
+    }
+    setAviso(null);
+    setAnexos((a) => ({ ...a, [tipoId]: arquivo }));
+  }
+
+  function tirarAnexo(tipoId: string) {
+    setAnexos((a) => {
+      const resto = { ...a };
+      delete resto[tipoId];
+      return resto;
+    });
+  }
+
+  async function salvar(dados: FormData) {
+    setSalvando(true);
+    setErro(null);
+    const r = await cadastrarAluno({ erro: null }, dados);
+    if (r.erro || !r.alunoId) {
+      setErro(r.erro ?? "Não foi possível salvar o cadastro. Tente de novo.");
+      setSalvando(false);
+      return;
+    }
+    const lista = Object.entries(anexos);
+    const falhas: string[] = [];
+    for (const [k, [tipoId, arquivo]] of lista.entries()) {
+      const res = await enviarAoDrive({ alunoId: r.alunoId, destino: "documento", tipoId, arquivo }, (passo) =>
+        setEnvio(`Enviando documento ${k + 1} de ${lista.length} · ${passo}`),
+      );
+      if (!res.ok) falhas.push(`${nomeTipo(tipoId)}: ${res.erro}`);
+    }
+    setEnvio(null);
+    if (falhas.length) {
+      setConcluido({ alunoId: r.alunoId, falhas });
+      return;
+    }
+    router.push(`/alunos/${r.alunoId}?novo=1`);
+  }
   const total = linhas.reduce((soma, l) => soma + (lerMoeda(precos[l.chave] ?? "") ?? 0), 0);
 
   function mudarQuantidade(id: string, delta: number) {
@@ -191,6 +272,23 @@ export function FormCadastro({
     if (etapaValida(etapa)) setEtapa((e) => Math.min(e + 1, ETAPAS.length - 1));
   }
 
+  if (concluido) {
+    return (
+      <section className={`${painel} flex max-w-2xl flex-col gap-3`}>
+        <h1 className={tituloPagina}>Cadastro salvo</h1>
+        <p>Alguns documentos não foram enviados ao Drive e ficaram pendentes. Anexe-os pela ficha do aluno:</p>
+        <ul className="list-disc pl-5 text-perigo">
+          {concluido.falhas.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+        <Link href={`/alunos/${concluido.alunoId}?novo=1`} className={`${botaoPrimario} self-start`}>
+          Abrir a ficha do aluno
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       <nav aria-label="Etapas do cadastro" className={`flex flex-col gap-1 rounded-2xl bg-white p-4 ${colunaFixa} lg:w-60 lg:shrink-0`}>
@@ -231,8 +329,8 @@ export function FormCadastro({
               return;
             }
           }
-          const dados = new FormData(e.currentTarget);
-          startTransition(() => acao(dados));
+          if (salvando) return;
+          void salvar(new FormData(e.currentTarget));
         }}
         className="flex min-w-0 flex-1 flex-col gap-4">
         <div>
@@ -423,13 +521,15 @@ export function FormCadastro({
             <div className="grid gap-3 sm:grid-cols-2">
               {cursos.map((c) => {
                 const qtd = quantidades[c.id] ?? 0;
+                const opcoes = habilitacoes.filter((h) => h.curso_id === c.id);
                 return (
                   <div
                     key={c.id}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
+                    className={`flex flex-col gap-3 rounded-xl border px-4 py-3 ${
                       qtd > 0 ? "border-2 border-azul bg-[#f1f7fc]" : "border-[#cfd7e4]"
                     }`}
                   >
+                  <div className="flex items-center justify-between gap-3">
                     <span>
                       <b>{c.nome}</b>
                       <span className="block text-sm text-suave">{c.modalidade}</span>
@@ -456,6 +556,32 @@ export function FormCadastro({
                         +
                       </button>
                     </span>
+                  </div>
+                  {qtd > 0 &&
+                    opcoes.length > 0 &&
+                    Array.from({ length: qtd }, (_, i) => {
+                      const chave = `${c.id}-${i}`;
+                      return (
+                        <label key={chave} className={rotulo}>
+                          {qtd > 1 ? `Qual curso? (${i + 1}) *` : "Qual curso? *"}
+                          <select
+                            required
+                            value={especificos[chave] ?? ""}
+                            onChange={(e) => setEspecificos((s) => ({ ...s, [chave]: e.target.value }))}
+                            className={`${campo} bg-white`}
+                          >
+                            <option value="" disabled>
+                              Escolha o curso de {c.nome}
+                            </option>
+                            {opcoes.map((h) => (
+                              <option key={h.id} value={h.id}>
+                                {h.nome}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      );
+                    })}
                   </div>
                 );
               })}
@@ -571,6 +697,7 @@ export function FormCadastro({
             {linhas.map((l) => (
               <div key={l.chave} className="flex flex-wrap items-center justify-between gap-3">
                 <input type="hidden" name="curso_id" value={l.cursoId} />
+                <input type="hidden" name="habilitacao_id" value={l.habilitacaoId} />
                 <span className="font-semibold">{l.nome}</span>
                 <label className="flex items-center gap-2">
                   <span className="text-suave">R$</span>
@@ -601,8 +728,93 @@ export function FormCadastro({
           </div>
         </fieldset>
 
-        {/* Etapa 4: revisão */}
-        <fieldset hidden={etapa !== 3} className={`${painel} flex flex-col gap-3`}>
+        {/* Etapa 4: documentos */}
+        <fieldset
+          ref={(el) => {
+            etapasRef.current[3] = el;
+          }}
+          hidden={etapa !== 3}
+          className={`${painel} flex flex-col gap-5`}
+        >
+          <legend className="sr-only">Documentos</legend>
+          {!drivePronto ? (
+            <p className="rounded-xl bg-alerta-claro p-3 text-alerta">
+              O Google Drive não está configurado neste servidor. Os documentos ficam pendentes e podem ser anexados
+              na ficha depois.
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <h2 className={tituloPainel}>Exigidos para os cursos escolhidos</h2>
+                <p className="text-suave">
+                  Anexe o que tiver em mãos (PDF ou foto). O que faltar fica <b className="text-alerta">pendente</b> na
+                  ficha. Os arquivos vão para a pasta do aluno no Drive ao salvar.
+                </p>
+              </div>
+              <ul className="flex flex-col divide-y divide-[#eef1f6]">
+                {exigidos.map((e) => {
+                  const escolhido = e.tipos.find((t) => anexos[t]);
+                  const tipoAtual = escolhaExigencia[e.id] ?? e.tipos[0];
+                  return (
+                    <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <span>
+                        <b>{e.nome}</b>
+                        {e.tipos.length > 1 && (
+                          <span className="block text-sm text-suave">Serve um destes: {e.tipos.map(nomeTipo).join(", ")}</span>
+                        )}
+                      </span>
+                      {escolhido ? (
+                        <ArquivoEscolhido rotulo={`${nomeTipo(escolhido)}: ${anexos[escolhido].name}`} aoTirar={() => tirarAnexo(escolhido)} />
+                      ) : (
+                        <span className="flex flex-wrap items-center justify-end gap-2">
+                          <span className="font-semibold text-alerta">Pendente</span>
+                          {e.tipos.length > 1 && (
+                            <select
+                              aria-label={`Qual documento para ${e.nome}`}
+                              value={tipoAtual}
+                              onChange={(ev) => setEscolhaExigencia((s) => ({ ...s, [e.id]: ev.target.value }))}
+                              className={`${campo} h-10 w-auto`}
+                            >
+                              {e.tipos.map((t) => (
+                                <option key={t} value={t}>
+                                  {nomeTipo(t)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <EscolherArquivo aoEscolher={(f) => anexar(tipoAtual, f)} />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+                {exigidos.length === 0 && (
+                  <li className="py-2 text-suave">Nenhum documento exigido para os cursos escolhidos.</li>
+                )}
+              </ul>
+              <details className="border-t border-[#eef1f6] pt-4">
+                <summary className="cursor-pointer font-semibold text-azul">Outros documentos (opcional)</summary>
+                <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
+                  {tipos
+                    .filter((t) => !tiposExigidos.has(t.id))
+                    .map((t) => (
+                      <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        {t.nome}
+                        {anexos[t.id] ? (
+                          <ArquivoEscolhido rotulo={anexos[t.id].name} aoTirar={() => tirarAnexo(t.id)} />
+                        ) : (
+                          <EscolherArquivo aoEscolher={(f) => anexar(t.id, f)} />
+                        )}
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            </>
+          )}
+        </fieldset>
+
+        {/* Etapa 5: revisão */}
+        <fieldset hidden={etapa !== 4} className={`${painel} flex flex-col gap-3`}>
           <legend className="sr-only">Revisar e salvar</legend>
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[180px_1fr]">
             <dt className="text-suave">Aluno</dt>
@@ -615,6 +827,11 @@ export function FormCadastro({
             <dd>{linhas.map((l) => l.nome).join(", ") || "—"}</dd>
             <dt className="text-suave">Total</dt>
             <dd>{formatarMoeda(total)}</dd>
+            <dt className="text-suave">Documentos</dt>
+            <dd>
+              {qtdAnexos} anexado{qtdAnexos === 1 ? "" : "s"}
+              {pendentesAgora > 0 && <span className="font-semibold text-alerta"> · {pendentesAgora} pendente{pendentesAgora > 1 ? "s" : ""}</span>}
+            </dd>
           </dl>
           <label className={`${rotulo} mt-2`}>
             Observações sobre o aluno
@@ -626,14 +843,11 @@ export function FormCadastro({
               className={`${campo} h-auto py-2.5`}
             />
           </label>
-          <p className="mt-2 rounded-xl bg-azul-claro p-3 text-[#00456e]">
-            Os documentos são anexados na ficha do aluno, depois de salvar.
-          </p>
         </fieldset>
 
-        {(aviso || estado.erro) && (
+        {(aviso || erro) && (
           <p role="alert" className="rounded-xl bg-perigo-claro p-3 font-semibold text-perigo">
-            {aviso ?? estado.erro}
+            {aviso ?? erro}
           </p>
         )}
 
@@ -655,11 +869,50 @@ export function FormCadastro({
             </button>
           ) : (
             <button type="submit" disabled={salvando} className={botaoPrimario}>
-              {salvando ? "Salvando…" : "Salvar cadastro"}
+              {envio ?? (salvando ? "Salvando…" : "Salvar cadastro")}
             </button>
           )}
         </div>
       </form>
     </div>
+  );
+}
+
+function EscolherArquivo({ aoEscolher }: { aoEscolher: (arquivo: File) => void }) {
+  const entrada = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={entrada}
+        type="file"
+        hidden
+        accept="application/pdf,image/*"
+        onChange={(e) => {
+          const arquivo = e.target.files?.[0];
+          if (arquivo) aoEscolher(arquivo);
+          e.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => entrada.current?.click()}
+        className="rounded-lg px-2.5 py-1.5 font-semibold text-azul hover:bg-azul-claro"
+      >
+        Anexar
+      </button>
+    </>
+  );
+}
+
+function ArquivoEscolhido({ rotulo, aoTirar }: { rotulo: string; aoTirar: () => void }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="truncate font-semibold text-sucesso" title={rotulo}>
+        ✓ {rotulo}
+      </span>
+      <button type="button" onClick={aoTirar} className="shrink-0 text-sm font-semibold text-perigo hover:underline">
+        Tirar
+      </button>
+    </span>
   );
 }

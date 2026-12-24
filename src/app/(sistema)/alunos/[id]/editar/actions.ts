@@ -134,6 +134,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     polo_id: id(fd, "polo_id"),
     instituicao_id: id(fd, "instituicao_id"),
     vendedor_id: id(fd, "vendedor_id"),
+    ...(fd.has("habilitacao_id") ? { habilitacao_id: id(fd, "habilitacao_id") } : {}),
     provas: opcao(fd, "provas", Constants.public.Enums.modalidade_prova),
     nivelamento: fd.get("nivelamento") === "on",
     liberacao_login: data(fd, "liberacao_login"),

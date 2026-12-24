@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
@@ -9,7 +8,7 @@ import { Constants, type Json } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 import { garantirPastaAluno, sincronizarDepois } from "@/lib/drive-aluno";
 
-export type EstadoCadastro = { erro: string | null };
+export type EstadoCadastro = { erro: string | null; alunoId?: string };
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -56,6 +55,7 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
 
   const cursos = fd.getAll("curso_id").map(String).filter((c) => UUID.test(c));
   const precos = fd.getAll("preco").map((p) => lerMoeda(String(p)));
+  const especificos = fd.getAll("habilitacao_id").map((h) => (UUID.test(String(h)) ? String(h) : null));
   if (cursos.length === 0) return { erro: "Escolha ao menos um curso." };
   if (cursos.length > 10) return { erro: "Máximo de 10 cursos por cadastro." };
 
@@ -122,9 +122,20 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     plataforma_email: texto(fd, "plataforma_email", 150),
     plataforma_senha_cifrada: senhaCifrada,
   };
-  const matriculas = cursos.map((curso_id, i) => ({ ...comum, curso_id, preco: precos[i] ?? null }));
+  const matriculas = cursos.map((curso_id, i) => ({
+    ...comum,
+    curso_id,
+    habilitacao_id: especificos[i] ?? null,
+    preco: precos[i] ?? null,
+  }));
 
   const supabase = await createClient();
+  // Curso com lista de cursos específicos (ex.: Graduação) exige a escolha de um deles.
+  const { data: listas } = await supabase.from("habilitacoes").select("curso_id").eq("ativo", true).in("curso_id", cursos);
+  const pedem = new Set((listas ?? []).map((h) => h.curso_id));
+  if (matriculas.some((m) => pedem.has(m.curso_id) && !m.habilitacao_id)) {
+    return { erro: "Escolha qual é o curso específico (ex.: Graduação em Pedagogia)." };
+  }
   const { data: novoId, error } = await supabase.rpc("cadastrar_aluno", {
     aluno: aluno as Json,
     matricula: matriculas as Json,
@@ -135,6 +146,7 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     if (error?.code === "23505") return { erro: "Já existe um aluno com este CPF." };
     if (error?.code === "42501") return { erro: "Sua conta não tem permissão para cadastrar." };
     if (error?.code === "23514") return { erro: "Algum dado está fora do esperado. Confira as datas e valores." };
+    if (error?.code === "23503") return { erro: "O curso específico não pertence ao curso escolhido." };
     return { erro: "Não foi possível salvar o cadastro. Tente de novo." };
   }
 
@@ -147,7 +159,8 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   sincronizarDepois(supabase, novoId);
 
   revalidatePath("/", "layout");
-  redirect(`/alunos/${novoId}?novo=1`);
+  // A tela envia os documentos escolhidos para a pasta do aluno e depois abre a ficha.
+  return { erro: null, alunoId: novoId };
 }
 
 export type AlunoComCpf = { id: string; nome: string; matricula_numero: number } | null;

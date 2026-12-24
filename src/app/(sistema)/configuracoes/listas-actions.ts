@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // Listas editáveis pela equipe. Nada é excluído: item fora de uso é desativado
 // (some das opções do cadastro, mas continua nos alunos antigos).
-const LISTAS = ["polos", "vendedores", "instituicoes_certificadoras"] as const;
+const LISTAS = ["polos", "vendedores", "instituicoes_certificadoras", "habilitacoes"] as const;
 export type Lista = (typeof LISTAS)[number];
 
 export type Resultado = { erro: string | null };
@@ -31,7 +31,15 @@ export async function adicionarItem(_: Resultado, formData: FormData): Promise<R
   if (nome.length < 2 || nome.length > 80) return { erro: "Informe um nome (2 a 80 letras)." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from(lista).insert({ nome });
+  let error;
+  if (lista === "habilitacoes") {
+    // Curso específico pertence a um curso (ex.: Graduação → Pedagogia).
+    const cursoId = String(formData.get("curso_id") ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(cursoId)) return { erro: "Escolha o curso." };
+    ({ error } = await supabase.from("habilitacoes").insert({ nome, curso_id: cursoId }));
+  } else {
+    ({ error } = await supabase.from(lista).insert({ nome }));
+  }
   if (error) return { erro: mensagem(error.code) };
   revalidatePath("/", "layout");
   return { erro: null };

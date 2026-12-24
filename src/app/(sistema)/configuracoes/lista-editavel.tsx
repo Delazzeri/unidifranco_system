@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import {
   adicionarItem,
   alternarAtivo,
@@ -19,11 +19,17 @@ export function ListaEditavel({
   titulo,
   descricao,
   itens,
+  cursoId,
+  topo,
+  vazio = "Nenhum item ainda.",
 }: {
   lista: Lista;
   titulo: string;
   descricao: string;
   itens: Item[];
+  cursoId?: string;
+  topo?: ReactNode;
+  vazio?: string;
 }) {
   const [estado, acao, salvando] = useActionState(adicionarItem, inicial);
 
@@ -33,14 +39,16 @@ export function ListaEditavel({
         <h2 className={tituloPainel}>{titulo}</h2>
         <p className="text-suave">{descricao}</p>
       </div>
-      <ul className="flex flex-col divide-y divide-[#eef1f6]">
+      {topo}
+      <ul className="flex max-h-[28rem] flex-col divide-y divide-[#eef1f6] overflow-y-auto">
         {itens.map((item) => (
           <LinhaItem key={item.id} lista={lista} item={item} />
         ))}
-        {itens.length === 0 && <li className="py-2 text-suave">Nenhum item ainda.</li>}
+        {itens.length === 0 && <li className="py-2 text-suave">{vazio}</li>}
       </ul>
       <form action={acao} className="flex flex-wrap gap-2">
         <input type="hidden" name="lista" value={lista} />
+        {cursoId && <input type="hidden" name="curso_id" value={cursoId} />}
         <label className="min-w-48 flex-1">
           <span className="sr-only">Novo item em {titulo}</span>
           <input name="nome" required maxLength={80} placeholder="Adicionar novo" className={campo} />

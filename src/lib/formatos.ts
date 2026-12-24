@@ -111,3 +111,9 @@ export const UFS = [
   "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA",
   "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
 ] as const;
+
+// Nome do curso com o curso específico, quando houver (ex.: "Graduação · Pedagogia").
+export function nomeDoCurso(m: { curso?: { nome: string } | null; habilitacao?: { nome: string } | null }): string {
+  const curso = m.curso?.nome ?? "Curso";
+  return m.habilitacao?.nome ? `${curso} · ${m.habilitacao.nome}` : curso;
+}

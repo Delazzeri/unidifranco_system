@@ -137,16 +137,19 @@ function Selecao({ nome, rotuloTexto, valor, opcoes, vazio }: { nome: string; ro
 
 export function FormMatricula({
   matricula: m,
+  habilitacoes,
   polos,
   instituicoes,
   vendedores,
 }: {
   matricula: Matricula;
+  habilitacoes: Opcao[];
   polos: Opcao[];
   instituicoes: Opcao[];
   vendedores: Opcao[];
 }) {
   const [estado, acao, salvando] = useActionState(salvarMatricula, inicial);
+  const opcoesCurso = habilitacoes.filter((h) => h.ativo || h.id === m.habilitacao_id);
   const [status, setStatus] = useState(m.status);
   const precisaConclusao = status === "concluido" || status === "certificado_retirado";
 
@@ -154,6 +157,21 @@ export function FormMatricula({
     <form onSubmit={enviar(acao)} className={`${painel} flex flex-col gap-5`}>
       <input type="hidden" name="matricula_id" value={m.id} />
       <h2 className={tituloPainel}>{m.curso?.nome ?? "Curso"}</h2>
+      {opcoesCurso.length > 0 && (
+        <label className={`${rotulo} max-w-md`}>
+          Qual curso? *
+          <select name="habilitacao_id" required defaultValue={m.habilitacao_id ?? ""} className={campo}>
+            <option value="" disabled>
+              Escolha o curso de {m.curso?.nome}
+            </option>
+            {opcoesCurso.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <fieldset className="flex flex-col gap-3 rounded-xl bg-fundo p-4">
         <legend className="sr-only">Situação</legend>

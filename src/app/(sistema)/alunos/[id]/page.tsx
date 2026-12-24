@@ -1,3 +1,4 @@
+import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
 import Link from "next/link";
@@ -71,7 +72,7 @@ async function Ficha({
       supabase
         .from("matriculas")
         .select(
-          "*, curso:cursos(nome, modalidade), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
+          "*, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
         )
         .eq("aluno_id", id)
         .order("data_inicio"),
@@ -140,7 +141,7 @@ async function Ficha({
             return (
               <div key={m.id} className="flex flex-col gap-3">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
-                  {m.curso?.nome}
+                  {nomeDoCurso(m)}
                   <span className={`${selo} ${STATUS_MATRICULA[m.status].classe}`}>{STATUS_MATRICULA[m.status].rotulo}</span>
                 </p>
                 <ol className="flex items-start overflow-x-auto">
@@ -188,7 +189,7 @@ async function Ficha({
           {(matriculas ?? []).map((m) => (
             <div key={m.id} className={`${painel} flex flex-col gap-2.5`}>
               <h2 className={tituloPainel}>
-                {m.curso?.nome} <span className="font-normal text-suave">· {m.curso?.modalidade}</span>
+                {nomeDoCurso(m)} <span className="font-normal text-suave">· {m.curso?.modalidade}</span>
               </h2>
               <Linha rotulo="Polo" valor={m.polo?.nome} />
               <Linha rotulo="Certificadora" valor={m.instituicao?.nome} />
@@ -375,7 +376,7 @@ async function Ficha({
         <section id="financeiro" className={`${painel} flex scroll-mt-20 flex-col gap-2.5`}>
           <h2 className={tituloPainel}>Financeiro</h2>
           {(matriculas ?? []).map((m) => (
-            <Linha key={m.id} rotulo={m.curso?.nome ?? "Curso"} valor={formatarMoeda(m.preco)} />
+            <Linha key={m.id} rotulo={nomeDoCurso(m)} valor={formatarMoeda(m.preco)} />
           ))}
           <Linha rotulo="Total" valor={formatarMoeda(total)} forte />
           <h3 className="mt-2 font-semibold text-suave">{(pagamentos ?? []).length > 1 ? "Pagamento combinado" : "Pagamento"}</h3>
