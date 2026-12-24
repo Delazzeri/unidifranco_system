@@ -1,0 +1,63 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "./database.types";
+
+const ROTAS_PUBLICAS = ["/login"];
+
+function ehPublica(pathname: string) {
+  return ROTAS_PUBLICAS.some(
+    (rota) => pathname === rota || pathname.startsWith(`${rota}/`),
+  );
+}
+
+// Renova a sessão (cookies) e redireciona visitantes para /login.
+export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request });
+
+  const supabase = createServerClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet, headers) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
+          supabaseResponse = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options),
+          );
+          Object.entries(headers).forEach(([key, value]) =>
+            supabaseResponse.headers.set(key, value),
+          );
+        },
+      },
+    },
+  );
+
+  // Não colocar código entre createServerClient e getClaims().
+  // getClaims() valida o JWT (assinatura e validade) no servidor.
+  const { data } = await supabase.auth.getClaims();
+  const logado = Boolean(data?.claims);
+  const { pathname } = request.nextUrl;
+
+  const redirecionar = (destino: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = destino;
+    url.search = "";
+    const resposta = NextResponse.redirect(url);
+    // Preserva cookies de sessão eventualmente renovados.
+    supabaseResponse.cookies
+      .getAll()
+      .forEach((cookie) => resposta.cookies.set(cookie));
+    return resposta;
+  };
+
+  if (!logado && !ehPublica(pathname)) return redirecionar("/login");
+  if (logado && pathname === "/login") return redirecionar("/alunos");
+
+  return supabaseResponse;
+}
