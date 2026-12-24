@@ -19,6 +19,7 @@ export type Database = {
           atualizado_em: string
           bairro: string | null
           cidade: string | null
+          cidade_ibge: number | null
           como_conheceu: string | null
           consentimento_marketing_em: string | null
           cpf: string
@@ -30,17 +31,20 @@ export type Database = {
           foto_drive_id: string | null
           genero: string | null
           id: string
+          interesse_outro_curso: string | null
           matricula_numero: number
           nascimento: string
           nome: string
           pasta_status: Database["public"]["Enums"]["pasta_status"]
           telefone: string | null
+          uf: string | null
         }
         ComputedFields: never
         Insert: {
           atualizado_em?: string
           bairro?: string | null
           cidade?: string | null
+          cidade_ibge?: number | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null
           cpf: string
@@ -52,16 +56,19 @@ export type Database = {
           foto_drive_id?: string | null
           genero?: string | null
           id?: string
+          interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento: string
           nome: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
+          uf?: string | null
         }
         Update: {
           atualizado_em?: string
           bairro?: string | null
           cidade?: string | null
+          cidade_ibge?: number | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null
           cpf?: string
@@ -73,11 +80,13 @@ export type Database = {
           foto_drive_id?: string | null
           genero?: string | null
           id?: string
+          interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento?: string
           nome?: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
+          uf?: string | null
         }
         Relationships: []
       }
@@ -215,34 +224,108 @@ export type Database = {
           },
         ]
       }
+      instituicoes_certificadoras: {
+        Row: {
+          ativo: boolean
+          id: string
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          id?: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
       matriculas: {
         Row: {
           aluno_id: string
+          boleto_cobranca: string | null
+          boleto_condicoes: string | null
+          boleto_primeira_parcela: string | null
+          boleto_ultima_parcela: string | null
+          certificado_chegou_em: string | null
+          certificado_solicitado_em: string | null
           curso_id: string
           data_conclusao: string | null
           data_inicio: string
           data_retirada_certificado: string | null
+          forma_pagamento: Database["public"]["Enums"]["forma_pagamento"] | null
           id: string
+          instituicao_id: string | null
+          liberacao_login: string | null
+          nivelamento: boolean
+          periodo_plataforma_meses: number | null
+          polo_id: string | null
+          prazo_max_conclusao: string | null
+          prazo_min_conclusao: string | null
+          preco: number | null
+          provas: Database["public"]["Enums"]["modalidade_prova"] | null
           status: Database["public"]["Enums"]["matricula_status"]
+          vendedor: string | null
         }
         ComputedFields: never
         Insert: {
           aluno_id: string
+          boleto_cobranca?: string | null
+          boleto_condicoes?: string | null
+          boleto_primeira_parcela?: string | null
+          boleto_ultima_parcela?: string | null
+          certificado_chegou_em?: string | null
+          certificado_solicitado_em?: string | null
           curso_id: string
           data_conclusao?: string | null
           data_inicio?: string
           data_retirada_certificado?: string | null
+          forma_pagamento?:
+            | Database["public"]["Enums"]["forma_pagamento"]
+            | null
           id?: string
+          instituicao_id?: string | null
+          liberacao_login?: string | null
+          nivelamento?: boolean
+          periodo_plataforma_meses?: number | null
+          polo_id?: string | null
+          prazo_max_conclusao?: string | null
+          prazo_min_conclusao?: string | null
+          preco?: number | null
+          provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           status?: Database["public"]["Enums"]["matricula_status"]
+          vendedor?: string | null
         }
         Update: {
           aluno_id?: string
+          boleto_cobranca?: string | null
+          boleto_condicoes?: string | null
+          boleto_primeira_parcela?: string | null
+          boleto_ultima_parcela?: string | null
+          certificado_chegou_em?: string | null
+          certificado_solicitado_em?: string | null
           curso_id?: string
           data_conclusao?: string | null
           data_inicio?: string
           data_retirada_certificado?: string | null
+          forma_pagamento?:
+            | Database["public"]["Enums"]["forma_pagamento"]
+            | null
           id?: string
+          instituicao_id?: string | null
+          liberacao_login?: string | null
+          nivelamento?: boolean
+          periodo_plataforma_meses?: number | null
+          polo_id?: string | null
+          prazo_max_conclusao?: string | null
+          prazo_min_conclusao?: string | null
+          preco?: number | null
+          provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           status?: Database["public"]["Enums"]["matricula_status"]
+          vendedor?: string | null
         }
         Relationships: [
           {
@@ -257,6 +340,20 @@ export type Database = {
             columns: ["curso_id"]
             isOneToOne: false
             referencedRelation: "cursos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matriculas_instituicao_id_fkey"
+            columns: ["instituicao_id"]
+            isOneToOne: false
+            referencedRelation: "instituicoes_certificadoras"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matriculas_polo_id_fkey"
+            columns: ["polo_id"]
+            isOneToOne: false
+            referencedRelation: "polos"
             referencedColumns: ["id"]
           },
         ]
@@ -278,6 +375,25 @@ export type Database = {
         Update: {
           ativo?: boolean
           criado_em?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
+      polos: {
+        Row: {
+          ativo: boolean
+          id: string
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          id?: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean
           id?: string
           nome?: string
         }
@@ -339,6 +455,7 @@ export type Database = {
     }
     Enums: {
       documento_status: "pendente" | "enviado" | "conferido"
+      forma_pagamento: "credito" | "debito" | "pix" | "boleto"
       matricula_status:
         | "matriculado"
         | "em_curso"
@@ -346,6 +463,7 @@ export type Database = {
         | "certificado_retirado"
         | "trancado"
         | "cancelado"
+      modalidade_prova: "online" | "presencial"
       pasta_status: "pendente" | "criada" | "erro"
     }
     CompositeTypes: {
@@ -475,6 +593,7 @@ export const Constants = {
   public: {
     Enums: {
       documento_status: ["pendente", "enviado", "conferido"],
+      forma_pagamento: ["credito", "debito", "pix", "boleto"],
       matricula_status: [
         "matriculado",
         "em_curso",
@@ -483,6 +602,7 @@ export const Constants = {
         "trancado",
         "cancelado",
       ],
+      modalidade_prova: ["online", "presencial"],
       pasta_status: ["pendente", "criada", "erro"],
     },
   },

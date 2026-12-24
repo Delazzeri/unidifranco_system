@@ -100,8 +100,19 @@ GOOGLE_DRIVE_ROOT_FOLDER_ID=
 - Credenciais do Google só no `.env.local` e na Vercel, nunca no Git nem no cliente.
 - `lint`, checagem de tipos e build passam.
 
+## Fase 3: cadastro e ficha
+
+### Decisões (24/12/2026)
+- Campos vêm do formulário "Checklist alunos" (Google Forms). Migration `fase3_ficha`.
+- Endereço: UF + cidade (lista do IBGE, `servicodados.ibge.gov.br`, código em `cidade_ibge`) + bairro livre.
+- Gênero, e-mail, escolaridade, como conheceu e consentimento de marketing: opcionais.
+- Documentos chegam por WhatsApp e os sócios anexam na ficha: entregue = arquivo no Drive (regra mantida).
+- Documentos obrigatórios ainda indefinidos: todos começam `obrigatorio = false`, editáveis em Configurações.
+- Instituições certificadoras e polos: listas editáveis (iniciais: LA Educação; Cachoeirinha, Zona Sul).
+- Período de acesso à plataforma em meses. Campos anuláveis no banco; obrigatoriedade na tela.
+- Próximo: design e layout das telas antes de implementar o cadastro.
+
 ## Fases seguintes
-3. Cadastro e ficha, matrículas, documentos, foto, `ficha.pdf`
 4. Acompanhamento: pendências, conclusão e certificado
 5. Dashboards só com dados agregados
 6. Importação dos alunos antigos, backup e treinamento
