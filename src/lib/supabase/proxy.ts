@@ -2,12 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 
-const ROTAS_PUBLICAS = ["/login", "/auth/callback"];
+// Páginas abertas a visitantes. "/" e "/privacidade" são exigidas pelo Google
+// (página inicial e Política de Privacidade do app OAuth).
+const ROTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/privacidade"];
 
 function ehPublica(pathname: string) {
-  return ROTAS_PUBLICAS.some(
-    (rota) => pathname === rota || pathname.startsWith(`${rota}/`),
-  );
+  return ROTAS_PUBLICAS.includes(pathname);
 }
 
 // Renova a sessão (cookies) e redireciona visitantes para /login.
@@ -57,7 +57,9 @@ export async function updateSession(request: NextRequest) {
   };
 
   if (!logado && !ehPublica(pathname)) return redirecionar("/login");
-  if (logado && pathname === "/login") return redirecionar("/alunos");
+  if (logado && (pathname === "/login" || pathname === "/")) {
+    return redirecionar("/alunos");
+  }
 
   return supabaseResponse;
 }

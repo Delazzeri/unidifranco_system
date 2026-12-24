@@ -2,7 +2,7 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Execute **somente a Fase 1**. Não antecipe fases.
+- Execute **somente a Fase 2**. Não antecipe fases. (Fase 1 concluída em 24/12/2026.)
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
 
 ## Produto
@@ -42,7 +42,7 @@ GOOGLE_REFRESH_TOKEN=
 GOOGLE_DRIVE_ROOT_FOLDER_ID=
 ```
 
-## Fase 1: base, schema e login
+## Fase 1: base, schema e login (concluída)
 
 ### Tarefas
 1. Criar o projeto Next.js, `.env.example` e `.gitignore`.
@@ -71,8 +71,35 @@ GOOGLE_DRIVE_ROOT_FOLDER_ID=
 - Usuário ativo entra, navega e sai.
 - `lint`, checagem de tipos e build passam.
 
+## Fase 2: prova do Drive na conta real
+
+### Tarefas
+1. Páginas públicas: `/` (apresentação da UniDiFranco, com link para entrar) e `/privacidade`
+   (Política de Privacidade, contato unidifranco@gmail.com). Usuário logado em `/` vai para `/alunos`.
+2. Publicar na Vercel ligada ao GitHub, com as variáveis de ambiente.
+3. Script local de autorização (`scripts/`): fluxo OAuth com loopback na conta da escola,
+   escopo `drive.file`, `access_type=offline`; grava `GOOGLE_REFRESH_TOKEN` no `.env.local`
+   sem exibir. O mesmo script cria a pasta `ALUNOS` e grava `GOOGLE_DRIVE_ROOT_FOLDER_ID`.
+4. Biblioteca do Drive só no servidor (`server-only`): renovar token e criar sessão de upload resumível.
+5. Em Configurações, teste de upload: o servidor cria a sessão na pasta `ALUNOS` (só usuário ativo)
+   e o navegador envia o arquivo direto ao Drive.
+
+### Passos manuais (avisar o usuário)
+- Google Cloud: ativar a Google Drive API; em Acesso a dados, adicionar o escopo `drive.file`;
+  em Branding, preencher página inicial, privacidade e domínio autorizado; publicar o app.
+- Criar cliente OAuth do tipo "App para computador" para o Drive (separado do cliente do login).
+- Rodar o script de autorização entrando com unidifranco@gmail.com.
+- Copiar as variáveis `GOOGLE_*` para a Vercel.
+- Atualizar URLs do login (Google Cloud e Supabase) com o endereço da Vercel.
+
+### Pronto quando
+- App do Google "Em produção" com escopo `drive.file`.
+- Pasta `ALUNOS` criada pelo app no Drive da escola.
+- Um arquivo de teste enviado pelo navegador direto ao Drive, local e na Vercel.
+- Credenciais do Google só no `.env.local` e na Vercel, nunca no Git nem no cliente.
+- `lint`, checagem de tipos e build passam.
+
 ## Fases seguintes
-2. Prova do Drive na conta real (autorização, pasta `ALUNOS`, um upload)
 3. Cadastro e ficha, matrículas, documentos, foto, `ficha.pdf`
 4. Acompanhamento: pendências, conclusão e certificado
 5. Dashboards só com dados agregados
