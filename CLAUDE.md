@@ -110,7 +110,11 @@ GOOGLE_DRIVE_ROOT_FOLDER_ID=
 - Documentos obrigatórios ainda indefinidos: todos começam `obrigatorio = false`, editáveis em Configurações.
 - Instituições certificadoras e polos: listas editáveis (iniciais: LA Educação; Cachoeirinha, Zona Sul).
 - Período de acesso à plataforma em meses. Campos anuláveis no banco; obrigatoriedade na tela.
-- Próximo: design e layout das telas antes de implementar o cadastro.
+- Design aprovado (versão 2): barra branca no topo com logo azul; trilho de ícones azul-marinho (#001780) à
+  esquerda, que vira barra inferior no celular; menu secundário branco por página; painéis brancos arredondados
+  sobre fundo #E9EFF7; painel de destaque à direita em #0073B4. Títulos em Poppins, texto em Source Sans 3.
+  Verde só para concluído/entregue. Cores em `globals.css` (`marinho`, `azul`, `fundo`...). Logos em `public/marca/`.
+- Próximo: implementar lista de alunos, ficha e cadastro em etapas nesse visual.
 
 ## Fases seguintes
 4. Acompanhamento: pendências, conclusão e certificado

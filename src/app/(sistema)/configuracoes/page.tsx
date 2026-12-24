@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Configurações" };
 export default function Page() {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold text-slate-900">Configurações</h1>
+      <h1 className="font-titulo text-2xl font-semibold text-marinho">Configurações</h1>
       <Suspense fallback={null}>
         <VincularGoogle />
       </Suspense>

@@ -7,15 +7,15 @@ const ATUALIZADA_EM = "24/12/2026";
 
 export default function Privacidade() {
   return (
-    <main className="bg-slate-100">
-      <article className="mx-auto max-w-2xl px-6 py-12 text-slate-700 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-slate-900 [&_li]:mt-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
-        <Link href="/" className="text-sm text-slate-500 underline underline-offset-4">
+    <main className="bg-fundo">
+      <article className="mx-auto max-w-2xl px-6 py-12 text-suave [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-tinta [&_li]:mt-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
+        <Link href="/" className="text-sm text-suave underline underline-offset-4">
           ← UniDiFranco
         </Link>
-        <h1 className="mt-4 text-3xl font-semibold text-slate-900">
+        <h1 className="mt-4 font-titulo text-3xl font-semibold text-marinho">
           Política de Privacidade
         </h1>
-        <p className="text-sm text-slate-500">Atualizada em {ATUALIZADA_EM}</p>
+        <p className="text-sm text-suave">Atualizada em {ATUALIZADA_EM}</p>
 
         <p>
           Esta política explica como o sistema de gestão de alunos da{" "}

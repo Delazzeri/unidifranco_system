@@ -1,11 +1,11 @@
 import { sair } from "@/lib/auth/actions";
 
-export function BotaoSair() {
+export function BotaoSair({ className = "" }: { className?: string }) {
   return (
     <form action={sair}>
       <button
         type="submit"
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+        className={`text-sm font-semibold text-azul hover:text-marinho hover:underline ${className}`}
       >
         Sair
       </button>

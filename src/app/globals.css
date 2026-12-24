@@ -1,10 +1,28 @@
 @import "tailwindcss";
 
+/* Identidade UniDiFranco (versão 2 aprovada em 24/12/2026). */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-texto);
+  --font-titulo: var(--font-poppins);
+}
+
+@theme {
+  --color-marinho: #001780;
+  --color-azul: #0073b4;
+  --color-azul-claro: #e3edfb;
+  --color-fundo: #e9eff7;
+  --color-borda: #dce3ee;
+  --color-tinta: #1b2340;
+  --color-suave: #5a6482;
+  --color-sucesso: #1e7a46;
+  --color-sucesso-claro: #e2f4e8;
+  --color-alerta: #a25b00;
+  --color-alerta-claro: #fdf0dc;
+  --color-perigo: #b42828;
+  --color-perigo-claro: #fce4e4;
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--color-fundo);
+  color: var(--color-tinta);
 }

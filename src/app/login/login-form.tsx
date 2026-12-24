@@ -10,35 +10,35 @@ export function LoginForm() {
 
   return (
     <form action={acao} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-1 text-sm font-semibold text-[#33405f]">
         E-mail
         <input
           name="email"
           type="email"
           autoComplete="email"
           required
-          className="rounded-md border border-slate-300 px-3 py-2 text-base font-normal text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+          className="h-11 rounded-lg border border-[#cfd7e4] px-3 text-base font-normal text-tinta outline-none focus:border-azul focus:ring-2 focus:ring-azul/25"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-1 text-sm font-semibold text-[#33405f]">
         Senha
         <input
           name="senha"
           type="password"
           autoComplete="current-password"
           required
-          className="rounded-md border border-slate-300 px-3 py-2 text-base font-normal text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+          className="h-11 rounded-lg border border-[#cfd7e4] px-3 text-base font-normal text-tinta outline-none focus:border-azul focus:ring-2 focus:ring-azul/25"
         />
       </label>
       {estado.erro && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-perigo">
           {estado.erro}
         </p>
       )}
       <button
         type="submit"
         disabled={enviando}
-        className="mt-2 rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700 disabled:opacity-60"
+        className="mt-2 h-11 rounded-lg bg-marinho px-4 font-semibold text-white hover:bg-azul disabled:opacity-60"
       >
         {enviando ? "Entrando…" : "Entrar"}
       </button>

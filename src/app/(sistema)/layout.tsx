@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { obterPerfil } from "@/lib/auth/sessao";
 import { MenuLateral } from "@/components/menu-lateral";
 import { BotaoSair } from "@/components/botao-sair";
+import logoAzul from "../../../public/marca/logo-azul.png";
 
 export default function SistemaLayout({
   children,
@@ -10,13 +12,18 @@ export default function SistemaLayout({
 }) {
   return (
     <Suspense
-      fallback={
-        <p className="p-8 text-sm text-slate-500">Carregando…</p>
-      }
+      fallback={<p className="p-8 text-sm text-suave">Carregando…</p>}
     >
       <AreaProtegida>{children}</AreaProtegida>
     </Suspense>
   );
+}
+
+function iniciais(nome: string) {
+  const partes = nome.trim().split(/\s+/);
+  const primeira = partes[0]?.[0] ?? "";
+  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
+  return (primeira + ultima).toUpperCase();
 }
 
 // Lê a sessão no servidor a cada requisição. Usuário inativo não vê o
@@ -26,12 +33,18 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
 
   if (!perfil.ativo) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
-        <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <h1 className="text-lg font-semibold text-slate-900">
+      <main className="flex min-h-screen items-center justify-center px-4">
+        <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center">
+          <Image
+            src={logoAzul}
+            alt="UniDiFranco"
+            className="mx-auto mb-6 h-9 w-auto"
+            priority
+          />
+          <h1 className="font-titulo text-lg font-semibold text-marinho">
             Acesso aguardando liberação
           </h1>
-          <p className="mb-6 mt-2 text-sm text-slate-500">
+          <p className="mb-6 mt-2 text-suave">
             Sua conta ainda não foi liberada por um administrador.
           </p>
           <BotaoSair />
@@ -41,18 +54,32 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="flex w-60 shrink-0 flex-col justify-between border-r border-slate-200 bg-slate-100 p-4">
-        <div className="flex flex-col gap-6">
-          <div>
-            <p className="text-lg font-semibold text-slate-900">Unidifranco</p>
-            <p className="truncate text-xs text-slate-500">{perfil.nome}</p>
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-borda bg-white px-4 md:px-5">
+        <Image
+          src={logoAzul}
+          alt="UniDiFranco"
+          className="h-8 w-auto md:h-9"
+          priority
+        />
+        <div className="flex items-center gap-3">
+          <div className="hidden text-right leading-tight sm:block">
+            <p className="font-semibold">{perfil.nome}</p>
+            <BotaoSair />
           </div>
-          <MenuLateral />
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-marinho font-bold text-white"
+          >
+            {iniciais(perfil.nome)}
+          </span>
+          <BotaoSair className="sm:hidden" />
         </div>
-        <BotaoSair />
-      </aside>
-      <main className="flex-1 p-8">{children}</main>
+      </header>
+      <div className="flex flex-1">
+        <MenuLateral />
+        <main className="min-w-0 flex-1 p-4 pb-24 md:p-6">{children}</main>
+      </div>
     </div>
   );
 }

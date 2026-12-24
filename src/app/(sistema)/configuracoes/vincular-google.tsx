@@ -53,20 +53,20 @@ export function VincularGoogle() {
   }
 
   return (
-    <section className="max-w-lg rounded-xl border border-slate-200 bg-white p-6">
-      <h2 className="font-semibold text-slate-900">Login com Google</h2>
+    <section className="max-w-lg rounded-2xl bg-white p-6">
+      <h2 className="font-bold text-tinta">Login com Google</h2>
       {estado.tipo === "carregando" && (
-        <p className="mt-2 text-sm text-slate-500">Verificando…</p>
+        <p className="mt-2 text-sm text-suave">Verificando…</p>
       )}
       {estado.tipo === "vinculado" && (
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-suave">
           Conta Google vinculada: <strong>{estado.email}</strong>. Você pode
           usar &quot;Entrar com Google&quot; na tela de login.
         </p>
       )}
       {estado.tipo === "nao-vinculado" && (
         <>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-suave">
             Vincule sua conta Google para poder entrar com ela, além do e-mail e
             senha.
           </p>
@@ -74,14 +74,14 @@ export function VincularGoogle() {
             type="button"
             onClick={vincular}
             disabled={enviando}
-            className="mt-4 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+            className="mt-4 rounded-lg border border-[#cfd7e4] px-4 py-2 text-sm font-medium text-tinta hover:bg-slate-50 disabled:opacity-60"
           >
             {enviando ? "Redirecionando…" : "Vincular conta Google"}
           </button>
         </>
       )}
       {erro && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
+        <p role="alert" className="mt-3 text-sm text-perigo">
           {erro}
         </p>
       )}
