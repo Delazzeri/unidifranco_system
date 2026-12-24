@@ -2,7 +2,7 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Execute **somente a Fase 4**. Não antecipe fases. (Fases 1 e 3 concluídas em 24/12/2026; a 3 sem as partes do Drive.)
+- Execute **somente a Fase 5**. Não antecipe fases. (Fases 1, 3 e 4 concluídas em 24/12/2026; Fase 5 autorizada pelo usuário.)
 - Fase 2: Drive autorizado na conta da escola em 24/12/2026 (pasta `ALUNOS` criada; variáveis na Vercel). Falha no Drive
   nunca impede o cadastro. Partes do Drive da Fase 3 feitas em 24/12/2026, a pedido do usuário.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
@@ -184,8 +184,23 @@ PLATAFORMA_CHAVE=
   sem data, certificado chegando antes de solicitado e retirada sem a situação certa são barrados; histórico registra
   cada ação com o usuário.
 
+## Fase 5: dashboards (iniciada em 24/12/2026)
+
+### Decisões (24/12/2026)
+- Só números agregados, calculados no banco por `painel_dashboard(de, ate, polo)` (security invoker, RLS vale;
+  migration `fase5_dashboard`). Nenhum nome, CPF ou contato sai da função.
+- Grupos escolhidos: alunos por situação; matrículas por curso e curso específico; vendas e faturamento (por mês,
+  vendedor, polo e forma de pagamento); perfil e origem (como conheceu, cidade, faixa de idade, gênero).
+- Período pela data de início do contrato (12 meses, este ano, ano passado, tudo) e filtro por polo. Canceladas ficam
+  fora dos totais e aparecem só na contagem por situação.
+- Gráficos em uma cor (azul da marca), sem segundo eixo; rankings com mais de 8 itens juntam o resto em "Outros".
+
+### Pronto quando
+- Cada número confere com os dados (teste com dados fictícios desfeito ao final).
+- Usuário inativo recebe tudo zerado.
+- `lint`, checagem de tipos e build passam.
+
 ## Fases seguintes
-5. Dashboards só com dados agregados
 6. Notificações Web Push (PWA). Referência: `docs/arquitetura-notificacoes-web-push.pdf`, a discutir com o
    usuário antes de começar (stack, escopo e o que notificar não estão decididos; o PDF é proposta, não contrato).
 7. Importação dos alunos antigos, backup e treinamento

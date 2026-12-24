@@ -636,6 +636,10 @@ export type Database = {
       }
     }
     Functions: {
+      painel_dashboard: {
+        Args: { ate?: string; de?: string; polo?: string }
+        Returns: Json
+      }
       excluir_aluno: {
         Args: { aluno: string; senha: string }
         Returns: string
