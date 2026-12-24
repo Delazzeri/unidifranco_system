@@ -8,25 +8,44 @@ import { ListaEditavel } from "./lista-editavel";
 import { DocumentosConfig, ExigenciasConfig } from "./documentos-config";
 import { carregarExigencias } from "@/lib/exigencias";
 import { Atividades } from "./atividades";
+import { Atalhos } from "./atalhos";
 
 export const metadata: Metadata = { title: "Configurações" };
 
 export default function Page() {
   return (
     <div className="flex flex-col gap-5">
-      <h1 className={tituloPagina}>Configurações</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className={tituloPagina}>Configurações</h1>
+        <Atalhos
+          itens={[
+            {
+              id: "registro",
+              rotulo: "Registro de atividades",
+              icone: "registro",
+              conteudo: (
+                <Suspense fallback={<p className="p-5 text-suave">Carregando…</p>}>
+                  <Atividades />
+                </Suspense>
+              ),
+            },
+            {
+              id: "google",
+              rotulo: "Login com Google",
+              icone: "login",
+              conteudo: (
+                <Suspense fallback={null}>
+                  <VincularGoogle />
+                </Suspense>
+              ),
+            },
+            { id: "drive", rotulo: "Teste do Google Drive", icone: "drive", conteudo: <TesteDrive /> },
+          ]}
+        />
+      </div>
       <Suspense fallback={<p className="text-suave">Carregando listas…</p>}>
         <Listas />
       </Suspense>
-      <Suspense fallback={null}>
-        <Atividades />
-      </Suspense>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Suspense fallback={null}>
-          <VincularGoogle />
-        </Suspense>
-        <TesteDrive />
-      </div>
     </div>
   );
 }
