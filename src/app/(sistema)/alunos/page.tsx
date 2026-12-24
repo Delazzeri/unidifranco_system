@@ -265,7 +265,7 @@ function Contador({
 }) {
   const conteudo = (
     <>
-      <span className={`flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold ${cor}`}>{valor}</span>
+      <span className={`flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl px-2 text-lg font-bold ${cor}`}>{valor}</span>
       <span className="text-sm leading-tight">
         {texto}
         <br />
@@ -274,10 +274,10 @@ function Contador({
     </>
   );
   return href ? (
-    <Link href={href} className="flex items-center gap-3 rounded-xl hover:bg-fundo">
+    <Link href={href} className="-m-1.5 flex items-center gap-3 rounded-2xl p-1.5 pr-4 hover:bg-fundo">
       {conteudo}
     </Link>
   ) : (
-    <div className="flex items-center gap-3">{conteudo}</div>
+    <div className="-m-1.5 flex items-center gap-3 p-1.5 pr-4">{conteudo}</div>
   );
 }

@@ -19,7 +19,7 @@ const DESTAQUES = [
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <section className="relative isolate flex flex-col justify-between gap-10 overflow-hidden bg-marinho px-6 py-8 text-white sm:px-10 lg:w-[55%] lg:px-16 lg:py-12">
+      <section className="relative isolate flex flex-col justify-between gap-10 overflow-hidden bg-marinho px-6 py-8 text-white sm:px-10 lg:w-[calc(55%+3rem)] lg:py-12 lg:pr-28 lg:pl-16">
         {/* Foto de formatura ao fundo, coberta por um degradê azul da marca */}
         <Image
           src={fundoLogin}
@@ -63,7 +63,8 @@ export default function LoginPage() {
 
       </section>
 
-      <main className="flex flex-1 items-center justify-center bg-fundo px-4 py-10 sm:px-8">
+      {/* No computador, o painel claro avança sobre a foto para ela aparecer atrás dos cantos arredondados */}
+      <main className="relative z-10 flex flex-1 items-center justify-center bg-fundo px-4 py-10 sm:px-8 lg:-ml-12 lg:rounded-l-[3rem]">
         <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_60px_-20px_rgb(0_23_128/0.25)] ring-1 ring-borda sm:p-10">
           <div className="mb-7">
             <h2 className="font-titulo text-3xl font-semibold text-marinho">Bem-vindo de volta</h2>
