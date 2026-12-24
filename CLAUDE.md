@@ -2,7 +2,8 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Execute **somente a Fase 2**. Não antecipe fases. (Fase 1 concluída em 24/12/2026.)
+- Execute **somente a Fase 3**. Não antecipe fases. (Fase 1 concluída em 24/12/2026.)
+- Pendência da Fase 2: autorizar o Drive na conta da escola (`npm run google:autorizar`), testar o upload local e na Vercel. A Fase 3 não pode depender disso para funcionar.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
 
 ## Produto
@@ -71,7 +72,7 @@ GOOGLE_DRIVE_ROOT_FOLDER_ID=
 - Usuário ativo entra, navega e sai.
 - `lint`, checagem de tipos e build passam.
 
-## Fase 2: prova do Drive na conta real
+## Fase 2: prova do Drive na conta real (código pronto; autorização pendente)
 
 ### Tarefas
 1. Páginas públicas: `/` (apresentação da UniDiFranco, com link para entrar) e `/privacidade`
