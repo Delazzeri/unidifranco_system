@@ -1,10 +1,9 @@
-import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { hojeISO } from "@/lib/formatos";
-import { TIPOS, calcularPendencias, type MatriculaAcomp, type TipoPendencia } from "@/lib/acompanhamento";
+import { TIPOS, type TipoPendencia } from "@/lib/acompanhamento";
+import { carregarAcompanhamento } from "@/lib/acompanhamento-dados";
 import { colunaFixa, painel, selo, subMenuAtivo, subMenuItem, tituloPagina } from "@/components/estilos";
 import { BotaoAcao } from "./botao-acao";
 
@@ -28,41 +27,11 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
   const polo = primeiro(sp.polo);
 
   const supabase = await createClient();
-  const [{ data: matriculas }, { data: pendencias }, { data: polos }] = await Promise.all([
-    supabase
-      .from("matriculas")
-      .select(
-        "id, aluno_id, status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, data_conclusao, certificado_solicitado_em, certificado_chegou_em, aluno:alunos(nome), curso:cursos(nome), habilitacao:habilitacoes(nome), polo:polos(id, nome)",
-      )
-      .not("status", "in", "(cancelado,trancado)"),
-    supabase.from("pendencias").select("matricula_id, documento"),
+  const [todos, { data: polos }] = await Promise.all([
+    carregarAcompanhamento(supabase),
     supabase.from("polos").select("id, nome").order("nome"),
   ]);
 
-  const faltando = new Map<string, string[]>();
-  for (const p of pendencias ?? []) {
-    if (p.matricula_id && p.documento) faltando.set(p.matricula_id, [...(faltando.get(p.matricula_id) ?? []), p.documento]);
-  }
-
-  const lista: MatriculaAcomp[] = (matriculas ?? []).map((m) => ({
-    id: m.id,
-    aluno_id: m.aluno_id,
-    aluno_nome: m.aluno?.nome ?? "—",
-    curso: m.curso ? nomeDoCurso(m) : "—",
-    polo_id: m.polo?.id ?? null,
-    polo: m.polo?.nome ?? null,
-    status: m.status,
-    data_inicio: m.data_inicio,
-    liberacao_login: m.liberacao_login,
-    periodo_plataforma_meses: m.periodo_plataforma_meses,
-    prazo_min_conclusao: m.prazo_min_conclusao,
-    prazo_max_conclusao: m.prazo_max_conclusao,
-    data_conclusao: m.data_conclusao,
-    certificado_solicitado_em: m.certificado_solicitado_em,
-    certificado_chegou_em: m.certificado_chegou_em,
-  }));
-
-  const todos = calcularPendencias(lista, faltando, hojeISO());
   const doPolo = polo ? todos.filter((i) => i.matricula.polo_id === polo) : todos;
   const itens = tipo && tipo in TIPOS ? doPolo.filter((i) => i.tipo === tipo) : doPolo;
   const contagem = (t: TipoPendencia) => doPolo.filter((i) => i.tipo === t).length;

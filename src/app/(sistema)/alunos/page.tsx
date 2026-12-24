@@ -113,22 +113,6 @@ async function ListaAlunos({
     return true;
   });
 
-  const atencao = [
-    ...comPrazoPerto
-      .sort((x, y) => (x.prazo! < y.prazo! ? -1 : 1))
-      .map((a) => ({
-        id: a.id,
-        nome: a.nome,
-        texto: diasAte(a.prazo!) < 0 ? `Prazo máximo venceu em ${formatarData(a.prazo)}` : `Prazo máximo em ${formatarData(a.prazo)}`,
-      })),
-    ...paraRetirar.map((a) => ({ id: a.id, nome: a.nome, texto: "Certificado chegou, avisar o aluno" })),
-    ...comPendencia.map((a) => ({
-      id: a.id,
-      nome: a.nome,
-      texto: `Falta: ${a.pendentes.slice(0, 2).join(", ")}${a.pendentes.length > 2 ? "…" : ""}`,
-    })),
-  ].slice(0, 6);
-
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       {/* Menu secundário: situação e polo */}
@@ -262,23 +246,6 @@ async function ListaAlunos({
         </section>
       </div>
 
-      {/* Painel de destaque */}
-      <aside className={`flex flex-col gap-3 rounded-2xl bg-azul p-5 text-white ${colunaFixa} lg:w-72 lg:shrink-0`}>
-        <h2 className="font-titulo text-lg font-semibold">Atenção</h2>
-        {atencao.length === 0 ? (
-          <p className="text-[#d8e9f6]">Nada urgente por enquanto.</p>
-        ) : (
-          atencao.map((item, i) => (
-            <Link key={`${item.id}-${i}`} href={`/alunos/${item.id}`} className="rounded-xl bg-white/15 p-3 hover:bg-white/25">
-              <b className="block">{item.nome}</b>
-              <span className="text-sm text-[#d8e9f6]">{item.texto}</span>
-            </Link>
-          ))
-        )}
-        <Link href="/acompanhamento" className="font-semibold text-white underline-offset-4 hover:underline">
-          Ver todo o acompanhamento →
-        </Link>
-      </aside>
     </div>
   );
 }

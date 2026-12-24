@@ -3,6 +3,7 @@ import Image from "next/image";
 import { obterPerfil } from "@/lib/auth/sessao";
 import { MenuLateral } from "@/components/menu-lateral";
 import { BotaoSair } from "@/components/botao-sair";
+import { Notificacoes } from "@/components/notificacoes";
 import logoAzul from "../../../public/marca/logo-azul.png";
 
 export default function SistemaLayout({
@@ -62,14 +63,17 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
           className="h-8 w-auto shrink-0 md:h-9"
           priority
         />
-        <div className="flex items-center gap-3 md:hidden">
-          <div className="hidden text-right leading-tight sm:block">
+        <div className="flex items-center gap-3">
+          <Suspense fallback={null}>
+            <Notificacoes />
+          </Suspense>
+          <div className="hidden text-right leading-tight sm:block md:hidden">
             <p className="font-semibold">{perfil.nome}</p>
             <BotaoSair />
           </div>
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-marinho font-bold text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-marinho font-bold text-white md:hidden"
           >
             {iniciais(perfil.nome)}
           </span>
