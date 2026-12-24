@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { VincularGoogle } from "./vincular-google";
 
 export const metadata: Metadata = { title: "Configurações" };
 
 export default function Page() {
-  return <h1 className="text-2xl font-semibold text-slate-900">Configurações</h1>;
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold text-slate-900">Configurações</h1>
+      <Suspense fallback={null}>
+        <VincularGoogle />
+      </Suspense>
+    </div>
+  );
 }

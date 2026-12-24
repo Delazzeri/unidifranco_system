@@ -51,7 +51,8 @@ GOOGLE_DRIVE_ROOT_FOLDER_ID=
 4. Criar os clientes Supabase (navegador e servidor).
 5. Proteger todas as rotas, exceto `/login`, com o mecanismo da versão instalada (`proxy.ts` ou `middleware.ts`). Validar a sessão no servidor.
 6. Tela de login (e-mail e senha, e "Entrar com Google") e logout. Sem tela de cadastro.
-   O Google só entra em contas já criadas com o mesmo e-mail (cadastros desligados);
+   O Google só entra em contas já criadas com o mesmo e-mail (cadastros desligados) ou
+   vinculadas em Configurações (Google de e-mail diferente; exige "manual linking");
    quem não tem `perfis.ativo` continua sem acesso aos dados.
 7. Usuário sem `perfis.ativo` vê "Acesso aguardando liberação".
 8. Layout com menu: Alunos, Acompanhamento, Dashboard, Configurações (páginas vazias).
