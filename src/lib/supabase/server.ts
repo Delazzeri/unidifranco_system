@@ -1,11 +1,14 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import type { Database } from "./database.types";
 
 // Cliente para Server Components, Server Actions e Route Handlers.
 // Age em nome do usuário logado (cookies), sujeito ao RLS.
 export async function createClient() {
+  // Sessão é dado da requisição: fica fora do shell estático (Cache Components).
+  await io();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(

@@ -1,0 +1,350 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { driveConfigurado } from "@/lib/google/drive";
+import {
+  FORMA_PAGAMENTO,
+  PROVAS,
+  STATUS_MATRICULA,
+  formatarCPF,
+  formatarData,
+  formatarDataHora,
+  formatarMoeda,
+  formatarTelefone,
+  numeroMatricula,
+  somenteDigitos,
+} from "@/lib/formatos";
+import { painel, selo, subMenuItem, tituloPainel } from "@/components/estilos";
+import { SenhaPlataforma } from "./senha-plataforma";
+
+export const metadata: Metadata = { title: "Ficha do aluno" };
+
+export default function Page(props: PageProps<"/alunos/[id]">) {
+  return (
+    <Suspense fallback={<p className="text-suave">Carregando ficha…</p>}>
+      <Ficha params={props.params} searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+const TABELAS: Record<string, string> = { alunos: "dados do aluno", matriculas: "matrícula", documentos: "documento" };
+const IGNORAR = new Set(["atualizado_em", "criado_em", "id", "aluno_id"]);
+
+function camposAlterados(antes: unknown, depois: unknown): string[] {
+  if (!antes || !depois || typeof antes !== "object" || typeof depois !== "object") return [];
+  const a = antes as Record<string, unknown>;
+  const d = depois as Record<string, unknown>;
+  return Object.keys(d).filter((k) => !IGNORAR.has(k) && JSON.stringify(a[k]) !== JSON.stringify(d[k]));
+}
+
+function iniciais(nome: string) {
+  const p = nome.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+}
+
+async function Ficha({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { id } = await params;
+  const { novo } = await searchParams;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const supabase = await createClient();
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pendencias }, { data: historico }, { data: perfis }] =
+    await Promise.all([
+      supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
+      supabase
+        .from("matriculas")
+        .select(
+          "*, curso:cursos(nome, modalidade), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
+        )
+        .eq("aluno_id", id)
+        .order("data_inicio"),
+      supabase.from("tipos_documento").select("id, nome, obrigatorio").order("nome"),
+      supabase.from("documentos").select("id, tipo_id, status, drive_file_id, enviado_em").eq("aluno_id", id),
+      supabase.from("pendencias").select("tipo_id").eq("aluno_id", id),
+      supabase
+        .from("historico")
+        .select("id, usuario_id, tabela, acao, antes, depois, criado_em")
+        .eq("aluno_id", id)
+        .order("criado_em", { ascending: false })
+        .limit(30),
+      supabase.from("perfis").select("id, nome"),
+    ]);
+
+  if (!aluno) notFound();
+
+  const nomes = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
+  const pendentes = new Set((pendencias ?? []).map((p) => p.tipo_id));
+  const entregues = new Map((documentos ?? []).filter((d) => d.status !== "pendente").map((d) => [d.tipo_id, d]));
+  // Mostra os obrigatórios e os que já foram entregues; o resto fica recolhido.
+  const docsPrincipais = (tipos ?? []).filter((t) => t.obrigatorio || entregues.has(t.id));
+  const docsOutros = (tipos ?? []).filter((t) => !t.obrigatorio && !entregues.has(t.id));
+  const drivePronto = driveConfigurado();
+  const whatsapp = aluno.telefone ? `https://wa.me/55${somenteDigitos(aluno.telefone)}` : null;
+  const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
+
+  return (
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <nav aria-label="Seções da ficha" className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 lg:sticky lg:top-20 lg:w-56 lg:shrink-0 lg:flex-col">
+        <Link href="/alunos" className={`${subMenuItem} shrink-0 font-semibold text-azul`}>
+          ← Todos os alunos
+        </Link>
+        <a href="#andamento" className={`${subMenuItem} shrink-0`}>Andamento</a>
+        <a href="#cursos" className={`${subMenuItem} shrink-0`}>Cursos e contrato</a>
+        <a href="#documentos" className={`${subMenuItem} shrink-0`}>
+          Documentos {pendentes.size > 0 && <span className="font-bold text-alerta">{pendentes.size}</span>}
+        </a>
+        <a href="#financeiro" className={`${subMenuItem} shrink-0`}>Financeiro</a>
+        <a href="#historico" className={`${subMenuItem} shrink-0`}>Histórico</a>
+      </nav>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-5">
+        {novo && (
+          <p role="status" className="rounded-xl bg-sucesso-claro p-3 font-semibold text-sucesso">
+            Cadastro salvo. Agora é só anexar os documentos.
+          </p>
+        )}
+
+        <section id="andamento" className={`${painel} flex scroll-mt-20 flex-col gap-5`}>
+          <h2 className={tituloPainel}>Andamento</h2>
+          {(matriculas ?? []).map((m) => {
+            const etapas = [
+              { nome: "Matrícula", data: m.data_inicio, feito: true },
+              { nome: "Login liberado", data: m.liberacao_login, feito: !!m.liberacao_login },
+              { nome: "Em curso", data: null, feito: m.status !== "matriculado" },
+              { nome: "Concluído", data: m.data_conclusao, feito: !!m.data_conclusao },
+              { nome: "Certificado", data: m.data_retirada_certificado ?? m.certificado_chegou_em, feito: m.status === "certificado_retirado" },
+            ];
+            const atual = etapas.findIndex((e) => !e.feito);
+            return (
+              <div key={m.id} className="flex flex-col gap-3">
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
+                  {m.curso?.nome}
+                  <span className={`${selo} ${STATUS_MATRICULA[m.status].classe}`}>{STATUS_MATRICULA[m.status].rotulo}</span>
+                </p>
+                <ol className="flex items-start overflow-x-auto">
+                  {etapas.map((e, i) => (
+                    <li key={e.nome} className="flex min-w-24 flex-1 items-start">
+                      <span className="flex flex-1 flex-col items-center gap-1.5 text-center text-sm">
+                        <span
+                          className={`flex h-9 w-9 items-center justify-center rounded-full font-bold ${
+                            e.feito ? "bg-sucesso text-white" : i === atual ? "bg-azul text-white ring-4 ring-azul-claro" : "bg-fundo text-suave"
+                          }`}
+                        >
+                          {e.feito ? "✓" : i + 1}
+                        </span>
+                        <b className={e.feito || i === atual ? "" : "text-suave"}>{e.nome}</b>
+                        {e.data && <span className="text-suave">{formatarData(e.data)}</span>}
+                        {e.nome === "Em curso" && m.prazo_max_conclusao && <span className="text-suave">até {formatarData(m.prazo_max_conclusao)}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })}
+        </section>
+
+        <section className={`${painel} flex flex-wrap justify-around gap-4`} aria-label="Ações">
+          <Acao href={whatsapp} cor="bg-sucesso-claro text-sucesso" rotulo="WhatsApp" icone="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z" />
+          <Acao
+            href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
+            cor="bg-azul-claro text-azul"
+            rotulo="Pasta no Drive"
+            aviso={drivePronto ? "Pasta ainda não criada" : "Drive aguardando autorização"}
+            icone="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+          />
+          <Acao href={null} cor="bg-[#eceefb] text-marinho" rotulo="Ficha em PDF" aviso="Em breve" icone="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
+        </section>
+
+        <section id="cursos" className="grid scroll-mt-20 gap-5 xl:grid-cols-2">
+          {(matriculas ?? []).map((m) => (
+            <div key={m.id} className={`${painel} flex flex-col gap-2.5`}>
+              <h2 className={tituloPainel}>
+                {m.curso?.nome} <span className="font-normal text-suave">· {m.curso?.modalidade}</span>
+              </h2>
+              <Linha rotulo="Polo" valor={m.polo?.nome} />
+              <Linha rotulo="Certificadora" valor={m.instituicao?.nome} />
+              <Linha rotulo="Vendedor" valor={m.vendedor?.nome} />
+              <Linha rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
+              <Linha rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
+              <Linha rotulo="Contrato" valor={formatarData(m.data_inicio)} />
+              <Linha rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
+              <Linha rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
+              <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+              {(m.plataforma_email || m.plataforma_senha_cifrada) && (
+                <div className="mt-2 flex flex-col gap-2 rounded-xl bg-fundo p-3">
+                  <b className="text-sm">Login na plataforma</b>
+                  <Linha rotulo="E-mail" valor={m.plataforma_email} />
+                  {m.plataforma_senha_cifrada && (
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="text-suave">Senha</span>
+                      <SenhaPlataforma matriculaId={m.id} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+
+        <section id="documentos" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className={tituloPainel}>Documentos</h2>
+            {pendentes.size > 0 && <span className="font-semibold text-alerta">{pendentes.size} pendente{pendentes.size > 1 ? "s" : ""}</span>}
+          </div>
+          {!drivePronto && (
+            <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
+              Anexar arquivos fica disponível quando o Google Drive da escola for autorizado.
+            </p>
+          )}
+          <ul className="flex flex-col divide-y divide-[#eef1f6]">
+            {docsPrincipais.map((t) => {
+              const doc = entregues.get(t.id);
+              return (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <span>
+                    {t.nome}
+                    {t.obrigatorio && <span className="ml-2 text-xs font-semibold text-suave">obrigatório</span>}
+                  </span>
+                  {doc ? (
+                    <span className="font-semibold text-sucesso">Entregue {doc.enviado_em ? `em ${formatarData(doc.enviado_em)}` : ""}</span>
+                  ) : (
+                    <span className="font-semibold text-alerta">Pendente</span>
+                  )}
+                </li>
+              );
+            })}
+            {docsPrincipais.length === 0 && (
+              <li className="py-2 text-suave">
+                Nenhum documento obrigatório definido.{" "}
+                <Link href="/configuracoes" className="font-semibold text-azul hover:underline">
+                  Definir em Configurações
+                </Link>
+              </li>
+            )}
+          </ul>
+          {docsOutros.length > 0 && (
+            <details>
+              <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>
+              <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
+                {docsOutros.map((t) => (
+                  <li key={t.id} className="flex justify-between gap-2 py-2 text-suave">
+                    {t.nome} <span>Não entregue</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+
+        <section id="financeiro" className={`${painel} flex scroll-mt-20 flex-col gap-2.5`}>
+          <h2 className={tituloPainel}>Financeiro</h2>
+          {(matriculas ?? []).map((m) => (
+            <Linha key={m.id} rotulo={m.curso?.nome ?? "Curso"} valor={formatarMoeda(m.preco)} />
+          ))}
+          <Linha rotulo="Total" valor={formatarMoeda(total)} forte />
+          {(() => {
+            const m = matriculas?.[0];
+            if (!m) return null;
+            return (
+              <>
+                <Linha rotulo="Forma de pagamento" valor={m.forma_pagamento ? FORMA_PAGAMENTO[m.forma_pagamento] : null} />
+                {m.forma_pagamento === "boleto" && (
+                  <>
+                    <Linha rotulo="Condições" valor={m.boleto_condicoes} />
+                    <Linha rotulo="Parcelas" valor={`${formatarData(m.boleto_primeira_parcela)} a ${formatarData(m.boleto_ultima_parcela)}`} />
+                    <Linha rotulo="Cobrança" valor={m.boleto_cobranca} />
+                  </>
+                )}
+              </>
+            );
+          })()}
+        </section>
+
+        <section id="historico" className={`${painel} flex scroll-mt-20 flex-col gap-2`}>
+          <h2 className={tituloPainel}>Histórico</h2>
+          <ol className="flex flex-col divide-y divide-[#eef1f6]">
+            {(historico ?? []).map((h) => {
+              const campos = h.acao === "UPDATE" ? camposAlterados(h.antes, h.depois) : [];
+              return (
+                <li key={h.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+                  <span>
+                    <b>{h.usuario_id ? (nomes.get(h.usuario_id) ?? "Usuário removido") : "Sistema"}</b>{" "}
+                    {h.acao === "INSERT" ? "cadastrou" : "alterou"} {TABELAS[h.tabela] ?? h.tabela}
+                    {campos.length > 0 && <span className="text-suave"> ({campos.join(", ")})</span>}
+                  </span>
+                  <span className="text-sm text-suave">{formatarDataHora(h.criado_em)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      </div>
+
+      <aside className="flex flex-col items-center gap-3 rounded-2xl bg-azul p-6 text-center text-white xl:sticky xl:top-20 xl:w-72 xl:shrink-0">
+        <span className="flex h-24 w-24 items-center justify-center rounded-full border-[3px] border-white bg-white/20 font-titulo text-3xl font-semibold">
+          {iniciais(aluno.nome)}
+        </span>
+        <div>
+          <h1 className="font-titulo text-xl font-semibold">{aluno.nome}</h1>
+          <p className="text-[#d8e9f6]">Matrícula {numeroMatricula(aluno.matricula_numero)}</p>
+        </div>
+        <dl className="mt-1 flex w-full flex-col gap-2 text-left">
+          <Dado rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
+          <Dado rotulo="WhatsApp" valor={formatarTelefone(aluno.telefone)} />
+          <Dado rotulo="Nascimento" valor={formatarData(aluno.nascimento)} />
+          <Dado rotulo="Cidade" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""} · ${aluno.bairro ?? ""}` : "—"} />
+          {aluno.email && <Dado rotulo="E-mail" valor={aluno.email} />}
+        </dl>
+      </aside>
+    </div>
+  );
+}
+
+function Linha({ rotulo, valor, forte }: { rotulo: string; valor: string | null | undefined; forte?: boolean }) {
+  return (
+    <div className={`flex flex-wrap justify-between gap-x-3 ${forte ? "border-t border-[#eef1f6] pt-2.5 text-lg" : ""}`}>
+      <span className="text-suave">{rotulo}</span>
+      <b className="text-right">{valor || "—"}</b>
+    </div>
+  );
+}
+
+function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="rounded-xl bg-white/15 px-3 py-2.5">
+      <dt className="text-sm text-[#d8e9f6]">{rotulo}</dt>
+      <dd className="font-semibold break-words">{valor}</dd>
+    </div>
+  );
+}
+
+function Acao({ href, cor, rotulo, icone, aviso }: { href: string | null; cor: string; rotulo: string; icone: string; aviso?: string }) {
+  const conteudo = (
+    <>
+      <span className={`flex h-13 w-13 items-center justify-center rounded-full ${cor}`}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d={icone} />
+        </svg>
+      </span>
+      <span className="font-semibold">{rotulo}</span>
+      {!href && aviso && <span className="text-xs text-suave">{aviso}</span>}
+    </>
+  );
+  const classe = "flex w-28 flex-col items-center gap-1.5 text-center text-sm";
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${classe} hover:text-azul`}>
+      {conteudo}
+    </a>
+  ) : (
+    <span className={`${classe} opacity-70`}>{conteudo}</span>
+  );
+}

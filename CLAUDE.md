@@ -123,7 +123,10 @@ PLATAFORMA_CHAVE=
 - Registro de atividades (`atividades`): toda inclusão/alteração/exclusão em qualquer tabela, com usuário,
   data, antes e depois. Escrito só por trigger; `atividades` e `historico` são imutáveis (update/delete/truncate
   bloqueados por trigger). Leitura só para usuário ativo.
-- Próximo: implementar lista de alunos, ficha e cadastro em etapas nesse visual.
+- Vários cursos por cadastro, com quantidade (ex.: 1 Médio + 1 Técnico, 2 Fundamental): cada unidade é uma
+  matrícula; contrato comum copiado para todas; valor por matrícula. Migration `fase3_varios_cursos`.
+- Feito: Configurações (listas, documentos obrigatórios, registro de atividades), lista de alunos, cadastro em
+  4 etapas, ficha. Falta: editar dados, foto, `ficha.pdf`, pasta e anexos no Drive (dependem da Fase 2).
 
 ## Fases seguintes
 4. Acompanhamento: pendências, conclusão e certificado
