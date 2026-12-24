@@ -68,18 +68,21 @@ async function Listas() {
     <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
       <ListaEditavel
         lista="polos"
+        rotuloNovo="Novo polo"
         titulo="Polos"
         descricao="Onde o aluno se matricula."
         itens={polos.data ?? []}
       />
       <ListaEditavel
         lista="vendedores"
+        rotuloNovo="Novo vendedor"
         titulo="Vendedores"
         descricao="Quem fez a venda do curso."
         itens={vendedores.data ?? []}
       />
       <ListaEditavel
         lista="instituicoes_certificadoras"
+        rotuloNovo="Nova instituição"
         titulo="Instituições certificadoras"
         descricao="Quem emite o certificado."
         itens={instituicoes.data ?? []}

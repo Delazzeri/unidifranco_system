@@ -1,86 +1,28 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import {
-  adicionarTipoDocumento,
-  alternarExigencia,
-  renomearTipoDocumento,
-  salvarExigencia,
-  type Resultado,
-} from "./listas-actions";
-import { campo, botaoPrimario, botaoSecundario, painel, tituloPainel } from "@/components/estilos";
+import { useActionState, useState, useTransition } from "react";
+import { alternarExigencia, salvarExigencia, type Resultado } from "./listas-actions";
+import { campo, botaoPrimario, botaoSecundario, painel } from "@/components/estilos";
 import type { Exigencia } from "@/lib/exigencias";
+import { ListaEditavel } from "./lista-editavel";
+import { BotaoIcone, CabecalhoCard, ICONE, acoesNoHover } from "./pecas";
 
 type Tipo = { id: string; nome: string };
 type Curso = { id: string; nome: string };
 
 const inicial: Resultado = { erro: null };
 
-// Documentos que podem ser anexados na ficha (lista livre).
+// Documentos que podem ser anexados na ficha (lista livre; não se desativa, só renomeia).
 export function DocumentosConfig({ tipos }: { tipos: Tipo[] }) {
-  const [estado, acao, salvando] = useActionState(adicionarTipoDocumento, inicial);
-
   return (
-    <section className={`${painel} flex flex-col gap-4`}>
-      <div>
-        <h2 className={tituloPainel}>Documentos do aluno</h2>
-        <p className="text-suave">Tudo o que pode ser anexado na ficha. Quais são exigidos fica no quadro ao lado.</p>
-      </div>
-      <ul className="flex flex-col divide-y divide-[#eef1f6]">
-        {tipos.map((t) => (
-          <LinhaTipo key={t.id} tipo={t} />
-        ))}
-      </ul>
-      <form action={acao} className="flex flex-wrap gap-2">
-        <label className="min-w-48 flex-1">
-          <span className="sr-only">Nome do novo documento</span>
-          <input name="nome" required maxLength={120} placeholder="Novo documento" className={campo} />
-        </label>
-        <button type="submit" disabled={salvando} className={botaoPrimario}>
-          Adicionar
-        </button>
-      </form>
-      {estado.erro && <p role="alert" className="text-sm text-perigo">{estado.erro}</p>}
-    </section>
-  );
-}
-
-function LinhaTipo({ tipo }: { tipo: Tipo }) {
-  const [editando, setEditando] = useState(false);
-  const [estado, acao, salvando] = useActionState(async (prev: Resultado, fd: FormData) => {
-    const r = await renomearTipoDocumento(prev, fd);
-    if (!r.erro) setEditando(false);
-    return r;
-  }, inicial);
-
-  if (editando) {
-    return (
-      <li className="py-2">
-        <form action={acao} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="id" value={tipo.id} />
-          <label className="min-w-48 flex-1">
-            <span className="sr-only">Novo nome</span>
-            <input name="nome" defaultValue={tipo.nome} required maxLength={120} className={campo} autoFocus />
-          </label>
-          <button type="submit" disabled={salvando} className="font-semibold text-azul hover:underline">
-            Salvar
-          </button>
-          <button type="button" onClick={() => setEditando(false)} className="text-suave hover:underline">
-            Cancelar
-          </button>
-        </form>
-        {estado.erro && <p role="alert" className="mt-1 text-sm text-perigo">{estado.erro}</p>}
-      </li>
-    );
-  }
-
-  return (
-    <li className="flex items-center justify-between gap-2 py-2">
-      <span>{tipo.nome}</span>
-      <button type="button" onClick={() => setEditando(true)} className="text-sm font-semibold text-azul hover:underline">
-        Renomear
-      </button>
-    </li>
+    <ListaEditavel
+      lista="tipos_documento"
+      titulo="Documentos do aluno"
+      descricao="Tudo o que pode ser anexado na ficha. Quais são exigidos fica no quadro ao lado."
+      rotuloNovo="Novo documento"
+      itens={tipos.map((t) => ({ ...t, ativo: true }))}
+      podeDesativar={false}
+    />
   );
 }
 
@@ -89,29 +31,35 @@ export function ExigenciasConfig({ exigencias, tipos, cursos }: { exigencias: Ex
   const [criando, setCriando] = useState(false);
   const nomeTipo = new Map(tipos.map((t) => [t.id, t.nome]));
   const nomeCurso = new Map(cursos.map((c) => [c.id, c.nome]));
+  const ativas = exigencias.filter((e) => e.ativo);
+  const inativas = exigencias.filter((e) => !e.ativo);
+  const linha = (e: Exigencia) => (
+    <LinhaExigencia key={e.id} exigencia={e} tipos={tipos} cursos={cursos} nomeTipo={nomeTipo} nomeCurso={nomeCurso} />
+  );
 
   return (
     <section className={`${painel} flex flex-col gap-4`}>
-      <div>
-        <h2 className={tituloPainel}>Documentos exigidos</h2>
-        <p className="text-suave">
-          O que cada curso pede. Se mais de um documento serve (ex.: CPF, RG ou CNH), marque todos: basta o aluno
-          entregar um. Enquanto faltar, a exigência aparece como <b className="text-alerta">pendente</b> na ficha e no
-          acompanhamento.
-        </p>
-      </div>
-      <ul className="flex flex-col gap-2">
-        {exigencias.map((e) => (
-          <LinhaExigencia key={e.id} exigencia={e} tipos={tipos} cursos={cursos} nomeTipo={nomeTipo} nomeCurso={nomeCurso} />
-        ))}
-        {exigencias.length === 0 && <li className="text-suave">Nenhuma exigência ainda.</li>}
+      <CabecalhoCard
+        titulo="Documentos exigidos"
+        descricao={
+          <>
+            O que cada curso pede. Se mais de um documento serve (ex.: CPF, RG ou CNH), basta o aluno entregar um.
+            Enquanto faltar, aparece como <b className="text-alerta">pendente</b>.
+          </>
+        }
+        rotuloNovo="Nova exigência"
+        aoAdicionar={() => setCriando(true)}
+      />
+      {criando && <FormExigencia tipos={tipos} cursos={cursos} aoTerminar={() => setCriando(false)} />}
+      <ul className="flex flex-col">
+        {ativas.map(linha)}
+        {ativas.length === 0 && !criando && <li className="py-2 text-sm text-suave">Nenhuma exigência ainda.</li>}
       </ul>
-      {criando ? (
-        <FormExigencia tipos={tipos} cursos={cursos} aoTerminar={() => setCriando(false)} />
-      ) : (
-        <button type="button" onClick={() => setCriando(true)} className={`${botaoSecundario} self-start`}>
-          + Nova exigência
-        </button>
+      {inativas.length > 0 && (
+        <details className="border-t border-[#eef1f6] pt-3">
+          <summary className="cursor-pointer text-sm font-semibold text-suave hover:text-marinho">Desativadas ({inativas.length})</summary>
+          <ul className="mt-1 flex flex-col">{inativas.map(linha)}</ul>
+        </details>
       )}
     </section>
   );
@@ -131,9 +79,10 @@ function LinhaExigencia({
   nomeCurso: Map<string, string>;
 }) {
   const [editando, setEditando] = useState(false);
+  const [ocupado, iniciar] = useTransition();
   if (editando) {
     return (
-      <li>
+      <li className="py-2">
         <FormExigencia exigencia={e} tipos={tipos} cursos={cursos} aoTerminar={() => setEditando(false)} />
       </li>
     );
@@ -141,28 +90,31 @@ function LinhaExigencia({
   const aceitos = e.tipos.map((t) => nomeTipo.get(t)).filter(Boolean).sort();
   const onde = e.todos_cursos ? "Todos os cursos" : e.cursos.map((c) => nomeCurso.get(c)).filter(Boolean).sort().join(", ");
 
+  function alternar() {
+    const dados = new FormData();
+    dados.set("id", e.id);
+    dados.set("ativo", String(!e.ativo));
+    iniciar(() => alternarExigencia(dados));
+  }
+
   return (
-    <li className={`flex flex-wrap items-start justify-between gap-3 rounded-xl p-3 ${e.ativo ? "bg-fundo" : "bg-fundo/50"}`}>
+    <li className="group flex items-start justify-between gap-3 border-b border-[#eef1f6] py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className={e.ativo ? "font-bold" : "font-bold text-suave line-through"}>{e.nome}</span>
-        <span className="text-sm">
-          <span className="text-suave">Para:</span> {onde || "nenhum curso"}
-        </span>
-        <span className="text-sm">
-          <span className="text-suave">{aceitos.length > 1 ? "Serve um destes:" : "Documento:"}</span> {aceitos.join(" · ")}
+        <span className={e.ativo ? "font-semibold" : "font-semibold text-suave line-through"}>{e.nome}</span>
+        <span className="text-sm text-suave">
+          {onde || "nenhum curso"} · {aceitos.length > 1 ? "serve " : ""}
+          {aceitos.join(", ")}
         </span>
       </div>
-      <span className="flex items-center gap-4 text-sm">
-        <button type="button" onClick={() => setEditando(true)} className="font-semibold text-azul hover:underline">
-          Editar
-        </button>
-        <form action={alternarExigencia}>
-          <input type="hidden" name="id" value={e.id} />
-          <input type="hidden" name="ativo" value={String(!e.ativo)} />
-          <button type="submit" className="font-semibold text-suave hover:text-marinho hover:underline">
-            {e.ativo ? "Desativar" : "Reativar"}
-          </button>
-        </form>
+      <span className={`${acoesNoHover} ${ocupado ? "opacity-100" : ""}`}>
+        {e.ativo ? (
+          <>
+            <BotaoIcone rotulo="Editar" icone={ICONE.lapis} onClick={() => setEditando(true)} />
+            <BotaoIcone rotulo="Desativar" icone={ICONE.desativar} onClick={alternar} perigo />
+          </>
+        ) : (
+          <BotaoIcone rotulo="Reativar" icone={ICONE.reativar} onClick={alternar} />
+        )}
       </span>
     </li>
   );

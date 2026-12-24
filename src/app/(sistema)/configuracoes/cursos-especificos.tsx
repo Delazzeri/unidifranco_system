@@ -17,10 +17,11 @@ export function CursosEspecificos({ cursos, habilitacoes }: { cursos: Curso[]; h
     <ListaEditavel
       key={cursoId}
       lista="habilitacoes"
+      rotuloNovo="Novo curso específico"
       titulo="Cursos específicos"
       descricao="Aparecem no cadastro ao escolher o curso (ex.: Graduação → Pedagogia)."
       cursoId={cursoId}
-      vazio="Este curso não pede curso específico. Digite acima para adicionar o primeiro."
+      vazio="Este curso não pede curso específico. Use o + acima para adicionar o primeiro."
       itens={habilitacoes.filter((h) => h.curso_id === cursoId)}
       colunas
       topo={
