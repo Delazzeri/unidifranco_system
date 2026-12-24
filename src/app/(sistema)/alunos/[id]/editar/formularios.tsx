@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { salvarAluno, salvarMatricula, salvarPagamentos, type EstadoEdicao } from "./actions";
 import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagamentos";
+import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
 import { CampoSenha } from "@/components/campo-senha";
 import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone } from "@/lib/formatos";
@@ -34,6 +35,7 @@ function Retorno({ estado, salvando }: { estado: EstadoEdicao; salvando: boolean
 
 export function FormAluno({ aluno }: { aluno: Aluno }) {
   const [estado, acao, salvando] = useActionState(salvarAluno, inicial);
+  const [cpf, setCpf] = useState(formatarCPF(aluno.cpf));
   return (
     <form onSubmit={enviar(acao)} className={`${painel} flex flex-col gap-4`}>
       <input type="hidden" name="aluno_id" value={aluno.id} />
@@ -45,7 +47,8 @@ export function FormAluno({ aluno }: { aluno: Aluno }) {
         </label>
         <label className={rotulo}>
           CPF *
-          <input name="cpf" required inputMode="numeric" defaultValue={formatarCPF(aluno.cpf)} className={campo} />
+          <input name="cpf" required inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} className={campo} />
+          {cpf !== formatarCPF(aluno.cpf) && <AvisoCpf cpf={cpf} ignorarId={aluno.id} />}
         </label>
         <label className={rotulo}>
           Data de nascimento *

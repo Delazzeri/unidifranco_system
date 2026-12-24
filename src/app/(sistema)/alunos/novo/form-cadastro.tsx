@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useMemo, useRef, useState }
 import { cadastrarAluno, type EstadoCadastro } from "./actions";
 import { CampoSenha } from "@/components/campo-senha";
 import { EditorPagamentos } from "@/components/editor-pagamentos";
+import { AvisoCpf, type SituacaoCpf } from "@/components/aviso-cpf";
 import {
   PROVAS,
   UFS,
@@ -68,6 +69,7 @@ export function FormCadastro({
   // Dados do aluno
   const [nome, setNome] = useState("");
   const [cpf, setCpf] = useState("");
+  const [situacaoCpf, setSituacaoCpf] = useState<SituacaoCpf>("incompleto");
   const [telefone, setTelefone] = useState("");
   const [uf, setUf] = useState("RS");
   const [municipios, setMunicipios] = useState<Municipio[]>([]);
@@ -160,6 +162,18 @@ export function FormCadastro({
           return false;
         }
       }
+    }
+    if (indice === 0 && situacaoCpf === "invalido") {
+      setAviso("CPF inválido. Confira os números.");
+      return false;
+    }
+    if (indice === 0 && situacaoCpf === "duplicado") {
+      setAviso("Este CPF já está cadastrado. Abra a ficha do aluno para incluir um novo curso.");
+      return false;
+    }
+    if (indice === 0 && situacaoCpf === "verificando") {
+      setAviso("Aguarde a conferência do CPF.");
+      return false;
     }
     if (indice === 0 && municipios.length > 0 && !municipio) {
       setAviso("Escolha a cidade na lista de sugestões.");
@@ -255,6 +269,7 @@ export function FormCadastro({
                 className={campo}
                 autoComplete="off"
               />
+              <AvisoCpf cpf={cpf} onSituacao={setSituacaoCpf} />
             </label>
             <label className={rotulo}>
               Data de nascimento *

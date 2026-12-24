@@ -140,3 +140,17 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   revalidatePath("/", "layout");
   redirect(`/alunos/${novoId}?novo=1`);
 }
+
+export type AlunoComCpf = { id: string; nome: string; matricula_numero: number } | null;
+
+// Confere, durante o preenchimento, se o CPF já está cadastrado (o banco também barra
+// pelo unique; isto só avisa antes). Pelo RLS, só usuário ativo enxerga o resultado.
+export async function buscarAlunoPorCpf(cpf: string, ignorarId?: string): Promise<AlunoComCpf> {
+  const d = somenteDigitos(String(cpf));
+  if (!cpfValido(d)) return null;
+  const supabase = await createClient();
+  let consulta = supabase.from("alunos").select("id, nome, matricula_numero").eq("cpf", d);
+  if (ignorarId && UUID.test(ignorarId)) consulta = consulta.neq("id", ignorarId);
+  const { data } = await consulta.maybeSingle();
+  return data ?? null;
+}
