@@ -2,41 +2,51 @@
 
 import { useState } from "react";
 import { ListaEditavel } from "./lista-editavel";
-import { campo } from "@/components/estilos";
 
 type Curso = { id: string; nome: string };
 type Habilitacao = { id: string; curso_id: string; nome: string; ativo: boolean };
 
 // Cursos específicos de cada curso (ex.: Graduação → Pedagogia), escolhidos no cadastro.
 export function CursosEspecificos({ cursos, habilitacoes }: { cursos: Curso[]; habilitacoes: Habilitacao[] }) {
-  const comLista = cursos.filter((c) => habilitacoes.some((h) => h.curso_id === c.id));
-  const [cursoId, setCursoId] = useState((comLista[0] ?? cursos[0])?.id ?? "");
-  const itens = habilitacoes.filter((h) => h.curso_id === cursoId);
+  const contagem = (id: string) => habilitacoes.filter((h) => h.curso_id === id && h.ativo).length;
+  // Cursos com lista primeiro; os demais ficam depois (adicionar um item passa a pedir escolha).
+  const ordenados = [...cursos].sort((a, b) => Number(contagem(b.id) > 0) - Number(contagem(a.id) > 0));
+  const [cursoId, setCursoId] = useState(ordenados[0]?.id ?? "");
 
   return (
     <ListaEditavel
       key={cursoId}
       lista="habilitacoes"
       titulo="Cursos específicos"
-      descricao="Aparecem no cadastro ao escolher o curso (ex.: Graduação → Pedagogia). Curso sem lista não pede escolha."
+      descricao="Aparecem no cadastro ao escolher o curso (ex.: Graduação → Pedagogia)."
       cursoId={cursoId}
-      vazio="Este curso não pede curso específico. Adicione um para passar a pedir."
-      itens={itens}
+      vazio="Este curso não pede curso específico. Digite acima para adicionar o primeiro."
+      itens={habilitacoes.filter((h) => h.curso_id === cursoId)}
       colunas
       topo={
-        <label className="flex max-w-md flex-col gap-1.5 text-sm font-semibold text-[#33405f]">
-          Curso
-          <select value={cursoId} onChange={(e) => setCursoId(e.target.value)} className={campo}>
-            {cursos.map((c) => {
-              const n = habilitacoes.filter((h) => h.curso_id === c.id && h.ativo).length;
-              return (
-                <option key={c.id} value={c.id}>
-                  {c.nome} {n ? `(${n})` : ""}
-                </option>
-              );
-            })}
-          </select>
-        </label>
+        <div role="tablist" aria-label="Curso" className="flex flex-wrap gap-1 border-b border-[#eef1f6]">
+          {ordenados.map((c) => {
+            const ativo = c.id === cursoId;
+            const n = contagem(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="tab"
+                aria-selected={ativo}
+                onClick={() => setCursoId(c.id)}
+                className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-[15px] font-semibold ${
+                  ativo ? "border-marinho text-marinho" : "border-transparent text-suave hover:text-marinho"
+                }`}
+              >
+                {c.nome}
+                {n > 0 && (
+                  <span className={`rounded-full px-2 text-xs ${ativo ? "bg-marinho text-white" : "bg-fundo text-suave"}`}>{n}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       }
     />
   );
