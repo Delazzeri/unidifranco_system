@@ -138,6 +138,9 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     return { erro: "Não foi possível salvar o cadastro. Tente de novo." };
   }
 
+  const observacao = String(fd.get("observacao") ?? "").trim().slice(0, 2000);
+  if (observacao) await supabase.from("alunos").update({ observacao }).eq("id", novoId);
+
   // Pasta no Drive já no cadastro; se o Drive falhar, o cadastro fica salvo e a ficha
   // mostra o botão para tentar de novo (pasta_status = erro).
   await garantirPastaAluno(supabase, novoId);

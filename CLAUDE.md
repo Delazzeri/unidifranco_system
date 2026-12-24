@@ -145,6 +145,9 @@ PLATAFORMA_CHAVE=
   `boleto_*` obsoletas. Cadastro pela `cadastrar_aluno(aluno, matricula, pagamentos)`.
 - Endereço: CEP opcional (`alunos.cep`) que preenche UF, cidade e bairro pelo ViaCEP; bairros já usados viram sugestão.
 - Layout: no computador só o meio rola; cabeçalho, trilho e colunas laterais ficam parados.
+- Cursos Graduação, Pós Graduação e Técnico por Competência; observação livre do aluno (`alunos.observacao`, editada
+  na ficha); registro de alterações recolhido no fim da ficha; ficha impressa e `ficha.pdf` cabem em uma página
+  (migration `fase3_cursos_observacao`).
 
 ## Fase 4: acompanhamento (iniciada em 24/12/2026)
 

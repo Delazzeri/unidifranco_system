@@ -616,6 +616,16 @@ export function FormCadastro({
             <dt className="text-suave">Total</dt>
             <dd>{formatarMoeda(total)}</dd>
           </dl>
+          <label className={`${rotulo} mt-2`}>
+            Observações sobre o aluno
+            <textarea
+              name="observacao"
+              maxLength={2000}
+              rows={3}
+              placeholder="Opcional: combinados, contatos, situações especiais…"
+              className={`${campo} h-auto py-2.5`}
+            />
+          </label>
           <p className="mt-2 rounded-xl bg-azul-claro p-3 text-[#00456e]">
             Os documentos são anexados na ficha do aluno, depois de salvar.
           </p>

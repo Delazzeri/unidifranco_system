@@ -22,6 +22,7 @@ export type Database = {
           cidade_ibge: number | null
           cep: string | null
           ficha_drive_id: string | null
+          observacao: string | null
           pagamento_observacao: string | null
           como_conheceu: string | null
           consentimento_marketing_em: string | null
@@ -50,6 +51,7 @@ export type Database = {
           cidade_ibge?: number | null
           cep?: string | null
           ficha_drive_id?: string | null
+          observacao?: string | null
           pagamento_observacao?: string | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null
@@ -77,6 +79,7 @@ export type Database = {
           cidade_ibge?: number | null
           cep?: string | null
           ficha_drive_id?: string | null
+          observacao?: string | null
           pagamento_observacao?: string | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null

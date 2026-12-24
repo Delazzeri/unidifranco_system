@@ -62,18 +62,18 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
         <BotaoImprimir />
       </div>
 
-      <article className="w-full max-w-[210mm] bg-white p-[12mm] text-[13px] leading-snug text-black shadow-sm print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex items-center justify-between border-b-2 border-marinho pb-3">
-          <Image src={logoAzul} alt="UniDiFranco" className="h-10 w-auto" priority />
+      <article className="w-full max-w-[210mm] bg-white p-[10mm] text-[11px] leading-tight text-black shadow-sm print:max-w-none print:p-0 print:shadow-none">
+        <header className="flex items-center justify-between border-b-2 border-marinho pb-2">
+          <Image src={logoAzul} alt="UniDiFranco" sizes="160px" className="h-8 w-auto" priority />
           <div className="text-right">
-            <h1 className="font-titulo text-lg font-semibold text-marinho">Ficha do aluno</h1>
+            <h1 className="font-titulo text-base font-semibold text-marinho">Ficha do aluno</h1>
             <p>Matrícula nº {numeroMatricula(aluno.matricula_numero)}</p>
           </div>
         </header>
 
         <Secao titulo="Dados pessoais">
           <Grade>
-            <Campo rotulo="Nome completo" valor={aluno.nome} largo />
+            <Campo rotulo="Nome completo" valor={aluno.nome} dobro />
             <Campo rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
             <Campo rotulo="Nascimento" valor={formatarData(aluno.nascimento)} />
             <Campo rotulo="WhatsApp" valor={formatarTelefone(aluno.telefone)} />
@@ -122,26 +122,33 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
                   p.primeiro_vencimento ? `1º venc. ${formatarData(p.primeiro_vencimento)}` : "",
                   p.cobranca ? `cobrança: ${p.cobranca}` : "",
                 ].filter(Boolean).join(" · ")}
+                dobro
               />
             ))}
-            {aluno.pagamento_observacao && <Campo rotulo="Observações" valor={aluno.pagamento_observacao} largo />}
+            {aluno.pagamento_observacao && <Campo rotulo="Observações do pagamento" valor={aluno.pagamento_observacao} largo />}
           </Grade>
         </Secao>
+
+        {aluno.observacao && (
+          <Secao titulo="Observações">
+            <p className="whitespace-pre-line">{aluno.observacao}</p>
+          </Secao>
+        )}
 
         <Secao titulo="Documentos">
           {docs.length === 0 ? (
             <p>Nenhum documento obrigatório definido.</p>
           ) : (
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
+            <ul className="grid grid-cols-3 gap-x-4 gap-y-0.5">
               {docs.map((t) => {
                 const d = entregues.get(t.id);
                 return (
                   <li key={t.id} className="flex items-center gap-2">
-                    <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center border border-black text-[11px]">
+                    <span aria-hidden="true" className="inline-flex h-3 w-3 shrink-0 items-center justify-center border border-black text-[9px]">
                       {d ? "✓" : ""}
                     </span>
                     {t.nome}
-                    {d ? <span className="text-[11px]">({formatarData(d.enviado_em)})</span> : <span className="text-[11px]">(pendente)</span>}
+                    {d ? <span className="text-[9px]">({formatarData(d.enviado_em)})</span> : <span className="text-[9px]">(pendente)</span>}
                   </li>
                 );
               })}
@@ -149,12 +156,12 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
           )}
         </Secao>
 
-        <div className="mt-14 grid grid-cols-2 gap-10 text-center">
+        <div className="mt-9 grid grid-cols-2 gap-10 text-center">
           <div className="border-t border-black pt-1">Assinatura do aluno</div>
           <div className="border-t border-black pt-1">UniDiFranco</div>
         </div>
 
-        <footer className="mt-8 flex justify-between border-t border-borda pt-2 text-[11px] text-suave">
+        <footer className="mt-4 flex justify-between border-t border-borda pt-1.5 text-[9px] text-suave">
           <span>UniDiFranco · unidifranco@gmail.com</span>
           <span>Impresso em {formatarDataHora(new Date().toISOString())}</span>
         </footer>
@@ -165,21 +172,21 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="mt-5 break-inside-avoid">
-      <h2 className="mb-2 border-b border-borda pb-1 font-titulo text-[14px] font-semibold text-marinho">{titulo}</h2>
+    <section className="mt-3 break-inside-avoid">
+      <h2 className="mb-1.5 border-b border-borda pb-0.5 font-titulo text-[12px] font-semibold text-marinho">{titulo}</h2>
       {children}
     </section>
   );
 }
 
 function Grade({ children }: { children: React.ReactNode }) {
-  return <dl className="grid grid-cols-3 gap-x-5 gap-y-2">{children}</dl>;
+  return <dl className="grid grid-cols-4 gap-x-4 gap-y-1.5">{children}</dl>;
 }
 
-function Campo({ rotulo, valor, largo }: { rotulo: string; valor: string | null | undefined; largo?: boolean }) {
+function Campo({ rotulo, valor, largo, dobro }: { rotulo: string; valor: string | null | undefined; largo?: boolean; dobro?: boolean }) {
   return (
-    <div className={largo ? "col-span-3" : ""}>
-      <dt className="text-[11px] uppercase tracking-wide text-suave">{rotulo}</dt>
+    <div className={largo ? "col-span-4" : dobro ? "col-span-2" : ""}>
+      <dt className="text-[8.5px] uppercase tracking-wide text-suave">{rotulo}</dt>
       <dd className="font-semibold">{valor || "—"}</dd>
     </div>
   );

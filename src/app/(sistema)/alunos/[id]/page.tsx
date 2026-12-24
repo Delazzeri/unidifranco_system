@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado } from "@/lib/google/drive";
 import { BotaoConferido, BotaoSincronizar, EnviarDrive } from "./enviar-drive";
+import { ObservacaoAluno } from "./observacao";
 import {
   PROVAS,
   STATUS_MATRICULA,
@@ -106,13 +107,13 @@ async function Ficha({
           ← Todos os alunos
         </Link>
         <a href="#andamento" className={`${subMenuItem} shrink-0`}>Andamento</a>
+        <a href="#observacoes" className={`${subMenuItem} shrink-0`}>Observações</a>
         <a href="#cursos" className={`${subMenuItem} shrink-0`}>Cursos e contrato</a>
         <a href="#documentos" className={`${subMenuItem} shrink-0`}>
           Documentos {pendentes.size > 0 && <span className="font-bold text-alerta">{pendentes.size}</span>}
         </a>
         <a href="#entrega" className={`${subMenuItem} shrink-0`}>Entrega do certificado</a>
         <a href="#financeiro" className={`${subMenuItem} shrink-0`}>Financeiro</a>
-        <a href="#historico" className={`${subMenuItem} shrink-0`}>Histórico</a>
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col gap-5">
@@ -173,6 +174,11 @@ async function Ficha({
             icone="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
           />
           <Acao href={`/alunos/${id}/imprimir`} interno cor="bg-[#eceefb] text-marinho" rotulo="Imprimir / PDF" icone="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
+        </section>
+
+        <section id="observacoes" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
+          <h2 className={tituloPainel}>Observações</h2>
+          <ObservacaoAluno alunoId={aluno.id} inicial={aluno.observacao ?? ""} />
         </section>
 
         <section id="cursos" className="grid scroll-mt-20 gap-5 xl:grid-cols-2">
@@ -363,9 +369,12 @@ async function Ficha({
           {aluno.pagamento_observacao && <Linha rotulo="Observações" valor={aluno.pagamento_observacao} />}
         </section>
 
-        <section id="historico" className={`${painel} flex scroll-mt-20 flex-col gap-2`}>
-          <h2 className={tituloPainel}>Histórico</h2>
-          <ol className="flex flex-col divide-y divide-[#eef1f6]">
+
+        <details id="historico" className="group rounded-2xl px-1 text-sm text-suave">
+          <summary className="cursor-pointer select-none py-1 font-semibold hover:text-tinta">
+            Registro de alterações ({(historico ?? []).length})
+          </summary>
+          <ol className="mt-2 flex flex-col divide-y divide-[#eef1f6] rounded-2xl bg-white px-4">
             {(historico ?? []).map((h) => {
               const campos = h.acao === "UPDATE" ? camposAlterados(h.antes, h.depois) : [];
               return (
@@ -380,7 +389,7 @@ async function Ficha({
               );
             })}
           </ol>
-        </section>
+        </details>
 
         <section className={`${painel} flex flex-col gap-2 border border-perigo-claro`}>
           <h2 className="font-bold text-perigo">Excluir aluno</h2>

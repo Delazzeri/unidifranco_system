@@ -60,13 +60,13 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
   const negrito = await pdf.embedFont(StandardFonts.HelveticaBold);
 
   const A4: [number, number] = [595.28, 841.89];
-  const margem = 42;
+  const margem = 30;
   const largura = A4[0] - margem * 2;
   let pagina: PDFPage = pdf.addPage(A4);
   let y = A4[1] - margem;
 
   function novaPaginaSePreciso(altura: number) {
-    if (y - altura < margem + 30) {
+    if (y - altura < margem + 16) {
       pagina = pdf.addPage(A4);
       y = A4[1] - margem;
     }
@@ -93,55 +93,55 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
   }
 
   function secao(titulo: string) {
-    novaPaginaSePreciso(40);
-    y -= 22;
-    texto(titulo, margem, y, negrito, 12, MARINHO);
-    y -= 6;
-    pagina.drawLine({ start: { x: margem, y }, end: { x: margem + largura, y }, thickness: 0.7, color: LINHA });
+    novaPaginaSePreciso(30);
+    y -= 15;
+    texto(titulo, margem, y, negrito, 10, MARINHO);
     y -= 4;
+    pagina.drawLine({ start: { x: margem, y }, end: { x: margem + largura, y }, thickness: 0.6, color: LINHA });
+    y -= 2;
   }
 
-  // Grade de 3 colunas com rótulo pequeno em cima e valor embaixo.
-  function grade(campos: [string, string | null | undefined, boolean?][]) {
-    const coluna = largura / 3;
+  // Grade de 4 colunas, rótulo pequeno em cima e valor embaixo. O terceiro item diz quantas
+  // colunas o campo ocupa (true = a linha inteira).
+  function grade(campos: [string, string | null | undefined, (boolean | number)?][]) {
+    const COLUNAS = 4;
+    const coluna = largura / COLUNAS;
     let col = 0;
     let alturaLinha = 0;
-    for (const [rotulo, valor, largo] of campos) {
-      const w = largo ? largura : coluna - 10;
-      if (largo && col > 0) {
-        y -= alturaLinha;
-        col = 0;
-        alturaLinha = 0;
-      }
-      const linhas = quebrar(valor || "-", negrito, 10, w);
-      const altura = 12 + linhas.length * 12 + 6;
+    const fecharLinha = () => {
+      y -= alturaLinha;
+      col = 0;
+      alturaLinha = 0;
+    };
+    for (const [rotulo, valor, tamanho] of campos) {
+      const ocupa = tamanho === true ? COLUNAS : typeof tamanho === "number" ? tamanho : 1;
+      if (col + ocupa > COLUNAS) fecharLinha();
+      const w = coluna * ocupa - 8;
+      const linhas = quebrar(valor || "-", negrito, 8.5, w);
+      const altura = 9 + linhas.length * 10 + 4;
       if (col === 0) novaPaginaSePreciso(altura);
       const x = margem + col * coluna;
-      texto(rotulo.toUpperCase(), x, y - 10, normal, 7.5, CINZA);
-      linhas.forEach((l, i) => texto(l, x, y - 22 - i * 12, negrito, 10));
+      texto(rotulo.toUpperCase(), x, y - 8, normal, 6.5, CINZA);
+      linhas.forEach((l, i) => texto(l, x, y - 18 - i * 10, negrito, 8.5));
       alturaLinha = Math.max(alturaLinha, altura);
-      col = largo ? 3 : col + 1;
-      if (col >= 3) {
-        y -= alturaLinha;
-        col = 0;
-        alturaLinha = 0;
-      }
+      col += ocupa;
+      if (col >= COLUNAS) fecharLinha();
     }
-    if (col > 0) y -= alturaLinha;
+    if (col > 0) fecharLinha();
   }
 
   // Cabeçalho
-  texto("UniDiFranco", margem, y - 18, negrito, 20, MARINHO);
-  texto("Ficha do aluno", margem + largura - negrito.widthOfTextAtSize("Ficha do aluno", 14), y - 12, negrito, 14, MARINHO);
+  texto("UniDiFranco", margem, y - 15, negrito, 16, MARINHO);
+  texto("Ficha do aluno", margem + largura - negrito.widthOfTextAtSize("Ficha do aluno", 12), y - 10, negrito, 12, MARINHO);
   const num = `Matrícula nº ${numeroMatricula(d.aluno.matricula_numero)}`;
-  texto(num, margem + largura - normal.widthOfTextAtSize(limpar(num), 10), y - 27, normal, 10);
-  y -= 36;
+  texto(num, margem + largura - normal.widthOfTextAtSize(limpar(num), 8.5), y - 22, normal, 8.5);
+  y -= 28;
   pagina.drawLine({ start: { x: margem, y }, end: { x: margem + largura, y }, thickness: 1.5, color: MARINHO });
 
   const a = d.aluno;
   secao("Dados pessoais");
   grade([
-    ["Nome completo", a.nome, true],
+    ["Nome completo", a.nome, 2],
     ["CPF", formatarCPF(a.cpf)],
     ["Nascimento", formatarData(a.nascimento)],
     ["WhatsApp", formatarTelefone(a.telefone)],
@@ -192,46 +192,59 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
               ]
                 .filter(Boolean)
                 .join(" · "),
-              true,
-            ] as [string, string, boolean],
+              2,
+            ] as [string, string, number],
         )),
-    ...(a.pagamento_observacao ? ([["Observações", a.pagamento_observacao, true]] as [string, string, boolean][]) : []),
+    ...(a.pagamento_observacao ? ([["Observações do pagamento", a.pagamento_observacao, true]] as [string, string, boolean][]) : []),
   ]);
+
+  if (a.observacao) {
+    secao("Observações");
+    for (const paragrafo of a.observacao.split(/\r?\n/)) {
+      for (const l of quebrar(paragrafo || " ", normal, 8.5, largura)) {
+        novaPaginaSePreciso(11);
+        y -= 11;
+        texto(l, margem, y, normal, 8.5);
+      }
+    }
+    y -= 2;
+  }
 
   const entregues = new Map(d.documentos.filter((x) => x.status !== "pendente").map((x) => [x.tipo_id, x]));
   const docs = d.tipos.filter((t) => t.obrigatorio || entregues.has(t.id));
   secao("Documentos");
   if (docs.length === 0) {
-    y -= 14;
-    texto("Nenhum documento obrigatório definido.", margem, y, normal, 10);
+    y -= 12;
+    texto("Nenhum documento obrigatório definido.", margem, y, normal, 8.5);
   }
   docs.forEach((t, i) => {
-    const col = i % 2;
+    const col = i % 3;
     if (col === 0) {
-      novaPaginaSePreciso(16);
-      y -= 16;
+      novaPaginaSePreciso(12);
+      y -= 12;
     }
-    const x = margem + col * (largura / 2);
+    const x = margem + col * (largura / 3);
     const doc = entregues.get(t.id);
-    pagina.drawRectangle({ x, y: y - 2, width: 9, height: 9, borderColor: rgb(0, 0, 0), borderWidth: 0.8 });
-    if (doc) texto("X", x + 1.8, y - 0.5, negrito, 8);
-    texto(`${t.nome} ${doc ? `(${formatarData(doc.enviado_em)})` : "(pendente)"}`, x + 15, y, normal, 10);
+    pagina.drawRectangle({ x, y: y - 1.5, width: 7.5, height: 7.5, borderColor: rgb(0, 0, 0), borderWidth: 0.7 });
+    if (doc) texto("X", x + 1.6, y - 0.3, negrito, 6.5);
+    const rotulo = quebrar(`${t.nome} ${doc ? `(${formatarData(doc.enviado_em)})` : "(pendente)"}`, normal, 8.5, largura / 3 - 16)[0];
+    texto(rotulo, x + 12, y, normal, 8.5);
   });
 
   // Assinaturas e rodapé
-  novaPaginaSePreciso(90);
-  y -= 70;
+  novaPaginaSePreciso(50);
+  y -= 38;
   const meia = largura / 2 - 20;
   pagina.drawLine({ start: { x: margem, y }, end: { x: margem + meia, y }, thickness: 0.8 });
   pagina.drawLine({ start: { x: margem + largura - meia, y }, end: { x: margem + largura, y }, thickness: 0.8 });
-  texto("Assinatura do aluno", margem + meia / 2 - normal.widthOfTextAtSize("Assinatura do aluno", 9) / 2, y - 12, normal, 9);
-  texto("UniDiFranco", margem + largura - meia / 2 - normal.widthOfTextAtSize("UniDiFranco", 9) / 2, y - 12, normal, 9);
+  texto("Assinatura do aluno", margem + meia / 2 - normal.widthOfTextAtSize("Assinatura do aluno", 8) / 2, y - 10, normal, 8);
+  texto("UniDiFranco", margem + largura - meia / 2 - normal.widthOfTextAtSize("UniDiFranco", 8) / 2, y - 10, normal, 8);
 
   for (const p of pdf.getPages()) {
     p.drawText(limpar(`UniDiFranco · unidifranco@gmail.com · Gerado em ${formatarDataHora(new Date().toISOString())}`), {
       x: margem,
-      y: 24,
-      size: 8,
+      y: 16,
+      size: 7,
       font: normal,
       color: CINZA,
     });

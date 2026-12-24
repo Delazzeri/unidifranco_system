@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado, moverParaLixeira } from "@/lib/google/drive";
 import { decifrarSenha } from "@/lib/cripto/plataforma";
+import { sincronizarDepois } from "@/lib/drive-aluno";
 
 // Mostra a senha da plataforma só quando alguém pede. A leitura passa pelo
 // RLS (usuário inativo não enxerga a matrícula, então não recebe nada).
@@ -57,4 +58,16 @@ export async function excluirAluno(_: EstadoExclusao, fd: FormData): Promise<Est
   }
   revalidatePath("/", "layout");
   redirect(aviso ? "/alunos?excluido=1&pasta=erro" : "/alunos?excluido=1");
+}
+
+// Observação livre na ficha. O histórico registra quem alterou (trigger).
+export async function salvarObservacao(alunoId: string, texto: string): Promise<{ erro: string | null }> {
+  if (!/^[0-9a-f-]{36}$/i.test(alunoId)) return { erro: "Aluno inválido." };
+  const observacao = texto.trim().slice(0, 2000) || null;
+  const supabase = await createClient();
+  const { error } = await supabase.from("alunos").update({ observacao }).eq("id", alunoId);
+  if (error) return { erro: error.code === "42501" ? "Sua conta não tem permissão." : "Não foi possível salvar." };
+  sincronizarDepois(supabase, alunoId);
+  revalidatePath(`/alunos/${alunoId}`);
+  return { erro: null };
 }
