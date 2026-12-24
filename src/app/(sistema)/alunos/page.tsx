@@ -191,10 +191,10 @@ async function ListaAlunos({
               name="q"
               defaultValue={filtros.q}
               placeholder="Buscar por nome, CPF ou matrícula"
-              className={`${campo} rounded-full bg-white px-4`}
+              className={campo}
             />
           </label>
-          <button type="submit" className="rounded-full bg-marinho px-5 font-semibold text-white hover:bg-azul">
+          <button type="submit" className={botaoPrimario}>
             Buscar
           </button>
         </form>
