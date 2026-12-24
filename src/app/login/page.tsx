@@ -6,26 +6,38 @@ import { LoginForm } from "./login-form";
 import { BotaoGoogle } from "./botao-google";
 import { AvisoErro } from "./aviso-erro";
 import logoBranco from "../../../public/marca/logo-branco.png";
+import fundoLogin from "../../../public/marca/fundo-login.jpg";
 
 export const metadata: Metadata = { title: "Entrar" };
 
 const DESTAQUES = [
-  { titulo: "Ficha completa do aluno", texto: "Cadastro, cursos, contrato e histórico num só lugar.", icone: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6v4H9zM9 12h6M9 16h4" },
-  { titulo: "Prazos e documentos sob controle", texto: "O acompanhamento mostra o que precisa de ação hoje.", icone: "M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" },
-  { titulo: "Certificados do pedido à entrega", texto: "Cada etapa registrada, com data e responsável.", icone: "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 13.9 7 22l5-3 5 3-1.2-8.1" },
+  { titulo: "Ficha completa do aluno", texto: "Cadastro, cursos, contrato e histórico num só lugar." },
+  { titulo: "Prazos e documentos sob controle", texto: "O acompanhamento mostra o que precisa de ação hoje." },
+  { titulo: "Certificados do pedido à entrega", texto: "Cada etapa registrada, com data e responsável." },
 ];
 
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <section className="fundo-marca relative flex flex-col justify-between gap-10 overflow-hidden px-6 py-8 text-white sm:px-10 lg:w-[55%] lg:px-16 lg:py-12">
+      <section className="relative isolate flex flex-col justify-between gap-10 overflow-hidden bg-marinho px-6 py-8 text-white sm:px-10 lg:w-[55%] lg:px-16 lg:py-12">
+        {/* Foto de formatura ao fundo, coberta por um degradê azul da marca */}
+        <Image
+          src={fundoLogin}
+          alt=""
+          fill
+          priority
+          placeholder="blur"
+          sizes="(min-width: 1024px) 55vw, 100vw"
+          className="-z-20 object-cover object-[60%_center]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(160deg,rgb(0_23_128/0.96)_0%,rgb(0_23_128/0.86)_45%,rgb(0_115_180/0.72)_100%)]"
+        />
         <Image src={logoBranco} alt="UniDiFranco" className="h-auto w-44 lg:w-52" priority />
 
         <div className="hidden max-w-xl flex-col gap-10 lg:flex">
           <div className="flex flex-col gap-4">
-            <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-sm font-semibold tracking-wide text-[#bfe3f7] ring-1 ring-white/15">
-              Sistema interno da equipe
-            </span>
             <h1 className="font-titulo text-5xl leading-[1.1] font-semibold">
               Gestão de alunos,
               <br />
@@ -34,16 +46,9 @@ export default function LoginPage() {
           </div>
           <ul className="flex flex-col gap-5">
             {DESTAQUES.map((d) => (
-              <li key={d.titulo} className="flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d={d.icone} />
-                  </svg>
-                </span>
-                <span>
-                  <b className="block text-lg">{d.titulo}</b>
-                  <span className="text-[#c9d3f5]">{d.texto}</span>
-                </span>
+              <li key={d.titulo} className="border-l-2 border-[#7cc8f0] pl-4">
+                <b className="block text-lg">{d.titulo}</b>
+                <span className="text-[#d5ddf7]">{d.texto}</span>
               </li>
             ))}
           </ul>
@@ -56,10 +61,6 @@ export default function LoginPage() {
           </Link>
         </p>
 
-        {/* Chapéu de formatura grande, decorativo */}
-        <svg aria-hidden="true" viewBox="0 0 200 130" className="pointer-events-none absolute -right-16 -bottom-10 w-[420px] text-white opacity-[0.06]">
-          <path fill="currentColor" d="M100 0 200 30 100 60 0 30zM35 48v34c19 11 42 17 65 17s46-6 65-17V48l-65 20zM182 36v44h6V34z" />
-        </svg>
       </section>
 
       <main className="flex flex-1 items-center justify-center bg-fundo px-4 py-10 sm:px-8">

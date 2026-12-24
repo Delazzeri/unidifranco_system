@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 
-// Páginas abertas a visitantes. "/" e "/privacidade" são exigidas pelo Google
-// (página inicial e Política de Privacidade do app OAuth).
+// Páginas abertas a visitantes. "/login" é a página inicial do app OAuth no Google
+// ("/" só redireciona para ela) e "/privacidade" é a Política de Privacidade.
 const ROTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/privacidade"];
 
 function ehPublica(pathname: string) {

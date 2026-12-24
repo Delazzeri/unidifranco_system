@@ -79,7 +79,7 @@ PLATAFORMA_CHAVE=
 ## Fase 2: prova do Drive na conta real (código pronto; autorização pendente)
 
 ### Tarefas
-1. Páginas públicas: `/` (apresentação da UniDiFranco, com link para entrar) e `/privacidade`
+1. Páginas públicas: `/login` (página inicial; `/` redireciona para ela desde 24/12/2026) e `/privacidade`
    (Política de Privacidade, contato unidifranco@gmail.com). Usuário logado em `/` vai para `/alunos`.
 2. Publicar na Vercel ligada ao GitHub, com as variáveis de ambiente.
 3. Script local de autorização (`scripts/`): fluxo OAuth com loopback na conta da escola,
