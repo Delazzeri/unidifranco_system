@@ -62,7 +62,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
           className="h-8 w-auto shrink-0 md:h-9"
           priority
         />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 md:hidden">
           <div className="hidden text-right leading-tight sm:block">
             <p className="font-semibold">{perfil.nome}</p>
             <BotaoSair />
@@ -77,7 +77,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="flex flex-1 md:min-h-0 print:block">
-        <MenuLateral />
+        <MenuLateral nome={perfil.nome} />
         <main className="relative min-w-0 flex-1 p-4 pb-24 md:overflow-y-auto md:p-6 print:overflow-visible print:p-0">{children}</main>
       </div>
     </div>

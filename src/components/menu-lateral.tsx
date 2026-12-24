@@ -1,36 +1,76 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { sair } from "@/lib/auth/actions";
+import chapeu from "../../public/marca/chapeu.png";
 
-const ITENS = [
+type Item = { href: string; rotulo: string; curto: string; icone: string };
+
+// Ícones no estilo do Lucide (licença ISC).
+const PRINCIPAL: Item[] = [
   {
     href: "/alunos",
     rotulo: "Alunos",
+    curto: "Alunos",
     icone: "M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-5.5",
   },
   {
     href: "/acompanhamento",
-    rotulo: "Acompanhar",
+    rotulo: "Acompanhamento",
+    curto: "Acompanhar",
     icone: "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9",
   },
   {
     href: "/dashboard",
     rotulo: "Dashboard",
+    curto: "Dashboard",
     icone: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   },
+];
+
+const SISTEMA: Item[] = [
   {
     href: "/configuracoes",
-    rotulo: "Ajustes",
-    // Engrenagem (desenho do Lucide, licença ISC)
-    icone: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+    rotulo: "Configurações",
+    curto: "Ajustes",
+    icone:
+      "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   },
-] as const;
+];
 
-// Computador: trilho só com ícones que se expande por cima da página (ícone + nome) e recolhe de novo.
-// Celular: barra inferior com ícone e nome.
-export function MenuLateral() {
+const SAIR = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
+
+function Icone({ d }: { d: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+
+// Nome da seção ao lado do ícone, quando o menu está recolhido.
+function Dica({ texto }: { texto: string }) {
+  return (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#0b1033] px-3 py-1.5 text-sm font-semibold text-white opacity-0 shadow-lg transition-opacity md:block md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
+    >
+      {texto}
+    </span>
+  );
+}
+
+function iniciais(nome: string) {
+  const partes = nome.trim().split(/\s+/);
+  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
+}
+
+// Computador: cartão escuro que recolhe para só ícones (nome aparece ao passar o mouse) e,
+// expandido, fica por cima da página. Celular: barra inferior com ícone e nome.
+export function MenuLateral({ nome }: { nome: string }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
 
@@ -41,61 +81,98 @@ export function MenuLateral() {
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [aberto]);
 
+  function link({ href, rotulo, curto, icone }: Item) {
+    const ativo = pathname === href || pathname.startsWith(`${href}/`);
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={() => setAberto(false)}
+        aria-current={ativo ? "page" : undefined}
+        aria-label={aberto ? undefined : rotulo}
+        className={`group relative flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold md:h-11 md:w-auto md:shrink-0 md:flex-row md:gap-3 md:px-3.5 md:py-0 md:text-[15px] md:font-medium ${
+          ativo ? "bg-white/12 text-white" : "text-[#aeb9e3] hover:bg-white/8 hover:text-white"
+        } ${aberto ? "" : "md:justify-center md:px-0"}`}
+      >
+        <Icone d={icone} />
+        <span className={`md:hidden`}>{curto}</span>
+        {aberto ? <span className="hidden truncate md:inline">{rotulo}</span> : <Dica texto={rotulo} />}
+      </Link>
+    );
+  }
+
+  // Recolhido, o título vira só espaço (a linha divisória separa as seções).
+  const titulo = (texto: string) =>
+    aberto ? (
+      <p className="hidden px-1 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7f8cc4] md:block">{texto}</p>
+    ) : (
+      <span aria-hidden="true" className="hidden pt-3 md:block" />
+    );
+
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 print:hidden md:relative md:inset-auto md:w-[4.5rem] md:shrink-0">
-      {aberto && (
-        <div aria-hidden="true" onClick={() => setAberto(false)} className="fixed inset-0 z-30 hidden bg-marinho/25 md:block" />
-      )}
+    <div className="fixed inset-x-0 bottom-0 z-30 print:hidden md:relative md:inset-auto md:w-[5.75rem] md:shrink-0 md:p-3 md:pr-0">
+      {aberto && <div aria-hidden="true" onClick={() => setAberto(false)} className="fixed inset-0 z-30 hidden bg-marinho/20 md:block" />}
       <nav
         aria-label="Seções"
-        className={`flex h-17 items-center justify-around bg-marinho md:absolute md:inset-y-0 md:left-0 md:z-40 md:h-auto md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-hidden md:p-3 md:transition-[width] md:duration-200 ${
-          aberto ? "md:w-60 md:shadow-2xl" : "md:w-[4.5rem]"
+        className={`flex h-17 items-center justify-around bg-marinho md:absolute md:inset-y-3 md:left-3 md:z-40 md:h-auto md:flex-col md:items-stretch md:justify-start md:rounded-2xl md:px-3 md:py-4 md:shadow-[0_10px_30px_rgb(0_23_128/0.25)] md:transition-[width] md:duration-200 ${
+          aberto ? "md:w-64" : "md:w-[4.75rem]"
         }`}
       >
+        {/* Chapéu da marca, apagado, ao fundo */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden rounded-2xl md:block">
+          <Image
+            src={chapeu}
+            alt=""
+            sizes="320px"
+            className="absolute -bottom-6 -left-10 w-80 max-w-none -rotate-12 opacity-[0.07] blur-[1.5px] brightness-0 invert"
+          />
+        </div>
+
         <button
           type="button"
           onClick={() => setAberto((a) => !a)}
           aria-expanded={aberto}
           aria-label={aberto ? "Recolher menu" : "Expandir menu"}
-          title={aberto ? "Recolher menu" : "Expandir menu"}
-          className="mb-2 hidden h-11 shrink-0 items-center gap-3 rounded-xl px-[13px] text-[#afc0f0] hover:bg-white/10 hover:text-white md:flex"
+          className="absolute -right-3.5 top-7 z-10 hidden h-7 w-7 items-center justify-center rounded-full border border-borda bg-white text-marinho shadow-md hover:bg-fundo md:flex"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5.5 w-5.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M9 3v18" />
-            <path d={aberto ? "m16 15-3-3 3-3" : "m14 9 3 3-3 3"} />
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+            <path d={aberto ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
           </svg>
-          <span className={`whitespace-nowrap text-[15px] font-semibold ${aberto ? "" : "sr-only"}`}>Recolher</span>
         </button>
-        {ITENS.map(({ href, rotulo, icone }) => {
-          const ativo = pathname === href || pathname.startsWith(`${href}/`);
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={() => setAberto(false)}
-              aria-current={ativo ? "page" : undefined}
-              title={aberto ? undefined : rotulo}
-              className={`flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold md:h-11 md:w-auto md:shrink-0 md:flex-row md:gap-3 md:px-[13px] md:py-0 md:text-[15px] ${
-                ativo ? "bg-azul text-white" : "text-[#afc0f0] hover:bg-white/10 hover:text-white"
+
+        {/* Perfil */}
+        <div className={`relative hidden items-center gap-3 border-b border-white/10 pb-4 md:flex ${aberto ? "px-1" : "justify-center"}`}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-azul font-bold text-white ring-2 ring-white/15">
+            {iniciais(nome)}
+          </span>
+          {aberto && (
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7f8cc4]">Equipe</span>
+              <span className="block truncate font-semibold text-white">{nome}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="relative contents md:flex md:flex-col md:gap-1">
+          {titulo("Principal")}
+          {PRINCIPAL.map(link)}
+        </div>
+        <div className="relative contents md:mt-2 md:flex md:flex-col md:gap-1 md:border-t md:border-white/10">
+          {titulo("Sistema")}
+          {SISTEMA.map(link)}
+          <form action={sair} className="hidden md:block">
+            <button
+              type="submit"
+              aria-label={aberto ? undefined : "Sair"}
+              className={`group relative flex h-11 w-full items-center gap-3 rounded-xl text-[15px] font-medium text-[#aeb9e3] hover:bg-white/8 hover:text-white ${
+                aberto ? "px-3.5" : "justify-center"
               }`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-5.5 w-5.5 shrink-0"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={icone} />
-              </svg>
-              <span className={`whitespace-nowrap ${aberto ? "" : "md:sr-only"}`}>{rotulo}</span>
-            </Link>
-          );
-        })}
+              <Icone d={SAIR} />
+              {aberto ? <span>Sair</span> : <Dica texto="Sair" />}
+            </button>
+          </form>
+        </div>
       </nav>
     </div>
   );
