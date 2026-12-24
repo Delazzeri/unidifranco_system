@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const ITENS = [
   {
@@ -27,44 +28,75 @@ const ITENS = [
   },
 ] as const;
 
-// Trilho azul à esquerda no computador; barra inferior no celular.
+// Computador: trilho só com ícones que se expande por cima da página (ícone + nome) e recolhe de novo.
+// Celular: barra inferior com ícone e nome.
 export function MenuLateral() {
   const pathname = usePathname();
+  const [aberto, setAberto] = useState(false);
+
+  useEffect(() => {
+    if (!aberto) return;
+    const aoTeclar = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [aberto]);
 
   return (
-    <nav
-      aria-label="Seções"
-      className="fixed inset-x-0 bottom-0 z-20 flex print:hidden h-17 items-center justify-around bg-marinho md:static md:h-auto md:w-20 md:shrink-0 md:flex-col md:justify-start md:gap-2 md:py-4"
-    >
-      {ITENS.map(({ href, rotulo, icone }) => {
-        const ativo = pathname === href || pathname.startsWith(`${href}/`);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={ativo ? "page" : undefined}
-            className={`flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold ${
-              ativo
-                ? "bg-azul text-white"
-                : "text-[#afc0f0] hover:bg-white/10 hover:text-white"
-            }`}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5.5 w-5.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+    <div className="fixed inset-x-0 bottom-0 z-30 print:hidden md:relative md:inset-auto md:w-[4.5rem] md:shrink-0">
+      {aberto && (
+        <div aria-hidden="true" onClick={() => setAberto(false)} className="fixed inset-0 z-30 hidden bg-marinho/25 md:block" />
+      )}
+      <nav
+        aria-label="Seções"
+        className={`flex h-17 items-center justify-around bg-marinho md:absolute md:inset-y-0 md:left-0 md:z-40 md:h-auto md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-hidden md:p-3 md:transition-[width] md:duration-200 ${
+          aberto ? "md:w-60 md:shadow-2xl" : "md:w-[4.5rem]"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setAberto((a) => !a)}
+          aria-expanded={aberto}
+          aria-label={aberto ? "Recolher menu" : "Expandir menu"}
+          title={aberto ? "Recolher menu" : "Expandir menu"}
+          className="mb-2 hidden h-11 shrink-0 items-center gap-3 rounded-xl px-[13px] text-[#afc0f0] hover:bg-white/10 hover:text-white md:flex"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5.5 w-5.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M9 3v18" />
+            <path d={aberto ? "m16 15-3-3 3-3" : "m14 9 3 3-3 3"} />
+          </svg>
+          <span className={`whitespace-nowrap text-[15px] font-semibold ${aberto ? "" : "sr-only"}`}>Recolher</span>
+        </button>
+        {ITENS.map(({ href, rotulo, icone }) => {
+          const ativo = pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setAberto(false)}
+              aria-current={ativo ? "page" : undefined}
+              title={aberto ? undefined : rotulo}
+              className={`flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold md:h-11 md:w-auto md:shrink-0 md:flex-row md:gap-3 md:px-[13px] md:py-0 md:text-[15px] ${
+                ativo ? "bg-azul text-white" : "text-[#afc0f0] hover:bg-white/10 hover:text-white"
+              }`}
             >
-              <path d={icone} />
-            </svg>
-            {rotulo}
-          </Link>
-        );
-      })}
-    </nav>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5.5 w-5.5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={icone} />
+              </svg>
+              <span className={`whitespace-nowrap ${aberto ? "" : "md:sr-only"}`}>{rotulo}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
