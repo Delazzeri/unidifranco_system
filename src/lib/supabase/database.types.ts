@@ -1,7 +1,3 @@
-// PROVISÓRIO: escrito à mão a partir de supabase/migrations/*_inicial.sql,
-// no formato do gerador do Supabase. Substituir pelos tipos gerados com
-// `npm run db:types` assim que a migration estiver aplicada no projeto.
-
 export type Json =
   | string
   | number
@@ -11,10 +7,16 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2"
+  }
   public: {
     Tables: {
       alunos: {
         Row: {
+          atualizado_em: string
           bairro: string | null
           cidade: string | null
           como_conheceu: string | null
@@ -24,7 +26,7 @@ export type Database = {
           drive_folder_id: string | null
           email: string | null
           escolaridade: string | null
-          extras: Json
+          extras: NonNullable<Json>
           foto_drive_id: string | null
           genero: string | null
           id: string
@@ -33,9 +35,10 @@ export type Database = {
           nome: string
           pasta_status: Database["public"]["Enums"]["pasta_status"]
           telefone: string | null
-          atualizado_em: string
         }
+        ComputedFields: never
         Insert: {
+          atualizado_em?: string
           bairro?: string | null
           cidade?: string | null
           como_conheceu?: string | null
@@ -45,7 +48,7 @@ export type Database = {
           drive_folder_id?: string | null
           email?: string | null
           escolaridade?: string | null
-          extras?: Json
+          extras?: NonNullable<Json>
           foto_drive_id?: string | null
           genero?: string | null
           id?: string
@@ -54,9 +57,9 @@ export type Database = {
           nome: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
-          atualizado_em?: string
         }
         Update: {
+          atualizado_em?: string
           bairro?: string | null
           cidade?: string | null
           como_conheceu?: string | null
@@ -66,7 +69,7 @@ export type Database = {
           drive_folder_id?: string | null
           email?: string | null
           escolaridade?: string | null
-          extras?: Json
+          extras?: NonNullable<Json>
           foto_drive_id?: string | null
           genero?: string | null
           id?: string
@@ -75,7 +78,6 @@ export type Database = {
           nome?: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
-          atualizado_em?: string
         }
         Relationships: []
       }
@@ -87,6 +89,7 @@ export type Database = {
           modalidade: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           duracao_meses?: number | null
@@ -113,6 +116,7 @@ export type Database = {
           status: Database["public"]["Enums"]["documento_status"]
           tipo_id: string
         }
+        ComputedFields: never
         Insert: {
           aluno_id: string
           drive_file_id?: string | null
@@ -147,6 +151,20 @@ export type Database = {
             referencedColumns: ["id", "aluno_id"]
           },
           {
+            foreignKeyName: "documentos_matricula_id_aluno_id_fkey"
+            columns: ["matricula_id", "aluno_id"]
+            isOneToOne: false
+            referencedRelation: "pendencias"
+            referencedColumns: ["matricula_id", "aluno_id"]
+          },
+          {
+            foreignKeyName: "documentos_tipo_id_fkey"
+            columns: ["tipo_id"]
+            isOneToOne: false
+            referencedRelation: "pendencias"
+            referencedColumns: ["tipo_id"]
+          },
+          {
             foreignKeyName: "documentos_tipo_id_fkey"
             columns: ["tipo_id"]
             isOneToOne: false
@@ -166,8 +184,27 @@ export type Database = {
           tabela: string
           usuario_id: string | null
         }
-        Insert: never
-        Update: never
+        ComputedFields: never
+        Insert: {
+          acao: string
+          aluno_id: string
+          antes?: Json | null
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          tabela: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          aluno_id?: string
+          antes?: Json | null
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          tabela?: string
+          usuario_id?: string | null
+        }
         Relationships: [
           {
             foreignKeyName: "historico_aluno_id_fkey"
@@ -188,6 +225,7 @@ export type Database = {
           id: string
           status: Database["public"]["Enums"]["matricula_status"]
         }
+        ComputedFields: never
         Insert: {
           aluno_id: string
           curso_id: string
@@ -230,8 +268,19 @@ export type Database = {
           id: string
           nome: string
         }
-        Insert: never
-        Update: never
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          id: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          id?: string
+          nome?: string
+        }
         Relationships: []
       }
       tipos_documento: {
@@ -241,6 +290,7 @@ export type Database = {
           nome: string
           obrigatorio: boolean
         }
+        ComputedFields: never
         Insert: {
           curso_id?: string | null
           id?: string
@@ -272,11 +322,20 @@ export type Database = {
           matricula_id: string | null
           tipo_id: string | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "matriculas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
-      usuario_ativo: { Args: never; Returns: boolean }
+      usuario_ativo: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       documento_status: "pendente" | "enviado" | "conferido"
@@ -295,13 +354,136 @@ export type Database = {
   }
 }
 
-type PublicSchema = Database["public"]
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-export type Tables<T extends keyof PublicSchema["Tables"]> =
-  PublicSchema["Tables"][T]["Row"]
-export type TablesInsert<T extends keyof PublicSchema["Tables"]> =
-  PublicSchema["Tables"][T]["Insert"]
-export type TablesUpdate<T extends keyof PublicSchema["Tables"]> =
-  PublicSchema["Tables"][T]["Update"]
-export type Enums<T extends keyof PublicSchema["Enums"]> =
-  PublicSchema["Enums"][T]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      documento_status: ["pendente", "enviado", "conferido"],
+      matricula_status: [
+        "matriculado",
+        "em_curso",
+        "concluido",
+        "certificado_retirado",
+        "trancado",
+        "cancelado",
+      ],
+      pasta_status: ["pendente", "criada", "erro"],
+    },
+  },
+} as const

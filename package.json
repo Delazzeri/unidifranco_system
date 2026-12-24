@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts",
+    "db:types": "supabase gen types typescript --remote=jhfujxddfcrnvwcfotez --schema public > src/lib/supabase/database.types.ts",
     "verificar:rls": "node --env-file=.env.local scripts/verificar-rls.mjs"
   },
   "dependencies": {
