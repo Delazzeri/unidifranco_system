@@ -90,6 +90,40 @@ export type Database = {
         }
         Relationships: []
       }
+      atividades: {
+        Row: {
+          acao: string
+          antes: Json | null
+          criado_em: string
+          depois: Json | null
+          id: number
+          registro_id: string | null
+          tabela: string
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          antes?: Json | null
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          registro_id?: string | null
+          tabela: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          antes?: Json | null
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          registro_id?: string | null
+          tabela?: string
+          usuario_id?: string | null
+        }
+        Relationships: []
+      }
       cursos: {
         Row: {
           ativo: boolean
@@ -269,6 +303,9 @@ export type Database = {
           provas: Database["public"]["Enums"]["modalidade_prova"] | null
           status: Database["public"]["Enums"]["matricula_status"]
           vendedor: string | null
+          vendedor_id: string | null
+          plataforma_email: string | null
+          plataforma_senha_cifrada: string | null
         }
         ComputedFields: never
         Insert: {
@@ -298,6 +335,9 @@ export type Database = {
           provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
+          vendedor_id?: string | null
+          plataforma_email?: string | null
+          plataforma_senha_cifrada?: string | null
         }
         Update: {
           aluno_id?: string
@@ -326,6 +366,9 @@ export type Database = {
           provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
+          vendedor_id?: string | null
+          plataforma_email?: string | null
+          plataforma_senha_cifrada?: string | null
         }
         Relationships: [
           {
@@ -347,6 +390,13 @@ export type Database = {
             columns: ["instituicao_id"]
             isOneToOne: false
             referencedRelation: "instituicoes_certificadoras"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matriculas_vendedor_id_fkey"
+            columns: ["vendedor_id"]
+            isOneToOne: false
+            referencedRelation: "vendedores"
             referencedColumns: ["id"]
           },
           {
@@ -429,6 +479,25 @@ export type Database = {
           },
         ]
       }
+      vendedores: {
+        Row: {
+          ativo: boolean
+          id: string
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          id?: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       pendencias: {
@@ -451,6 +520,10 @@ export type Database = {
       }
     }
     Functions: {
+      cadastrar_aluno: {
+        Args: { aluno: Json; matricula: Json }
+        Returns: string
+      }
       usuario_ativo: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {

@@ -41,6 +41,8 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GOOGLE_REFRESH_TOKEN=
 GOOGLE_DRIVE_ROOT_FOLDER_ID=
+# Fase 3 (cifra da senha da plataforma; sem ela as senhas salvas ficam ilegíveis)
+PLATAFORMA_CHAVE=
 ```
 
 ## Fase 1: base, schema e login (concluída)
@@ -114,6 +116,13 @@ GOOGLE_DRIVE_ROOT_FOLDER_ID=
   esquerda, que vira barra inferior no celular; menu secundário branco por página; painéis brancos arredondados
   sobre fundo #E9EFF7; painel de destaque à direita em #0073B4. Títulos em Poppins, texto em Source Sans 3.
   Verde só para concluído/entregue. Cores em `globals.css` (`marinho`, `azul`, `fundo`...). Logos em `public/marca/`.
+- Vendedores: lista editável como polos (`vendedores`, `matriculas.vendedor_id`; coluna texto `vendedor` obsoleta).
+- Acesso do aluno à plataforma de ensino (opcional, junto da instituição): `plataforma_email` e
+  `plataforma_senha_cifrada` (AES-256-GCM no servidor, `src/lib/cripto/plataforma.ts`). Nunca salvar a senha em texto.
+- Cadastro grava aluno + matrícula juntos pela função `cadastrar_aluno` (security invoker, RLS vale).
+- Registro de atividades (`atividades`): toda inclusão/alteração/exclusão em qualquer tabela, com usuário,
+  data, antes e depois. Escrito só por trigger; `atividades` e `historico` são imutáveis (update/delete/truncate
+  bloqueados por trigger). Leitura só para usuário ativo.
 - Próximo: implementar lista de alunos, ficha e cadastro em etapas nesse visual.
 
 ## Fases seguintes
