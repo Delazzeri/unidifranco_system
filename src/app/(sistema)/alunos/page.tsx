@@ -272,6 +272,9 @@ async function ListaAlunos({
             </Link>
           ))
         )}
+        <Link href="/acompanhamento" className="font-semibold text-white underline-offset-4 hover:underline">
+          Ver todo o acompanhamento →
+        </Link>
       </aside>
     </div>
   );

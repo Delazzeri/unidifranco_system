@@ -1,0 +1,137 @@
+// Regras do acompanhamento: a partir das matrículas e pendências, decide o que
+// precisa de ação. Puro (sem banco), para poder ser testado isoladamente.
+// Datas no formato do banco ("aaaa-mm-dd"); "hoje" é o dia em São Paulo.
+
+export const TIPOS = {
+  documentos: { rotulo: "Documentos pendentes", cor: "bg-alerta-claro text-alerta" },
+  liberar_login: { rotulo: "Liberar login", cor: "bg-[#eceefb] text-marinho" },
+  plataforma_acabando: { rotulo: "Acesso à plataforma acabando", cor: "bg-alerta-claro text-alerta" },
+  prazo_vencido: { rotulo: "Prazo máximo vencido", cor: "bg-perigo-claro text-perigo" },
+  prazo_perto: { rotulo: "Prazo máximo em 30 dias", cor: "bg-perigo-claro text-perigo" },
+  pode_concluir: { rotulo: "Prazo mínimo atingido", cor: "bg-azul-claro text-azul" },
+  solicitar_certificado: { rotulo: "Solicitar certificado", cor: "bg-azul-claro text-azul" },
+  aguardando_certificado: { rotulo: "Aguardando certificado", cor: "bg-[#f1f2f5] text-suave" },
+  entregar_certificado: { rotulo: "Certificado para entregar", cor: "bg-sucesso-claro text-sucesso" },
+} as const;
+
+export type TipoPendencia = keyof typeof TIPOS;
+
+export type AcaoRapida = "liberar_login" | "concluir" | "solicitado" | "chegou" | "entregue";
+
+export const ACOES: Record<AcaoRapida, string> = {
+  liberar_login: "Liberar login hoje",
+  concluir: "Marcar concluído hoje",
+  solicitado: "Solicitado hoje",
+  chegou: "Chegou hoje",
+  entregue: "Entregue hoje",
+};
+
+export type MatriculaAcomp = {
+  id: string;
+  aluno_id: string;
+  aluno_nome: string;
+  curso: string;
+  polo_id: string | null;
+  polo: string | null;
+  status: "matriculado" | "em_curso" | "concluido" | "certificado_retirado" | "trancado" | "cancelado";
+  data_inicio: string;
+  liberacao_login: string | null;
+  periodo_plataforma_meses: number | null;
+  prazo_min_conclusao: string | null;
+  prazo_max_conclusao: string | null;
+  data_conclusao: string | null;
+  certificado_solicitado_em: string | null;
+  certificado_chegou_em: string | null;
+};
+
+export type Item = {
+  chave: string;
+  tipo: TipoPendencia;
+  matricula: MatriculaAcomp;
+  detalhe: string;
+  /** Ordena: menor = mais urgente. */
+  ordem: number;
+  acao?: AcaoRapida;
+};
+
+function dias(de: string, ate: string): number {
+  return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000);
+}
+
+/** Soma meses a uma data, sem passar do último dia do mês (31/01 + 1 = 28/02). */
+export function somarMeses(data: string, meses: number): string {
+  const [a, m, d] = data.split("-").map(Number);
+  const alvo = new Date(Date.UTC(a, m - 1 + meses, 1));
+  const ultimo = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
+  alvo.setUTCDate(Math.min(d, ultimo));
+  return alvo.toISOString().slice(0, 10);
+}
+
+function br(data: string): string {
+  const [a, m, d] = data.split("-");
+  return `${d}/${m}/${a}`;
+}
+
+function quando(n: number): string {
+  if (n === 0) return "hoje";
+  if (n === 1) return "amanhã";
+  if (n > 0) return `em ${n} dias`;
+  if (n === -1) return "ontem";
+  return `há ${-n} dias`;
+}
+
+export function calcularPendencias(
+  matriculas: MatriculaAcomp[],
+  documentosFaltando: Map<string, string[]>, // matricula_id → nomes
+  hoje: string,
+): Item[] {
+  const itens: Item[] = [];
+  const add = (tipo: TipoPendencia, m: MatriculaAcomp, detalhe: string, ordem: number, acao?: AcaoRapida) =>
+    itens.push({ chave: `${tipo}-${m.id}`, tipo, matricula: m, detalhe, ordem, acao });
+
+  for (const m of matriculas) {
+    if (m.status === "cancelado" || m.status === "trancado") continue;
+    const ativa = m.status === "matriculado" || m.status === "em_curso";
+
+    const faltando = documentosFaltando.get(m.id) ?? [];
+    if (faltando.length > 0 && m.status !== "certificado_retirado") {
+      add("documentos", m, `Falta: ${faltando.join(", ")}`, 50);
+    }
+
+    if (m.status === "matriculado" && !m.liberacao_login) {
+      add("liberar_login", m, `Matriculado em ${br(m.data_inicio)}, login ainda não liberado`, 40 + Math.max(0, 30 - dias(m.data_inicio, hoje)), "liberar_login");
+    }
+
+    if (ativa && m.liberacao_login && m.periodo_plataforma_meses) {
+      const fim = somarMeses(m.liberacao_login, m.periodo_plataforma_meses);
+      const n = dias(hoje, fim);
+      if (n <= 30) {
+        add("plataforma_acabando", m, n < 0 ? `Acesso acabou em ${br(fim)}` : `Acesso termina ${quando(n)} (${br(fim)})`, 20 + n);
+      }
+    }
+
+    if (ativa && m.prazo_max_conclusao) {
+      const n = dias(hoje, m.prazo_max_conclusao);
+      if (n < 0) add("prazo_vencido", m, `Venceu ${quando(n)} (${br(m.prazo_max_conclusao)})`, n, "concluir");
+      else if (n <= 30) add("prazo_perto", m, `Vence ${quando(n)} (${br(m.prazo_max_conclusao)})`, 10 + n, "concluir");
+    }
+
+    if (m.status === "em_curso" && m.prazo_min_conclusao && dias(m.prazo_min_conclusao, hoje) >= 0) {
+      const venceLogo = m.prazo_max_conclusao && dias(hoje, m.prazo_max_conclusao) <= 30;
+      if (!venceLogo) add("pode_concluir", m, `Prazo mínimo em ${br(m.prazo_min_conclusao)}`, 60, "concluir");
+    }
+
+    if (m.status === "concluido") {
+      if (!m.certificado_solicitado_em) {
+        add("solicitar_certificado", m, `Concluído em ${m.data_conclusao ? br(m.data_conclusao) : "—"}`, 30, "solicitado");
+      } else if (!m.certificado_chegou_em) {
+        const n = dias(m.certificado_solicitado_em, hoje);
+        add("aguardando_certificado", m, `Solicitado ${quando(-n)} (${br(m.certificado_solicitado_em)})`, 70 - Math.min(n, 60), "chegou");
+      } else {
+        add("entregar_certificado", m, `Chegou em ${br(m.certificado_chegou_em)}, avisar o aluno`, 25, "entregue");
+      }
+    }
+  }
+
+  return itens.sort((a, b) => a.ordem - b.ordem || a.matricula.aluno_nome.localeCompare(b.matricula.aluno_nome, "pt-BR"));
+}

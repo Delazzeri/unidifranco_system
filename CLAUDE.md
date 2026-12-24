@@ -2,7 +2,7 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Execute **somente a Fase 3**. Não antecipe fases. (Fases 1 e 3 concluídas em 24/12/2026; a 3 sem as partes do Drive.)
+- Execute **somente a Fase 4**. Não antecipe fases. (Fases 1 e 3 concluídas em 24/12/2026; a 3 sem as partes do Drive.)
 - Pendência da Fase 2: autorizar o Drive na conta da escola (`npm run google:autorizar`), testar o upload local e na Vercel. A Fase 3 não pode depender disso para funcionar.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
 
@@ -135,8 +135,23 @@ PLATAFORMA_CHAVE=
   sem a senha da plataforma). O `ficha.pdf` no Drive vem junto com o Drive.
 - Drive (pasta, anexos, fotos) adiado até a autorização com os sócios; a tela mostra o aviso.
 
+## Fase 4: acompanhamento (iniciada em 24/12/2026)
+
+### Tarefas
+1. Tela `/acompanhamento`: uma lista do que precisa de ação, por matrícula ativa (não cancelada/trancada):
+   documentos pendentes; liberar login; acesso à plataforma acabando (30 dias); prazo máximo vencido ou em
+   30 dias; prazo mínimo atingido (pode concluir); certificado a solicitar; aguardando certificado; pronto
+   para entregar.
+2. Filtros por tipo de pendência e por polo; cada item leva à ficha.
+3. Ações rápidas com data de hoje (liberar login → em curso; concluir; certificado solicitado/chegou/
+   entregue), sempre pelas regras do banco e registradas no histórico.
+
+### Pronto quando
+- Cada tipo de pendência aparece e some quando resolvido.
+- Ações rápidas respeitam as regras de datas e situação.
+- `lint`, checagem de tipos e build passam.
+
 ## Fases seguintes
-4. Acompanhamento: pendências, conclusão e certificado
 5. Dashboards só com dados agregados
 6. Notificações Web Push (PWA). Referência: `docs/arquitetura-notificacoes-web-push.pdf`, a discutir com o
    usuário antes de começar (stack, escopo e o que notificar não estão decididos; o PDF é proposta, não contrato).
