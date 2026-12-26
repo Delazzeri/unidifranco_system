@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { sair } from "@/lib/auth/actions";
 import chapeu from "../../public/marca/chapeu.png";
 
-type Item = { href: string; rotulo: string; curto: string; icone: string };
+/** soComputador: fica fora da barra inferior do celular (lá o acesso é pelo sino). */
+type Item = { href: string; rotulo: string; curto: string; icone: string; soComputador?: boolean };
 
 // Ícones no estilo do Lucide (licença ISC).
 const PRINCIPAL: Item[] = [
@@ -30,6 +31,13 @@ const PRINCIPAL: Item[] = [
     curto: "Dashboard",
     icone: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   },
+  {
+    href: "/registros",
+    rotulo: "Registros",
+    curto: "Registros",
+    icone: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 14l2 2 4-4",
+    soComputador: true,
+  },
 ];
 
 const SISTEMA: Item[] = [
@@ -39,6 +47,13 @@ const SISTEMA: Item[] = [
     curto: "Ajustes",
     icone:
       "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  },
+  {
+    href: "/notificacoes",
+    rotulo: "Notificações",
+    curto: "Avisos",
+    icone: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+    soComputador: true,
   },
 ];
 
@@ -78,7 +93,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [aberto]);
 
-  function link({ href, rotulo, curto, icone }: Item) {
+  function link({ href, rotulo, curto, icone, soComputador }: Item) {
     const ativo = pathname === href || pathname.startsWith(`${href}/`);
     return (
       <Link
@@ -89,7 +104,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
         aria-label={aberto ? undefined : rotulo}
         className={`group relative flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold md:h-11 md:w-auto md:shrink-0 md:flex-row md:gap-3 md:px-3.5 md:py-0 md:text-[15px] md:font-medium ${
           ativo ? "bg-white/12 text-white" : "text-[#aeb9e3] hover:bg-white/8 hover:text-white"
-        } ${aberto ? "" : "md:justify-center md:px-0"}`}
+        } ${aberto ? "" : "md:justify-center md:px-0"} ${soComputador ? "max-md:hidden" : ""}`}
       >
         <Icone d={icone} />
         <span className={`md:hidden`}>{curto}</span>

@@ -503,6 +503,12 @@ export type Database = {
           },
         ]
       }
+      notificacao_preferencias: {
+        Row: { ativo: boolean; tipo: string; usuario_id: string }
+        Insert: { ativo: boolean; tipo: string; usuario_id?: string }
+        Update: { ativo?: boolean; tipo?: string; usuario_id?: string }
+        Relationships: []
+      }
       origens: {
         Row: {
           ativo: boolean
@@ -598,6 +604,60 @@ export type Database = {
           nome?: string
         }
         Relationships: []
+      }
+      tarefas_feitas: {
+        Row: {
+          aluno_id: string
+          chave: string
+          detalhe: string | null
+          feito_em: string
+          id: string
+          matricula_id: string | null
+          tipo: string
+          titulo: string
+          usuario_id: string
+          whatsapp: boolean
+        }
+        Insert: {
+          aluno_id: string
+          chave: string
+          detalhe?: string | null
+          feito_em?: string
+          id?: string
+          matricula_id?: string | null
+          tipo: string
+          titulo: string
+          usuario_id?: string
+          whatsapp?: boolean
+        }
+        Update: {
+          aluno_id?: string
+          chave?: string
+          detalhe?: string | null
+          feito_em?: string
+          id?: string
+          matricula_id?: string | null
+          tipo?: string
+          titulo?: string
+          usuario_id?: string
+          whatsapp?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tarefas_feitas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tarefas_feitas_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tipos_documento: {
         Row: {

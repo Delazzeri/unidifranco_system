@@ -194,6 +194,13 @@ PLATAFORMA_CHAVE=
   sem data, certificado chegando antes de solicitado e retirada sem a situação certa são barrados; histórico registra
   cada ação com o usuário.
 
+### Notificações do sino e Registros (26/12/2026, a pedido do usuário; não é o Web Push da fase 6)
+- Tipos em `src/lib/notificacoes.ts`: aniversário do aluno (matrícula não cancelada; 29/02 vira 28/02) + os tipos do
+  Acompanhamento. Cada usuário escolhe os seus em `/notificacoes` (`notificacao_preferencias`; sem escolha = padrão do tipo).
+- Balão ao lado do sino com o resumo do aviso ainda não visto (vistos guardados no navegador, por usuário).
+- Ao abrir o aviso: WhatsApp com mensagem pronta (wa.me) e "Feito". Feito vai para `tarefas_feitas` (só inclusão; some
+  só com o aluno, por cascade) e aparece em `/registros`. Migration `fase4_notificacoes_tarefas`.
+
 ## Fase 5: dashboards (iniciada em 24/12/2026)
 
 ### Decisões (24/12/2026)
