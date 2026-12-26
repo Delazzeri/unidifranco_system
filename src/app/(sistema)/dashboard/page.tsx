@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { FORMA_PAGAMENTO, STATUS_MATRICULA, hojeISO, type StatusMatricula } from "@/lib/formatos";
 import { painel, tituloPagina, tituloPainel } from "@/components/estilos";
-import { Barras, Colunas, dinheiroCurto, type Linha } from "./graficos";
+import { Barras, Colunas, type Linha } from "./graficos";
+import { dinheiroCurto } from "./dinheiro";
 
 export const metadata: Metadata = { title: "Dashboard" };
 

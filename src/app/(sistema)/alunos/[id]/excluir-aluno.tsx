@@ -13,9 +13,9 @@ export function ExcluirAluno({ alunoId, nome }: { alunoId: string; nome: string 
       <button
         type="button"
         onClick={() => dialogo.current?.showModal()}
-        className="self-start font-semibold text-perigo hover:underline"
+        className="w-full rounded-2xl bg-perigo px-5 py-4 font-titulo text-lg font-semibold text-white hover:bg-[#962020]"
       >
-        Excluir aluno…
+        Excluir aluno
       </button>
       <dialog
         ref={dialogo}

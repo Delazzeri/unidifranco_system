@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { dinheiroCurto } from "./dinheiro";
 
 export type Linha = { nome: string; valor: number; rotulo: string; extra?: string };
 
@@ -50,12 +51,6 @@ export function Barras({ linhas, limite = 8, vazio = "Sem dados no período." }:
 // "Outros" usa o mesmo formato das demais linhas (dinheiro ou contagem).
 function formatarComo(modelo: Linha, valor: number) {
   return modelo.rotulo.startsWith("R$") ? dinheiroCurto(valor) : String(valor);
-}
-
-export function dinheiroCurto(v: number) {
-  if (v >= 1_000_000) return `R$ ${(v / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
-  if (v >= 10_000) return `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
-  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 }
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];

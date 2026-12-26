@@ -186,7 +186,7 @@ async function Ficha({
           <ObservacaoAluno alunoId={aluno.id} inicial={aluno.observacao ?? ""} />
         </section>
 
-        <section id="cursos" className="grid scroll-mt-20 gap-5 xl:grid-cols-2">
+        <section id="cursos" className={`grid scroll-mt-20 gap-5 ${(matriculas ?? []).length > 1 ? "xl:grid-cols-2" : ""}`}>
           {(matriculas ?? []).map((m) => (
             <div key={m.id} className={`${painel} flex flex-col gap-2.5`}>
               <h2 className={tituloPainel}>
@@ -345,10 +345,7 @@ async function Ficha({
         </section>
 
         <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-4`}>
-          <div>
-            <h2 className={tituloPainel}>Entrega do certificado</h2>
-            <p className="text-sm text-suave">Imagem (JPG, PNG) ou PDF, guardados na pasta do aluno no Drive.</p>
-          </div>
+          <h2 className={tituloPainel}>Entrega do certificado</h2>
           {!drivePronto && (
             <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
               Os arquivos são guardados na pasta do aluno no Google Drive, que não está configurado neste servidor.
@@ -356,14 +353,9 @@ async function Ficha({
           )}
           {(
             [
-              { tipo: "foto", titulo: "Fotos com o certificado", botao: "+ Adicionar fotos", vazio: "Nenhuma foto ainda." },
-              { tipo: "certificado", titulo: "Certificado", botao: "+ Anexar certificado", vazio: "Certificado ainda não anexado." },
-              {
-                tipo: "termo",
-                titulo: "Termo de autorização de imagem",
-                botao: "+ Anexar termo",
-                vazio: "Sem termo: não divulgar as fotos nas redes sociais.",
-              },
+              { tipo: "foto", titulo: "Fotos com o certificado", botao: "+ Adicionar fotos" },
+              { tipo: "certificado", titulo: "Certificado", botao: "+ Anexar certificado" },
+              { tipo: "termo", titulo: "Termo de autorização de imagem", botao: "+ Anexar termo" },
             ] as const
           ).map((g) => {
             const lista = (fotos ?? []).filter((f) => f.tipo === g.tipo);
@@ -376,9 +368,11 @@ async function Ficha({
                   {drivePronto && <EnviarDrive alunoId={aluno.id} destino={g.tipo} rotulo={g.botao} varios />}
                 </div>
                 {lista.length === 0 ? (
-                  <p className={`text-sm ${g.tipo === "termo" && (fotos ?? []).some((f) => f.tipo === "foto") ? "font-semibold text-alerta" : "text-suave"}`}>
-                    {g.vazio}
-                  </p>
+                  // Só avisa quando importa: fotos sem o termo não podem ir para as redes.
+                  g.tipo === "termo" &&
+                  (fotos ?? []).some((f) => f.tipo === "foto") && (
+                    <p className="text-sm font-semibold text-alerta">Sem termo: não divulgar as fotos nas redes sociais.</p>
+                  )
                 ) : (
                   <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {lista.map((f) => (
@@ -446,15 +440,11 @@ async function Ficha({
           </ol>
         </details>
 
-        <section className={`${painel} flex flex-col gap-2 border border-perigo-claro`}>
-          <h2 className="font-bold text-perigo">Excluir aluno</h2>
-          <p className="text-suave">Para apagar alunos de teste. Pede a senha de exclusão.</p>
-          <ExcluirAluno alunoId={aluno.id} nome={aluno.nome} />
-        </section>
+        <ExcluirAluno alunoId={aluno.id} nome={aluno.nome} />
       </div>
 
       <aside className={`flex flex-col items-center gap-3 rounded-2xl bg-azul p-6 text-center text-white ${colunaFixa} lg:w-72 lg:shrink-0`}>
-        <span className="flex h-24 w-24 items-center justify-center rounded-full border-[3px] border-white bg-white/20 font-titulo text-3xl font-semibold">
+        <span className="flex aspect-square h-24 w-24 shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-white/20 font-titulo text-3xl font-semibold">
           {iniciais(aluno.nome)}
         </span>
         <div>
