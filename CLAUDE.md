@@ -2,8 +2,8 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Fases 1, 3, 4, 5 e 7 concluídas (7 em 26/12/2026). Fases 6 e 7 com código pronto; falta só o teste do usuário (ver
-  "Pendências para o usuário revisar"). Execute **somente a Fase 8** (pedida e liberada pelo usuário em 26/12/2026).
+- Todas as fases (1 a 8) com código concluído em 26/12/2026. Faltam só os testes do usuário em "Pendências para o
+  usuário revisar". Nada novo sem pedido do usuário.
 - Fase 2: Drive autorizado na conta da escola em 24/12/2026 (pasta `ALUNOS` criada; variáveis na Vercel). Falha no Drive
   nunca impede o cadastro. Partes do Drive da Fase 3 feitas em 24/12/2026, a pedido do usuário.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
@@ -313,7 +313,7 @@ PUSH_CRON_SEGREDO=
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou
   Planilhas Google); no domingo, conferir a cópia automática.
 
-## Fase 8: tour guiado (iniciada em 26/12/2026)
+## Fase 8: tour guiado (concluída em 26/12/2026; falta o teste do usuário)
 
 ### Decisões (26/12/2026)
 - Passo a passo dentro do sistema para Frank e Glores, que são mais velhos: linguagem simples, letra grande, um passo
