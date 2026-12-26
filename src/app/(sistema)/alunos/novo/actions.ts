@@ -133,33 +133,55 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   }));
 
   const supabase = await createClient();
+  // Aluno que já existe (mesmo CPF) e foi mesclado na tela: só acrescenta cursos e pagamentos.
+  const mesclarId = id(fd, "mesclar_id");
+  let nomeAntigo: string | null = null;
+  let observacaoAntiga: string | null = null;
+  if (mesclarId) {
+    const { data: atual } = await supabase.from("alunos").select("nome, observacao").eq("id", mesclarId).maybeSingle();
+    if (!atual) return { erro: "Aluno para mesclar não encontrado." };
+    nomeAntigo = atual.nome;
+    observacaoAntiga = atual.observacao;
+  }
   // Curso com lista de cursos específicos (ex.: Graduação) exige a escolha de um deles.
   const { data: listas } = await supabase.from("habilitacoes").select("curso_id").eq("ativo", true).in("curso_id", cursos);
   const pedem = new Set((listas ?? []).map((h) => h.curso_id));
   if (matriculas.some((m) => pedem.has(m.curso_id) && !m.habilitacao_id)) {
     return { erro: "Escolha qual é o curso específico (ex.: Graduação em Pedagogia)." };
   }
-  const { data: novoId, error } = await supabase.rpc("cadastrar_aluno", {
-    aluno: aluno as Json,
-    matricula: matriculas as Json,
-    pagamentos: pagamentos as Json,
-  });
+  const { data: novoId, error } = mesclarId
+    ? await supabase.rpc("adicionar_matriculas", {
+        alvo: mesclarId,
+        aluno: aluno as Json,
+        matricula: matriculas as Json,
+        pagamentos: pagamentos as Json,
+      })
+    : await supabase.rpc("cadastrar_aluno", {
+        aluno: aluno as Json,
+        matricula: matriculas as Json,
+        pagamentos: pagamentos as Json,
+      });
 
   if (error || !novoId) {
     if (error?.code === "23505") return { erro: "Já existe um aluno com este CPF." };
     if (error?.code === "42501") return { erro: "Sua conta não tem permissão para cadastrar." };
     if (error?.code === "23514") return { erro: "Algum dado está fora do esperado. Confira as datas e valores." };
+    if (error?.code === "P0002") return { erro: "O CPF não é o do aluno escolhido para mesclar." };
     if (error?.code === "23503") return { erro: "O curso específico não pertence ao curso escolhido." };
     return { erro: "Não foi possível salvar o cadastro. Tente de novo." };
   }
 
   const observacao = String(fd.get("observacao") ?? "").trim().slice(0, 2000);
-  if (observacao) await supabase.from("alunos").update({ observacao }).eq("id", novoId);
+  if (observacao) {
+    // Na mesclagem a observação nova entra depois da antiga.
+    const final = observacaoAntiga?.trim() ? `${observacaoAntiga.trim()}\n\n${observacao}`.slice(0, 4000) : observacao;
+    await supabase.from("alunos").update({ observacao: final }).eq("id", novoId);
+  }
 
   // Pasta no Drive já no cadastro; se o Drive falhar, o cadastro fica salvo e a ficha
   // mostra o botão para tentar de novo (pasta_status = erro).
   await garantirPastaAluno(supabase, novoId);
-  sincronizarDepois(supabase, novoId);
+  sincronizarDepois(supabase, novoId, nomeAntigo !== null && nomeAntigo !== nome);
 
   revalidatePath("/", "layout");
   // A tela envia os documentos escolhidos para a pasta do aluno e depois abre a ficha.
@@ -178,4 +200,44 @@ export async function buscarAlunoPorCpf(cpf: string, ignorarId?: string): Promis
   if (ignorarId && UUID.test(ignorarId)) consulta = consulta.neq("id", ignorarId);
   const { data } = await consulta.maybeSingle();
   return data ?? null;
+}
+
+export type DadosMesclar = {
+  id: string;
+  nome: string;
+  matricula_numero: number;
+  nascimento: string;
+  telefone: string | null;
+  email: string | null;
+  uf: string | null;
+  cidade: string | null;
+  bairro: string | null;
+  cep: string | null;
+  genero: string | null;
+  escolaridade: string | null;
+  origem_id: string | null;
+  interesse_outro_curso: string | null;
+  cursos: string[];
+  documentosEntregues: string[];
+};
+
+// Dados de um aluno já cadastrado, para preencher o cadastro quando se escolhe mesclar.
+export async function dadosParaMesclar(alunoId: string): Promise<DadosMesclar | null> {
+  if (!UUID.test(alunoId)) return null;
+  const supabase = await createClient();
+  const [{ data: a }, { data: ms }, { data: docs }] = await Promise.all([
+    supabase
+      .from("alunos")
+      .select("id, nome, matricula_numero, nascimento, telefone, email, uf, cidade, bairro, cep, genero, escolaridade, origem_id, interesse_outro_curso")
+      .eq("id", alunoId)
+      .maybeSingle(),
+    supabase.from("matriculas").select("cursos(nome), habilitacoes(nome)").eq("aluno_id", alunoId).order("data_inicio"),
+    supabase.from("documentos").select("tipo_id").eq("aluno_id", alunoId).neq("status", "pendente"),
+  ]);
+  if (!a) return null;
+  return {
+    ...a,
+    cursos: (ms ?? []).map((m) => [m.cursos?.nome, m.habilitacoes?.nome].filter(Boolean).join(": ")),
+    documentosEntregues: Array.from(new Set((docs ?? []).map((d) => d.tipo_id))),
+  };
 }

@@ -818,6 +818,10 @@ export type Database = {
       }
     }
     Functions: {
+      adicionar_matriculas: {
+        Args: { alvo: string; aluno: Json; matricula: Json; pagamentos: Json }
+        Returns: string
+      }
       painel_dashboard: {
         Args: { ate?: string; de?: string; polo?: string }
         Returns: Json

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cadastrarAluno } from "./actions";
+import { cadastrarAluno, dadosParaMesclar, type DadosMesclar } from "./actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
 import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
@@ -14,6 +14,7 @@ import {
   UFS,
   formatarMoeda,
   lerMoeda,
+  numeroMatricula,
   somenteDigitos,
 } from "@/lib/formatos";
 import {
@@ -85,6 +86,11 @@ export function FormCadastro({
   const [etapa, setEtapa] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const etapasRef = useRef<(HTMLFieldSetElement | null)[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Aluno já cadastrado (mesmo CPF) escolhido para mesclar: só acrescenta curso e pagamento.
+  const [mesclado, setMesclado] = useState<DadosMesclar | null>(null);
+  const [buscandoMescla, setBuscandoMescla] = useState(false);
 
   // Dados do aluno
   const [nome, setNome] = useState("");
@@ -182,7 +188,41 @@ export function FormCadastro({
   const exigidos = exigencias.filter((e) => cursosEscolhidos.size > 0 && (e.todos_cursos || e.cursos.some((c) => cursosEscolhidos.has(c))));
   const tiposExigidos = new Set(exigidos.flatMap((e) => e.tipos));
   const qtdAnexos = Object.keys(anexos).length;
-  const pendentesAgora = exigidos.filter((e) => !e.tipos.some((t) => anexos[t])).length;
+  const jaNaFicha = new Set(mesclado?.documentosEntregues ?? []);
+  const pendentesAgora = exigidos.filter((e) => !e.tipos.some((t) => anexos[t] || jaNaFicha.has(t))).length;
+
+  async function mesclar(alunoId: string) {
+    setBuscandoMescla(true);
+    setAviso(null);
+    const d = await dadosParaMesclar(alunoId).catch(() => null);
+    setBuscandoMescla(false);
+    if (!d) {
+      setAviso("Não foi possível puxar os dados do aluno. Tente de novo.");
+      return;
+    }
+    setNome(d.nome);
+    setTelefone(mascaraTelefone(d.telefone ?? ""));
+    if (d.uf && d.uf !== uf) {
+      setMunicipios([]);
+      setUf(d.uf);
+    }
+    setCidade(d.cidade ?? "");
+    setBairro(d.bairro ?? "");
+    const c = somenteDigitos(d.cep ?? "");
+    setCep(c.length > 5 ? `${c.slice(0, 5)}-${c.slice(5)}` : c);
+    const form = formRef.current;
+    const por = (nomeCampo: string, valor: string | null) => {
+      const el = form?.elements.namedItem(nomeCampo);
+      if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = valor ?? "";
+    };
+    por("nascimento", d.nascimento);
+    por("email", d.email);
+    por("genero", d.genero);
+    por("escolaridade", d.escolaridade);
+    por("origem_id", d.origem_id);
+    por("interesse_outro_curso", d.interesse_outro_curso);
+    setMesclado(d);
+  }
 
   function anexar(tipoId: string, arquivo: File) {
     if (!TIPO_ACEITO.test(arquivo.type)) {
@@ -250,8 +290,8 @@ export function FormCadastro({
       setAviso("CPF inválido. Confira os números.");
       return false;
     }
-    if (indice === 0 && situacaoCpf === "duplicado") {
-      setAviso("Este CPF já está cadastrado. Abra a ficha do aluno para incluir um novo curso.");
+    if (indice === 0 && situacaoCpf === "duplicado" && !mesclado) {
+      setAviso("Este CPF já está cadastrado. Escolha \"Sim, mesclar\" para acrescentar o novo curso a esse aluno.");
       return false;
     }
     if (indice === 0 && situacaoCpf === "verificando") {
@@ -320,6 +360,7 @@ export function FormCadastro({
       </nav>
 
       <form
+        ref={formRef}
         noValidate
         onSubmit={(e) => {
           // Envio manual: com action direto o React limpa os campos mesmo quando volta erro.
@@ -337,10 +378,35 @@ export function FormCadastro({
         className="flex min-w-0 flex-1 flex-col gap-4">
         <div>
           <p className="text-suave">
-            Novo aluno · etapa {etapa + 1} de {ETAPAS.length}
+            {mesclado ? "Novo curso para aluno já cadastrado" : "Novo aluno"} · etapa {etapa + 1} de {ETAPAS.length}
           </p>
           <h1 className={tituloPagina}>{ETAPAS[etapa]}</h1>
         </div>
+
+        {mesclado && (
+          <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border-2 border-azul bg-[#f1f7fc] p-4">
+            <input type="hidden" name="mesclar_id" value={mesclado.id} />
+            <div className="flex flex-col gap-1">
+              <p className="font-semibold">
+                Mesclando com {mesclado.nome} (matrícula {numeroMatricula(mesclado.matricula_numero)})
+              </p>
+              <p className="text-suave">
+                Já fez ou faz: {mesclado.cursos.join(", ") || "nenhum curso"}. Isso, os pagamentos e os documentos
+                continuam salvos. Confira os dados abaixo e escolha o novo curso.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMesclado(null);
+                setEtapa(0);
+              }}
+              className="font-semibold text-perigo hover:underline"
+            >
+              Não mesclar
+            </button>
+          </div>
+        )}
 
         {/* Etapa 1: dados do aluno */}
         <fieldset
@@ -365,11 +431,13 @@ export function FormCadastro({
                 pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
                 title="11 números"
                 value={cpf}
+                readOnly={!!mesclado}
                 onChange={(e) => setCpf(mascaraCPF(e.target.value))}
-                className={campo}
+                className={`${campo} ${mesclado ? "bg-fundo" : ""}`}
                 autoComplete="off"
               />
-              <AvisoCpf cpf={cpf} onSituacao={setSituacaoCpf} />
+              <AvisoCpf cpf={cpf} onSituacao={setSituacaoCpf} onMesclar={(id) => void mesclar(id)} mesclado={!!mesclado} />
+              {buscandoMescla && <span className="text-sm text-suave">Puxando os dados do aluno…</span>}
             </label>
             <label className={rotulo}>
               Data de nascimento *
@@ -760,6 +828,7 @@ export function FormCadastro({
               <ul className="flex flex-col divide-y divide-[#eef1f6]">
                 {exigidos.map((e) => {
                   const escolhido = e.tipos.find((t) => anexos[t]);
+                  const naFicha = e.tipos.find((t) => jaNaFicha.has(t));
                   const tipoAtual = escolhaExigencia[e.id] ?? e.tipos[0];
                   return (
                     <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -769,7 +838,9 @@ export function FormCadastro({
                           <span className="block text-sm text-suave">Serve um destes: {e.tipos.map(nomeTipo).join(", ")}</span>
                         )}
                       </span>
-                      {escolhido ? (
+                      {!escolhido && naFicha ? (
+                        <span className="font-semibold text-sucesso">✓ Já está na ficha ({nomeTipo(naFicha)})</span>
+                      ) : escolhido ? (
                         <ArquivoEscolhido rotulo={`${nomeTipo(escolhido)}: ${anexos[escolhido].name}`} aoTirar={() => tirarAnexo(escolhido)} />
                       ) : (
                         <span className="flex flex-wrap items-center justify-end gap-2">
@@ -875,7 +946,7 @@ export function FormCadastro({
             </button>
           ) : (
             <button type="submit" disabled={salvando} className={botaoPrimario}>
-              {envio ?? (salvando ? "Salvando…" : "Salvar cadastro")}
+              {envio ?? (salvando ? "Salvando…" : mesclado ? "Salvar novo curso" : "Salvar cadastro")}
             </button>
           )}
         </div>

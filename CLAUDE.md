@@ -2,13 +2,16 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Fases 1, 3, 4 e 5 concluídas (5 em 26/12/2026). Execute **somente a Fase 6** (plano aprovado pelo usuário em 26/12/2026).
+- Fases 1, 3, 4 e 5 concluídas (5 em 26/12/2026). Fase 6 com código pronto, falta só o teste nos aparelhos (ver
+  "Pendências para o usuário revisar"). Execute **somente a Fase 7** (plano aprovado pelo usuário em 26/12/2026).
 - Fase 2: Drive autorizado na conta da escola em 24/12/2026 (pasta `ALUNOS` criada; variáveis na Vercel). Falha no Drive
   nunca impede o cadastro. Partes do Drive da Fase 3 feitas em 24/12/2026, a pedido do usuário.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
 
 ## Produto
 Sistema interno para os donos de uma escola (EJA, supletivo, pós EAD): cadastro, andamento e finalização de alunos, documentos no Google Drive e dashboards. Sem cadastro público. Interface em pt-BR.
+Os donos são Frank e Glores. Nunca usar a palavra "sócios" (nem "sócio"/"sócia") em tela, texto, código ou documentação:
+use os nomes, "donos" ou "equipe".
 
 ## Stack
 - Next.js (App Router), TypeScript strict, Tailwind CSS
@@ -117,7 +120,7 @@ PUSH_CRON_SEGREDO=
 - Campos vêm do formulário "Checklist alunos" (Google Forms). Migration `fase3_ficha`.
 - Endereço: UF + cidade (lista do IBGE, `servicodados.ibge.gov.br`, código em `cidade_ibge`) + bairro livre.
 - Gênero, e-mail, escolaridade, como conheceu e consentimento de marketing: opcionais.
-- Documentos chegam por WhatsApp e os sócios anexam na ficha: entregue = arquivo no Drive (regra mantida).
+- Documentos chegam por WhatsApp e Frank ou Glores anexam na ficha: entregue = arquivo no Drive (regra mantida).
 - Documentos obrigatórios ainda indefinidos: todos começam `obrigatorio = false`, editáveis em Configurações.
 - Instituições certificadoras e polos: listas editáveis (iniciais: LA Educação; Cachoeirinha, Zona Sul).
 - Período de acesso à plataforma em meses. Campos anuláveis no banco; obrigatoriedade na tela.
@@ -265,8 +268,39 @@ PUSH_CRON_SEGREDO=
 - Usuário não vê nem apaga aparelhos de outro; a rota recusa chamada sem o segredo.
 - `lint`, checagem de tipos e build passam.
 
+## Fase 7: aluno que volta e backup (iniciada em 26/12/2026)
+
+### Decisões (26/12/2026)
+- Sem importação em lote: os alunos antigos estão no papel e entram pelo cadastro normal, como os novos.
+- Mesmo CPF no cadastro: o aviso oferece "Sim, mesclar". Os dados pessoais do aluno são puxados para a tela (podem
+  ser corrigidos); cursos, pagamentos, documentos e histórico antigos continuam salvos; entram só as novas matrículas e
+  os novos pagamentos. Observações novas entram depois das antigas. Função `adicionar_matriculas(alvo, aluno, matricula,
+  pagamentos)` (security invoker; confere que o CPF é do aluno escolhido; migration `fase7_mesclar_aluno`). Documentos
+  que já estão na ficha aparecem como entregues na etapa Documentos.
+- Backup semanal no Drive da escola: planilha (.xlsx, uma aba por tabela) na pasta `BACKUP`, guardando as últimas 12;
+  senha da plataforma continua cifrada. Agendado pelo Supabase (pg_cron + pg_net) chamando rota da Vercel protegida
+  por segredo, como o resumo das 9h.
+- Treinamento passa a ser o tour da Fase 8.
+
+### Pronto quando
+- Cadastro com CPF existente mescla: nada do que existia some; o novo curso e o pagamento aparecem na ficha.
+- CPF diferente do aluno escolhido é barrado pelo banco.
+- Backup chega à pasta `BACKUP` com todas as tabelas, sem a senha da plataforma em texto, e só as 12 últimas ficam.
+- `lint`, checagem de tipos e build passam.
+
+## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
+- Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
+  (só sai quando houver avisos no sino).
+- Fase 4 (sino e Registros): WhatsApp com mensagem pronta, "Feito" indo para Registros, aviso atrasado em vermelho e o
+  balão voltando a cada dia de atraso; aniversário virando "Não feito" depois de 3 dias.
+- Fase 5: números do Dashboard batendo com os alunos fictícios.
+- Drive: envio de documentos e das fotos/certificado/termo da entrega do certificado.
+- Exclusão: mensagem de item em uso em Configurações; excluir os alunos fictícios pela ficha (senha de exclusão).
+- Fase 7: cadastrar um aluno fictício, depois cadastrar de novo com o mesmo CPF e mesclar com outro curso.
+
 ## Fases seguintes
-7. Importação dos alunos antigos, backup e treinamento
+8. Tour guiado (pedido em 26/12/2026): passo a passo dentro do sistema para Frank e Glores, que são mais velhos.
+   Linguagem simples, letra grande, um passo por vez, sempre com "voltar" e "sair", e como rever o tour depois.
 
 ## SQL da migration inicial
 ```sql

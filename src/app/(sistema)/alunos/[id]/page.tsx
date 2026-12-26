@@ -406,7 +406,7 @@ async function Ficha({
             <Linha key={m.id} rotulo={nomeDoCurso(m)} valor={formatarMoeda(m.preco)} />
           ))}
           <Linha rotulo="Total" valor={formatarMoeda(total)} forte />
-          <h3 className="mt-2 font-semibold text-suave">{(pagamentos ?? []).length > 1 ? "Pagamento combinado" : "Pagamento"}</h3>
+          <h3 className="mt-2 font-semibold text-suave">{(pagamentos ?? []).length > 1 ? "Pagamentos" : "Pagamento"}</h3>
           {(pagamentos ?? []).length === 0 && <p className="text-suave">Forma de pagamento não informada.</p>}
           {(pagamentos ?? []).map((p) => (
             <div key={p.id} className="flex flex-col gap-0.5">
