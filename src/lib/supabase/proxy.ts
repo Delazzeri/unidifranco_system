@@ -6,7 +6,7 @@ import type { Database } from "./database.types";
 // ("/" só redireciona para ela) e "/privacidade" é a Política de Privacidade.
 // Fase 6: service worker e manifest (o navegador busca sem sessão) e a rota do resumo diário,
 // que confere PUSH_CRON_SEGREDO por conta própria.
-const ROTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/privacidade", "/sw.js", "/manifest.webmanifest", "/api/push/resumo"];
+const ROTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/privacidade", "/sw.js", "/manifest.webmanifest", "/api/push/resumo", "/api/backup"];
 
 function ehPublica(pathname: string) {
   return ROTAS_PUBLICAS.includes(pathname);
