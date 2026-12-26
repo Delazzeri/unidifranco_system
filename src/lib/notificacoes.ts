@@ -59,7 +59,7 @@ const ANIVERSARIO = [
   "Feliz aniversário! 🥳",
   "Que seu novo ciclo seja repleto de aprendizados, novas conquistas, sonhos realizados e muitas alegrias!",
   "Desejamos que cada dia seja uma oportunidade de crescer, descobrir e construir um futuro cheio de possibilidades.",
-  "Parabéns! São os votos da equipe UniDiFranco! 💙",
+  "Parabéns! Com carinho, equipe UniDiFranco 💙",
 ].join("\n\n");
 
 // Mensagens prontas; o usuário ainda pode editar no WhatsApp antes de enviar.
