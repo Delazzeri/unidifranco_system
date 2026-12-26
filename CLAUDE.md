@@ -307,6 +307,8 @@ PUSH_CRON_SEGREDO=
 ## Fases seguintes
 8. Tour guiado (pedido em 26/12/2026): passo a passo dentro do sistema para Frank e Glores, que são mais velhos.
    Linguagem simples, letra grande, um passo por vez, sempre com "voltar" e "sair", e como rever o tour depois.
+   Abre sozinho no 1º acesso de cada conta (guardado por usuário no banco, vale em qualquer aparelho). Rever quando
+   quiser: botão "?" no topo de toda página (tour daquela tela) e "Ver o tour de novo" em /perfil (tour completo).
 
 ## SQL da migration inicial
 ```sql
