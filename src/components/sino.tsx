@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { TIPOS_AVISO, type Aviso } from "@/lib/notificacoes";
 import { marcarFeito } from "@/app/(sistema)/notificacoes/actions";
+import { IMAGEM_ANIVERSARIO, baixarImagem, copiarImagem } from "@/lib/whatsapp-imagem";
 
 // Avisos já vistos (sino aberto) ficam no navegador, por usuário. Só servem para o balão.
 const EVENTO = "avisos-vistos";
@@ -164,6 +165,23 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
 function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; aberto: boolean; alternar: () => void; fechar: () => void }) {
   const router = useRouter();
   const [usouWhats, setUsouWhats] = useState(false);
+  // Aniversário: a imagem vai junto (copiada para colar na conversa).
+  const [dicaWhats, setDicaWhats] = useState<"copiada" | "baixada" | null>(null);
+  const [linkBloqueado, setLinkBloqueado] = useState(false);
+  const comImagem = a.tipo === "aniversario";
+
+  async function enviarWhats(e: React.MouseEvent) {
+    if (!a.whatsapp) return;
+    setUsouWhats(true);
+    if (!comImagem) return; // segue o link normal
+    e.preventDefault();
+    const copiou = await copiarImagem(IMAGEM_ANIVERSARIO);
+    if (!copiou) baixarImagem(IMAGEM_ANIVERSARIO, "feliz-aniversario-unidifranco.png");
+    setDicaWhats(copiou ? "copiada" : "baixada");
+    const aba = window.open(a.whatsapp, "_blank", "noopener,noreferrer");
+    // Alguns navegadores barram abrir a conversa depois de copiar: mostra o link para tocar.
+    setLinkBloqueado(!aba);
+  }
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
   const info = TIPOS_AVISO[a.tipo];
@@ -188,7 +206,8 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
 
   return (
     <li className={`border-b border-l-4 border-b-[#eef1f6] ${a.atraso > 0 ? "border-l-perigo" : "border-l-transparent"} ${aberto ? "bg-fundo/60" : ""}`}>
-      <button type="button" onClick={alternar} aria-expanded={aberto} className="flex w-full flex-col gap-1 px-4 py-3 text-left hover:bg-fundo">
+      <div className="flex items-stretch">
+      <button type="button" onClick={alternar} aria-expanded={aberto} className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 text-left hover:bg-fundo">
         <span className="flex items-center justify-between gap-2">
           <b className="truncate">{a.nome}</b>
           <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${info.cor}`}>{info.rotulo}</span>
@@ -196,6 +215,23 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
         <span className={`text-sm text-suave ${aberto ? "" : "truncate"}`}>{a.detalhe}</span>
         {a.atraso > 0 && <span className="text-xs font-bold text-perigo uppercase">{textoAtraso(a.atraso)}</span>}
       </button>
+      {comImagem && a.whatsapp && !aberto && (
+        <a
+          href={a.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={enviarWhats}
+          aria-label={`Enviar parabéns por WhatsApp para ${a.nome}`}
+          title="Enviar parabéns por WhatsApp (com a imagem)"
+          className="my-3 mr-3 flex w-11 shrink-0 items-center justify-center rounded-xl bg-[#1f9d55] text-white hover:bg-[#178246]"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
+          </svg>
+        </a>
+      )}
+      </div>
+      {dicaWhats && !aberto && <DicaWhats dica={dicaWhats} link={linkBloqueado ? a.whatsapp : null} />}
       {aberto && (
         <div className="flex flex-col gap-2 px-4 pb-3">
           <div className="flex flex-wrap gap-2">
@@ -204,13 +240,13 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
                 href={a.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setUsouWhats(true)}
+                onClick={enviarWhats}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1f9d55] px-3 text-sm font-semibold text-white hover:bg-[#178246]"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                   <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
                 </svg>
-                Enviar WhatsApp
+                {comImagem ? "Enviar parabéns" : "Enviar WhatsApp"}
               </a>
             ) : (
               a.tipo === "aniversario" && <span className="self-center text-sm text-suave">Sem WhatsApp cadastrado.</span>
@@ -230,6 +266,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
               Abrir ficha
             </Link>
           </div>
+          {dicaWhats && <DicaWhats dica={dicaWhats} link={linkBloqueado ? a.whatsapp : null} />}
           {erro && (
             <p role="alert" className="text-sm font-semibold text-perigo">
               {erro}
@@ -238,5 +275,29 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
         </div>
       )}
     </li>
+  );
+}
+
+// Depois de copiar (ou baixar) a imagem: como colocar na conversa.
+function DicaWhats({ dica, link }: { dica: "copiada" | "baixada"; link: string | null }) {
+  return (
+    <div role="status" className="mx-4 mb-3 flex flex-col gap-1 rounded-lg bg-sucesso-claro px-3 py-2 text-sm text-tinta">
+      {dica === "copiada" ? (
+        <p>
+          <b className="text-sucesso">✓ Imagem copiada.</b> Na conversa, cole a imagem (no computador: <b>Ctrl+V</b>; no
+          celular: segure o dedo no campo de mensagem e toque em <b>Colar</b>) e envie. O texto já está escrito.
+        </p>
+      ) : (
+        <p>
+          <b className="text-sucesso">✓ Imagem baixada.</b> Na conversa, toque no clipe 📎, escolha a imagem
+          “feliz-aniversario-unidifranco” e envie. O texto já está escrito.
+        </p>
+      )}
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-azul underline">
+          Abrir a conversa no WhatsApp
+        </a>
+      )}
+    </div>
   );
 }

@@ -215,7 +215,12 @@ PUSH_CRON_SEGREDO=
 - Tipos em `src/lib/notificacoes.ts`: aniversário do aluno (matrícula não cancelada; 29/02 vira 28/02) + os tipos do
   Acompanhamento. Cada usuário escolhe os seus em `/notificacoes` (`notificacao_preferencias`; sem escolha = padrão do tipo).
 - Balão ao lado do sino com o resumo do aviso ainda não visto (vistos guardados no navegador, por usuário).
-- Ao abrir o aviso: WhatsApp com mensagem pronta (wa.me) e "Feito". Feito vai para `tarefas_feitas` (só inclusão; some
+- Ao abrir o aviso: WhatsApp com mensagem pronta (wa.me) e "Feito".
+- Aniversário (26/12/2026): botão verde de WhatsApp ao lado do aviso no sino. Envia pelo WhatsApp aberto no aparelho
+  (o da escola é (51) 99011-1111; sem API da Meta, decisão do usuário). O wa.me só leva texto: a imagem
+  `public/whatsapp/aniversario.png` é copiada antes de abrir a conversa (colar e enviar); se o navegador não deixar
+  copiar, ela é baixada para anexar pelo clipe. Código em `src/lib/whatsapp-imagem.ts` e `src/components/sino.tsx`.
+  Texto da mensagem de aniversário: aguardando o texto do usuário (hoje o de `src/lib/notificacoes.ts`). Feito vai para `tarefas_feitas` (só inclusão; some
   só com o aluno, por cascade) e aparece em `/registros`. Migration `fase4_notificacoes_tarefas`.
 - Registros (26/12/2026): planilha com todas as notificações (abertas, de todos os tipos, e feitas), da mais nova para a
   mais antiga pelo dia em que começaram (`tarefas_feitas.aviso_desde`, migration `fase4_tarefas_aviso_desde`). Status:
@@ -301,6 +306,8 @@ PUSH_CRON_SEGREDO=
 - Drive: envio de documentos e das fotos/certificado/termo da entrega do certificado.
 - Exclusão: mensagem de item em uso em Configurações; excluir os alunos fictícios pela ficha (senha de exclusão).
 - Fase 7: cadastrar um aluno fictício, depois cadastrar de novo com o mesmo CPF e mesclar com outro curso.
+- Aniversário: botão de WhatsApp no sino copia a imagem e abre a conversa; colar e enviar, no computador (WhatsApp
+  Web do 99011-1111) e no celular.
 - Fase 8: entrar com a conta de Frank ou Glores (ou uma conta nova) e ver o tour abrir sozinho; testar o "?" em cada
   tela e o "Ver o tour de novo" no perfil, no computador e no celular.
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou
