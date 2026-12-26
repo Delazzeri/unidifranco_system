@@ -5,7 +5,7 @@ import { excluirExigencia, salvarExigencia, type Resultado } from "./listas-acti
 import { campo, botaoPrimario, botaoSecundario, painel } from "@/components/estilos";
 import type { Exigencia } from "@/lib/exigencias";
 import { ListaEditavel } from "./lista-editavel";
-import { BotaoIcone, CabecalhoCard, ICONE, acoesNoHover } from "./pecas";
+import { BotaoIcone, CabecalhoCard, ICONE, classeAcoes, useSegurar } from "./pecas";
 
 type Tipo = { id: string; nome: string };
 type Curso = { id: string; nome: string };
@@ -28,11 +28,12 @@ export function DocumentosConfig({ tipos }: { tipos: Tipo[] }) {
 // Exigências: o que cada curso pede. Uma exigência é cumprida por qualquer um dos documentos aceitos.
 export function ExigenciasConfig({ exigencias, tipos, cursos }: { exigencias: Exigencia[]; tipos: Tipo[]; cursos: Curso[] }) {
   const [criando, setCriando] = useState(false);
+  const [editarTudo, setEditarTudo] = useState(false);
   const nomeTipo = new Map(tipos.map((t) => [t.id, t.nome]));
   const nomeCurso = new Map(cursos.map((c) => [c.id, c.nome]));
   const ativas = exigencias;
   const linha = (e: Exigencia) => (
-    <LinhaExigencia key={e.id} exigencia={e} tipos={tipos} cursos={cursos} nomeTipo={nomeTipo} nomeCurso={nomeCurso} />
+    <LinhaExigencia key={e.id} editarTudo={editarTudo} exigencia={e} tipos={tipos} cursos={cursos} nomeTipo={nomeTipo} nomeCurso={nomeCurso} />
   );
 
   return (
@@ -47,6 +48,8 @@ export function ExigenciasConfig({ exigencias, tipos, cursos }: { exigencias: Ex
         }
         rotuloNovo="Nova exigência"
         aoAdicionar={() => setCriando(true)}
+        editando={editarTudo}
+        aoEditar={exigencias.length > 0 ? () => setEditarTudo((v) => !v) : undefined}
       />
       {criando && <FormExigencia tipos={tipos} cursos={cursos} aoTerminar={() => setCriando(false)} />}
       <ul className="flex flex-col">
@@ -58,18 +61,22 @@ export function ExigenciasConfig({ exigencias, tipos, cursos }: { exigencias: Ex
 }
 
 function LinhaExigencia({
+  editarTudo,
   exigencia: e,
   tipos,
   cursos,
   nomeTipo,
   nomeCurso,
 }: {
+  editarTudo: boolean;
   exigencia: Exigencia;
   tipos: Tipo[];
   cursos: Curso[];
   nomeTipo: Map<string, string>;
   nomeCurso: Map<string, string>;
 }) {
+  const segurar = useSegurar<HTMLLIElement>();
+  const acoes = editarTudo || segurar.segurado;
   const [editando, setEditando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -109,18 +116,21 @@ function LinhaExigencia({
   }
 
   return (
-    <li className="group flex items-start justify-between gap-3 border-b border-[#eef1f6] py-3">
+    <li
+      {...segurar.props}
+      className={`group flex select-none items-start justify-between gap-3 border-b border-[#eef1f6] px-1 py-3 [-webkit-touch-callout:none] ${segurar.segurado ? "rounded-lg bg-azul-claro/60" : ""}`}
+    >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-semibold">{e.nome}</span>
-        <span className="text-sm text-suave">
+        <span className="break-words font-semibold">{e.nome}</span>
+        <span className="break-words text-sm text-suave">
           {onde || "nenhum curso"} · {aceitos.length > 1 ? "serve " : ""}
           {aceitos.join(", ")}
         </span>
         {erro && <span role="alert" className="text-sm font-semibold text-perigo">{erro}</span>}
       </div>
-      <span className={`${acoesNoHover} ${ocupado ? "opacity-100" : ""}`}>
-        <BotaoIcone rotulo="Editar" icone={ICONE.lapis} onClick={() => setEditando(true)} />
-        <BotaoIcone rotulo="Excluir" icone={ICONE.lixeira} onClick={() => setConfirmando(true)} perigo />
+      <span className={`${classeAcoes(acoes)} ${ocupado ? "opacity-100" : ""}`}>
+        <BotaoIcone rotulo="Editar" icone={ICONE.lapis} onClick={() => { segurar.soltar(); setEditando(true); }} />
+        <BotaoIcone rotulo="Excluir" icone={ICONE.lixeira} onClick={() => { segurar.soltar(); setConfirmando(true); }} perigo />
       </span>
     </li>
   );

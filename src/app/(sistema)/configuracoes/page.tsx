@@ -57,7 +57,7 @@ async function Listas() {
   return (
     <div className="flex flex-col gap-5">
       {/* Quatro listas curtas lado a lado: 2x2 em telas médias, uma linha só nas largas */}
-      <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-4">
       <ListaEditavel
         lista="polos"
         rotuloNovo="Novo polo"
@@ -88,7 +88,7 @@ async function Listas() {
       />
       </div>
       <CursosEspecificos cursos={cursos.data ?? []} habilitacoes={habilitacoes.data ?? []} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <DocumentosConfig tipos={tipos.data ?? []} />
         <ExigenciasConfig exigencias={exigencias} tipos={tipos.data ?? []} cursos={cursos.data ?? []} />
       </div>

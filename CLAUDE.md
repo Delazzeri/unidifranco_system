@@ -147,6 +147,7 @@ PLATAFORMA_CHAVE=
 - Layout: no computador só o meio rola; cabeçalho, trilho e colunas laterais ficam parados.
 - Celular (26/12/2026): barra inferior branca só com ícones; o item ativo sobe num círculo marinho encaixado num recorte
   da barra. Filtros de Alunos e Acompanhamento viram caixas de seleção (sem rolagem lateral). Logo leva para Alunos.
+  Configurações no celular: ícones das linhas escondidos; aparecem segurando a linha ou pelo lápis ao lado do "+".
 - Cursos Graduação, Pós Graduação e Técnico por Competência; observação livre do aluno (`alunos.observacao`, editada
   na ficha); registro de alterações recolhido no fim da ficha; ficha impressa e `ficha.pdf` cabem em uma página
   (migration `fase3_cursos_observacao`).

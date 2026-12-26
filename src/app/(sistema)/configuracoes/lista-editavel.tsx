@@ -3,7 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { adicionarItem, excluirItem, renomearItem, type Lista } from "./listas-actions";
 import { painel } from "@/components/estilos";
-import { BotaoIcone, CabecalhoCard, ICONE, acoesNoHover } from "./pecas";
+import { BotaoIcone, CabecalhoCard, ICONE, classeAcoes, ehCelular, useSegurar } from "./pecas";
 
 type Item = { id: string; nome: string; ativo: boolean };
 
@@ -37,15 +37,23 @@ export function ListaEditavel({
 }) {
   const [busca, setBusca] = useState("");
   const [incluindo, setIncluindo] = useState(false);
+  const [editarTudo, setEditarTudo] = useState(false);
 
   const termo = normalizar(busca);
   const filtra = (i: Item) => !termo || normalizar(i.nome).includes(termo);
   const visiveis = itens.filter(filtra);
-  const grade = `grid gap-x-6 ${colunas ? "sm:grid-cols-2" : ""}`;
+  const grade = `grid grid-cols-1 gap-x-6 ${colunas ? "sm:grid-cols-2" : ""}`;
 
   return (
-    <section className={`${painel} flex flex-col gap-4`}>
-      <CabecalhoCard titulo={titulo} descricao={descricao} rotuloNovo={rotuloNovo} aoAdicionar={() => setIncluindo(true)} />
+    <section className={`${painel} flex min-w-0 flex-col gap-4`}>
+      <CabecalhoCard
+        titulo={titulo}
+        descricao={descricao}
+        rotuloNovo={rotuloNovo}
+        aoAdicionar={() => setIncluindo(true)}
+        editando={editarTudo}
+        aoEditar={itens.length > 0 ? () => setEditarTudo((v) => !v) : undefined}
+      />
       {topo}
 
       {itens.length > 8 && (
@@ -69,7 +77,7 @@ export function ListaEditavel({
 
       <ul className={`${grade} max-h-[26rem] content-start overflow-y-auto`}>
         {visiveis.map((item) => (
-          <Linha key={item.id} lista={lista} item={item} />
+          <Linha key={item.id} lista={lista} item={item} editarTudo={editarTudo} />
         ))}
         {visiveis.length === 0 && !incluindo && <li className="py-2 text-sm text-suave">{termo ? "Nada encontrado." : vazio}</li>}
       </ul>
@@ -160,12 +168,22 @@ function NovoItem({
   return <CampoNome valor={nome} aoMudar={setNome} aoSalvar={salvar} aoCancelar={aoTerminar} rotulo={rotulo} ocupado={ocupado} erro={erro} />;
 }
 
-function Linha({ lista, item }: { lista: Lista; item: Item }) {
+function Linha({ lista, item, editarTudo }: { lista: Lista; item: Item; editarTudo: boolean }) {
+  const segurar = useSegurar<HTMLLIElement>();
+  const acoes = editarTudo || segurar.segurado;
   const [editando, setEditando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [nome, setNome] = useState(item.nome);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
+
+  function abrirEdicao() {
+    if (segurar.ignorarClique()) return;
+    // No celular, tocar no nome só renomeia com as ações à mostra (modo de edição ou linha segurada).
+    if (ehCelular() && !acoes) return;
+    segurar.soltar();
+    setEditando(true);
+  }
 
   function cancelar() {
     setNome(item.nome);
@@ -221,14 +239,14 @@ function Linha({ lista, item }: { lista: Lista; item: Item }) {
   }
 
   return (
-    <li className="border-b border-[#eef1f6]">
-      <div className="group flex h-11 items-center gap-2">
-        <button type="button" onClick={() => setEditando(true)} title={item.nome} className="min-w-0 flex-1 truncate text-left text-[15px] hover:text-azul">
+    <li {...segurar.props} className={`select-none border-b border-[#eef1f6] [-webkit-touch-callout:none] ${segurar.segurado ? "rounded-lg bg-azul-claro/60" : ""}`}>
+      <div className="group flex h-11 items-center gap-2 px-1">
+        <button type="button" onClick={abrirEdicao} title={item.nome} className="min-w-0 flex-1 truncate text-left text-[15px] md:hover:text-azul">
           {item.nome}
         </button>
-        <span className={`${acoesNoHover} ${ocupado ? "opacity-100" : ""}`}>
-          <BotaoIcone rotulo="Renomear" icone={ICONE.lapis} onClick={() => setEditando(true)} />
-          <BotaoIcone rotulo="Excluir" icone={ICONE.lixeira} onClick={() => setConfirmando(true)} perigo />
+        <span className={`${classeAcoes(acoes)} ${ocupado ? "opacity-100" : ""}`}>
+          <BotaoIcone rotulo="Renomear" icone={ICONE.lapis} onClick={() => { segurar.soltar(); setEditando(true); }} />
+          <BotaoIcone rotulo="Excluir" icone={ICONE.lixeira} onClick={() => { segurar.soltar(); setConfirmando(true); }} perigo />
         </span>
       </div>
       {erro && (
