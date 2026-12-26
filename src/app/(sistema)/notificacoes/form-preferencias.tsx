@@ -12,7 +12,7 @@ export function FormPreferencias({ ativos }: { ativos: TipoAviso[] }) {
   const marcados = new Set(ativos);
 
   return (
-    <form action={acao} className="flex flex-col gap-4">
+    <form data-tour="preferencias" action={acao} className="flex flex-col gap-4">
       <ul className={`${painel} flex flex-col divide-y divide-[#eef1f6] p-2`}>
         {LISTA_TIPOS_AVISO.map((t) => (
           <li key={t}>

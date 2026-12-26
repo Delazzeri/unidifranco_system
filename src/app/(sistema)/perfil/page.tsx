@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tituloPagina } from "@/components/estilos";
 import { FormEmail, FormFoto, FormNome, FormSenha } from "./formularios";
 import { VincularGoogle } from "./vincular-google";
+import { BotaoReverTour } from "@/components/tour/tour";
 
 export const metadata: Metadata = { title: "Meu perfil" };
 
@@ -39,6 +40,11 @@ async function Conteudo() {
         )}
       </div>
       <FormSenha />
+      <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 md:col-span-2">
+        <h2 className="text-lg font-bold">Tour do sistema</h2>
+        <p className="text-suave">Passo a passo mostrando onde fica cada coisa. Em qualquer tela, o botão ? no topo explica aquela tela.</p>
+        <BotaoReverTour />
+      </section>
       <div className="md:col-span-2">
         <Suspense fallback={null}>
           <VincularGoogle />

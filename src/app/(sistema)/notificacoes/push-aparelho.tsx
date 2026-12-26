@@ -125,7 +125,7 @@ export function PushAparelho({ aparelhos, usuarioId }: { aparelhos: Aparelho[]; 
   }
 
   return (
-    <section className={`${painel} flex flex-col gap-4`}>
+    <section data-tour="push" className={`${painel} flex flex-col gap-4`}>
       <div>
         <h2 className={tituloPainel}>Notificações no aparelho</h2>
         <p className="text-suave">

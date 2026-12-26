@@ -74,7 +74,7 @@ export function TabelaRegistros({ linhas }: { linhas: Linha[] }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table data-tour="tabela-registros" className="w-full min-w-[760px] text-left text-sm">
           <thead className="bg-fundo/60 text-xs font-semibold tracking-wide text-suave uppercase">
             <tr>
               <th className="w-28 px-3 py-2">Data</th>

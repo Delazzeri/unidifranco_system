@@ -2,8 +2,8 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Fases 1, 3, 4 e 5 concluídas (5 em 26/12/2026). Fase 6 com código pronto, falta só o teste nos aparelhos (ver
-  "Pendências para o usuário revisar"). Execute **somente a Fase 7** (plano aprovado pelo usuário em 26/12/2026).
+- Fases 1, 3, 4, 5 e 7 concluídas (7 em 26/12/2026). Fases 6 e 7 com código pronto; falta só o teste do usuário (ver
+  "Pendências para o usuário revisar"). Execute **somente a Fase 8** (pedida e liberada pelo usuário em 26/12/2026).
 - Fase 2: Drive autorizado na conta da escola em 24/12/2026 (pasta `ALUNOS` criada; variáveis na Vercel). Falha no Drive
   nunca impede o cadastro. Partes do Drive da Fase 3 feitas em 24/12/2026, a pedido do usuário.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
@@ -268,7 +268,7 @@ PUSH_CRON_SEGREDO=
 - Usuário não vê nem apaga aparelhos de outro; a rota recusa chamada sem o segredo.
 - `lint`, checagem de tipos e build passam.
 
-## Fase 7: aluno que volta e backup (iniciada em 26/12/2026)
+## Fase 7: aluno que volta e backup (concluída em 26/12/2026; falta o teste do usuário)
 
 ### Decisões (26/12/2026)
 - Sem importação em lote: os alunos antigos estão no papel e entram pelo cadastro normal, como os novos.
@@ -301,14 +301,28 @@ PUSH_CRON_SEGREDO=
 - Drive: envio de documentos e das fotos/certificado/termo da entrega do certificado.
 - Exclusão: mensagem de item em uso em Configurações; excluir os alunos fictícios pela ficha (senha de exclusão).
 - Fase 7: cadastrar um aluno fictício, depois cadastrar de novo com o mesmo CPF e mesclar com outro curso.
+- Fase 8: entrar com a conta de Frank ou Glores (ou uma conta nova) e ver o tour abrir sozinho; testar o "?" em cada
+  tela e o "Ver o tour de novo" no perfil, no computador e no celular.
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou
   Planilhas Google); no domingo, conferir a cópia automática.
 
-## Fases seguintes
-8. Tour guiado (pedido em 26/12/2026): passo a passo dentro do sistema para Frank e Glores, que são mais velhos.
-   Linguagem simples, letra grande, um passo por vez, sempre com "voltar" e "sair", e como rever o tour depois.
-   Abre sozinho no 1º acesso de cada conta (guardado por usuário no banco, vale em qualquer aparelho). Rever quando
-   quiser: botão "?" no topo de toda página (tour daquela tela) e "Ver o tour de novo" em /perfil (tour completo).
+## Fase 8: tour guiado (iniciada em 26/12/2026)
+
+### Decisões (26/12/2026)
+- Passo a passo dentro do sistema para Frank e Glores, que são mais velhos: linguagem simples, letra grande, um passo
+  por vez, o que está sendo explicado fica em destaque (fundo escurecido, borda amarela), sempre com Voltar, Próximo e
+  "Sair do tour"; teclas Esc e setas também funcionam. Sem biblioteca: `src/components/tour/tour.tsx` (motor) e
+  `src/components/tour/passos.ts` (textos; o destaque é achado por seletor CSS ou `data-tour` nas telas).
+- Abre sozinho no 1º acesso de cada conta (tour completo, passando por Alunos, Acompanhamento, sino, Dashboard,
+  Registros, Configurações e Perfil). Ao terminar ou sair, grava `perfis.tour_visto_em` (vale em qualquer aparelho;
+  cada um altera só a própria linha, grant por coluna; migration `fase8_tour`).
+- Rever: botão "?" no topo de toda tela (tour daquela tela) e "Ver o tour de novo" em /perfil (tour completo).
+- No celular, textos próprios quando o menu ou o botão muda de lugar.
+
+### Pronto quando
+- Conta nova vê o tour sozinha uma vez; depois só pelo "?" ou pelo perfil.
+- Cada passo destaca o lugar certo no computador e no celular; sem o elemento, o texto aparece no meio.
+- `lint`, checagem de tipos e build passam.
 
 ## SQL da migration inicial
 ```sql

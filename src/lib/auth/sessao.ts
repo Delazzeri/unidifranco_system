@@ -11,6 +11,8 @@ export type Perfil = {
   foto_path: string | null;
   /** URL assinada (1 hora) para exibir a foto, ou null. */
   foto: string | null;
+  /** Quando viu o tour guiado pela 1ª vez; null = abre sozinho. */
+  tour_visto_em: string | null;
 };
 
 // Valida a sessão no servidor (getClaims verifica o JWT) e lê o perfil
@@ -24,10 +26,10 @@ export const obterPerfil = cache(async (): Promise<Perfil> => {
   const id = data.claims.sub;
   const { data: perfil } = await supabase
     .from("perfis")
-    .select("id, nome, ativo, foto_path")
+    .select("id, nome, ativo, foto_path, tour_visto_em")
     .eq("id", id)
     .maybeSingle();
-  if (!perfil) return { id, nome: "", ativo: false, foto_path: null, foto: null };
+  if (!perfil) return { id, nome: "", ativo: false, foto_path: null, foto: null, tour_visto_em: null };
 
   let foto: string | null = null;
   if (perfil.foto_path && perfil.ativo) {

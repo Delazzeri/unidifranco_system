@@ -6,6 +6,7 @@ import { obterPerfil } from "@/lib/auth/sessao";
 import { MenuLateral } from "@/components/menu-lateral";
 import { BotaoSair } from "@/components/botao-sair";
 import { Notificacoes } from "@/components/notificacoes";
+import { BotaoAjuda, Tour } from "@/components/tour/tour";
 import logoAzul from "../../../public/marca/logo-azul.png";
 
 export default function SistemaLayout({
@@ -61,6 +62,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
           />
         </Link>
         <div className="flex items-center gap-3">
+          <BotaoAjuda />
           <Suspense fallback={null}>
             <Notificacoes />
           </Suspense>
@@ -78,6 +80,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
         <MenuLateral nome={perfil.nome} foto={perfil.foto} />
         <main className="relative min-w-0 flex-1 p-4 pb-32 md:overflow-y-auto md:p-6 print:overflow-visible print:p-0">{children}</main>
       </div>
+      <Tour nome={perfil.nome} primeiraVez={!perfil.tour_visto_em} />
     </div>
   );
 }

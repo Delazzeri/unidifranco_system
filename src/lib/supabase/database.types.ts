@@ -601,6 +601,7 @@ export type Database = {
           foto_path: string | null
           id: string
           nome: string
+          tour_visto_em: string | null
         }
         ComputedFields: never
         Insert: {
@@ -609,6 +610,7 @@ export type Database = {
           foto_path?: string | null
           id: string
           nome: string
+          tour_visto_em?: string | null
         }
         Update: {
           ativo?: boolean
@@ -616,6 +618,7 @@ export type Database = {
           foto_path?: string | null
           id?: string
           nome?: string
+          tour_visto_em?: string | null
         }
         Relationships: []
       }

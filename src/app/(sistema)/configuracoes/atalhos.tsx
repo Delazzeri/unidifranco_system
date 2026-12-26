@@ -11,7 +11,7 @@ export function Atalhos({ itens }: { itens: Atalho[] }) {
 
   return (
     <>
-      <div className="flex gap-1">
+      <div data-tour="atalhos" className="flex gap-1">
         {itens.map((i) => (
           <button
             key={i.id}

@@ -103,6 +103,7 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
         aria-expanded={aberto}
         aria-label={total ? `Notificações: ${total} para ver` : "Notificações: nada pendente"}
         title="Notificações"
+        data-tour="sino"
         className={`relative flex h-10 w-10 items-center justify-center rounded-full border ${
           aberto ? "border-marinho bg-marinho text-white" : "border-borda text-marinho hover:bg-fundo"
         }`}

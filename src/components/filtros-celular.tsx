@@ -9,7 +9,7 @@ export type GrupoFiltro = { rotulo: string; atual: string; opcoes: { rotulo: str
 export function FiltrosCelular({ grupos }: { grupos: GrupoFiltro[] }) {
   const router = useRouter();
   return (
-    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-3 lg:hidden">
+    <div data-tour="filtros-celular" className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-3 lg:hidden">
       {grupos.map((g) => (
         <label key={g.rotulo} className="flex min-w-0 flex-col gap-1 text-xs font-bold tracking-wider text-suave uppercase">
           {g.rotulo}

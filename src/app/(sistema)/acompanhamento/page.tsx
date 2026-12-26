@@ -101,7 +101,7 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
           </p>
         </div>
 
-        <section className={`${painel} flex flex-col p-2`}>
+        <section data-tour="lista-acompanhamento" className={`${painel} flex flex-col p-2`}>
           {itens.length === 0 ? (
             <p className="p-6 text-center text-suave">{todos.length === 0 ? "Nada pendente. Tudo em dia!" : "Nada neste filtro."}</p>
           ) : (
