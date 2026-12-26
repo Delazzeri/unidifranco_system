@@ -10,9 +10,16 @@ import { arquivoDaPasta, atualizarFichaPdf, garantirPastaAluno } from "@/lib/dri
 const UUID = /^[0-9a-f-]{36}$/i;
 const LIMITE = 25 * 1024 * 1024; // 25 MB por arquivo
 const DOCUMENTO = /^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/;
-const FOTO = /^image\/(jpeg|png|webp|heic|heif)$/;
 
-export type Destino = "documento" | "foto";
+/** Arquivos da entrega do certificado (imagem ou PDF). */
+export type Entrega = "foto" | "certificado" | "termo";
+export type Destino = "documento" | Entrega;
+const NOME_ENTREGA: Record<Entrega, string> = {
+  foto: "Entrega do certificado - foto",
+  certificado: "Certificado",
+  termo: "Termo de uso de imagem",
+};
+const ENTREGAS = Object.keys(NOME_ENTREGA) as Entrega[];
 export type RespostaSessao = { ok: true; url: string } | { ok: false; erro: string };
 export type Resposta = { ok: true } | { ok: false; erro: string };
 
@@ -45,10 +52,8 @@ export async function iniciarEnvio(pedido: {
   if (!driveConfigurado()) return { ok: false, erro: "Google Drive não configurado no servidor." };
   if (!UUID.test(pedido.alunoId)) return { ok: false, erro: "Aluno inválido." };
   if (pedido.tamanho <= 0 || pedido.tamanho > LIMITE) return { ok: false, erro: "Arquivo vazio ou maior que 25 MB." };
-  const aceito = pedido.destino === "foto" ? FOTO : DOCUMENTO;
-  if (!aceito.test(pedido.tipo)) {
-    return { ok: false, erro: pedido.destino === "foto" ? "Envie uma imagem (JPG, PNG, WEBP ou HEIC)." : "Envie PDF ou imagem." };
-  }
+  if (pedido.destino !== "documento" && !ENTREGAS.includes(pedido.destino)) return { ok: false, erro: "Destino inválido." };
+  if (!DOCUMENTO.test(pedido.tipo)) return { ok: false, erro: "Envie PDF ou imagem (JPG, PNG)." };
   const origem = await origemDoSite();
   if (!origem) return { ok: false, erro: "Origem da requisição inválida." };
 
@@ -57,7 +62,7 @@ export async function iniciarEnvio(pedido: {
   const { data: aluno } = await supabase.from("alunos").select("id").eq("id", pedido.alunoId).maybeSingle();
   if (!aluno) return { ok: false, erro: "Aluno não encontrado ou sem permissão." };
 
-  let prefixo = "Entrega do certificado";
+  let prefixo = pedido.destino === "documento" ? "" : NOME_ENTREGA[pedido.destino];
   if (pedido.destino === "documento") {
     if (!pedido.tipoId || !UUID.test(pedido.tipoId)) return { ok: false, erro: "Tipo de documento inválido." };
     const { data: tipo } = await supabase.from("tipos_documento").select("nome").eq("id", pedido.tipoId).maybeSingle();
@@ -124,18 +129,19 @@ export async function concluirDocumento(alunoId: string, tipoId: string, arquivo
   return { ok: true };
 }
 
-export async function concluirFoto(alunoId: string, arquivoId: string): Promise<Resposta> {
+export async function concluirFoto(alunoId: string, arquivoId: string, tipo: Entrega = "foto"): Promise<Resposta> {
   if (!UUID.test(alunoId)) return { ok: false, erro: "Aluno inválido." };
+  if (!ENTREGAS.includes(tipo)) return { ok: false, erro: "Tipo inválido." };
   const { supabase, pastaId } = await pastaDoAluno(alunoId);
   if (!pastaId) return { ok: false, erro: "Aluno sem pasta no Drive." };
   const arquivo = await arquivoDaPasta(arquivoId, pastaId).catch(() => null);
-  if (!arquivo) return { ok: false, erro: "A foto não foi encontrada na pasta do aluno." };
+  if (!arquivo) return { ok: false, erro: "O arquivo não foi encontrado na pasta do aluno." };
   const { error } = await supabase
     .from("fotos_entrega")
-    .insert({ aluno_id: alunoId, drive_file_id: arquivo.id, nome_arquivo: arquivo.name.slice(0, 200) });
+    .insert({ aluno_id: alunoId, drive_file_id: arquivo.id, nome_arquivo: arquivo.name.slice(0, 200), tipo });
   if (error && error.code !== "23505") {
     await moverParaLixeira(arquivo.id).catch(() => undefined);
-    return { ok: false, erro: "Não foi possível registrar a foto." };
+    return { ok: false, erro: "Não foi possível registrar o arquivo." };
   }
   revalidatePath(`/alunos/${alunoId}`);
   return { ok: true };

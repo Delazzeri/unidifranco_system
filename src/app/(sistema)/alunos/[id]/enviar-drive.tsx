@@ -45,7 +45,7 @@ export function EnviarDrive({
         type="file"
         hidden
         multiple={varios}
-        accept={destino === "foto" ? "image/*" : "application/pdf,image/*"}
+        accept="application/pdf,image/*"
         onChange={(e) => {
           const lista = Array.from(e.target.files ?? []);
           if (lista.length) void enviar(lista);

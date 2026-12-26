@@ -167,6 +167,9 @@ PLATAFORMA_CHAVE=
 - Como conheceu (26/12/2026, migration `fase3_origens_como_conheceu`): lista editável `origens` (como vendedores) e
   `alunos.origem_id`; texto `como_conheceu` obsoleto. Gênero e como conheceu obrigatórios na tela (métricas); os campos
   opcionais saíram de "Mais informações" e ficam junto dos demais.
+- Entrega do certificado (26/12/2026, migration `fase3_entrega_certificado_termo`): `fotos_entrega.tipo` = foto (aluno com
+  o certificado), certificado ou termo (autorização de uso de imagem nas redes); todos aceitam imagem ou PDF. Sem termo
+  e com fotos, a ficha avisa para não divulgar.
 
 ## Fase 4: acompanhamento (concluída em 24/12/2026)
 

@@ -266,6 +266,7 @@ export type Database = {
           id: string
           matricula_id: string | null
           nome_arquivo: string
+          tipo: string
         }
         ComputedFields: never
         Insert: {
@@ -275,6 +276,7 @@ export type Database = {
           id?: string
           matricula_id?: string | null
           nome_arquivo: string
+          tipo?: string
         }
         Update: {
           aluno_id?: string
@@ -283,6 +285,7 @@ export type Database = {
           id?: string
           matricula_id?: string | null
           nome_arquivo?: string
+          tipo?: string
         }
         Relationships: []
       }

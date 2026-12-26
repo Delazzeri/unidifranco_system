@@ -48,9 +48,9 @@ export async function enviarAoDrive(
     const enviado = await enviarParaSessao(sessao.url, arquivo, (p) => aoProgredir(`${p}%`));
     if (!enviado.id) return { ok: false, erro: "o Drive não devolveu o arquivo." };
     aoProgredir("registrando…");
-    return destino === "foto"
-      ? await concluirFoto(alunoId, enviado.id)
-      : await concluirDocumento(alunoId, tipoId ?? "", enviado.id);
+    return destino === "documento"
+      ? await concluirDocumento(alunoId, tipoId ?? "", enviado.id)
+      : await concluirFoto(alunoId, enviado.id, destino);
   } catch (e) {
     return { ok: false, erro: `envio não concluído (${e instanceof Error ? e.message : "erro"}).` };
   }

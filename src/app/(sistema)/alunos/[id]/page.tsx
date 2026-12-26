@@ -38,7 +38,7 @@ const TABELAS: Record<string, string> = {
   alunos: "dados do aluno",
   matriculas: "matrícula",
   documentos: "documento",
-  fotos_entrega: "foto da entrega do certificado",
+  fotos_entrega: "arquivo da entrega do certificado",
 };
 const IGNORAR = new Set(["atualizado_em", "criado_em", "id", "aluno_id"]);
 
@@ -86,7 +86,7 @@ async function Ficha({
         .order("criado_em", { ascending: false })
         .limit(30),
       supabase.from("perfis").select("id, nome"),
-      supabase.from("fotos_entrega").select("id, drive_file_id, nome_arquivo, enviado_em").eq("aluno_id", id).order("enviado_em"),
+      supabase.from("fotos_entrega").select("id, drive_file_id, nome_arquivo, enviado_em, tipo").eq("aluno_id", id).order("enviado_em"),
       supabase.from("pagamentos").select("id, forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", id).order("criado_em"),
     ]);
 
@@ -343,35 +343,61 @@ async function Ficha({
           )}
         </section>
 
-        <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className={tituloPainel}>Fotos da entrega do certificado</h2>
-            {drivePronto && <EnviarDrive alunoId={aluno.id} destino="foto" rotulo="+ Adicionar fotos" varios />}
+        <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-4`}>
+          <div>
+            <h2 className={tituloPainel}>Entrega do certificado</h2>
+            <p className="text-sm text-suave">Imagem (JPG, PNG) ou PDF, guardados na pasta do aluno no Drive.</p>
           </div>
           {!drivePronto && (
             <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
-              As fotos são guardadas na pasta do aluno no Google Drive, que não está configurado neste servidor.
+              Os arquivos são guardados na pasta do aluno no Google Drive, que não está configurado neste servidor.
             </p>
           )}
-          {(fotos ?? []).length === 0 ? (
-            <p className="text-suave">Nenhuma foto ainda.</p>
-          ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {(fotos ?? []).map((f) => (
-                <li key={f.id}>
-                  <a
-                    href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 hover:bg-azul-claro"
-                  >
-                    <span className="truncate font-semibold">{f.nome_arquivo}</span>
-                    <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          {(
+            [
+              { tipo: "foto", titulo: "Fotos com o certificado", botao: "+ Adicionar fotos", vazio: "Nenhuma foto ainda." },
+              { tipo: "certificado", titulo: "Certificado", botao: "+ Anexar certificado", vazio: "Certificado ainda não anexado." },
+              {
+                tipo: "termo",
+                titulo: "Termo de autorização de imagem",
+                botao: "+ Anexar termo",
+                vazio: "Sem termo: não divulgar as fotos nas redes sociais.",
+              },
+            ] as const
+          ).map((g) => {
+            const lista = (fotos ?? []).filter((f) => f.tipo === g.tipo);
+            return (
+              <div key={g.tipo} className="flex flex-col gap-2 border-t border-[#eef1f6] pt-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-semibold">
+                    {g.titulo} {lista.length > 0 && <span className="font-normal text-suave">({lista.length})</span>}
+                  </h3>
+                  {drivePronto && <EnviarDrive alunoId={aluno.id} destino={g.tipo} rotulo={g.botao} varios />}
+                </div>
+                {lista.length === 0 ? (
+                  <p className={`text-sm ${g.tipo === "termo" && (fotos ?? []).some((f) => f.tipo === "foto") ? "font-semibold text-alerta" : "text-suave"}`}>
+                    {g.vazio}
+                  </p>
+                ) : (
+                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    {lista.map((f) => (
+                      <li key={f.id}>
+                        <a
+                          href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 hover:bg-azul-claro"
+                        >
+                          <span className="truncate font-semibold">{f.nome_arquivo}</span>
+                          <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </section>
 
         <section id="financeiro" className={`${painel} flex scroll-mt-20 flex-col gap-2.5`}>
