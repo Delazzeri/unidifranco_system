@@ -55,15 +55,20 @@ function primeiroNome(nome: string) {
   return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
 }
 
+const ANIVERSARIO = [
+  "Feliz aniversário! 🥳",
+  "Que seu novo ciclo seja repleto de aprendizados, novas conquistas, sonhos realizados e muitas alegrias!",
+  "Desejamos que cada dia seja uma oportunidade de crescer, descobrir e construir um futuro cheio de possibilidades.",
+  "Parabéns! São os votos da equipe UniDiFranco! 💙",
+].join("\n\n");
+
 // Mensagens prontas; o usuário ainda pode editar no WhatsApp antes de enviar.
-function mensagem(tipo: TipoAviso, nome: string, curso: string, detalhe: string, atraso: number): string | null {
+function mensagem(tipo: TipoAviso, nome: string, curso: string, detalhe: string): string | null {
   const n = primeiroNome(nome);
   switch (tipo) {
     case "aniversario":
-      if (atraso > 0) {
-        return `Olá, ${n}! A equipe UniDiFranco passou para desejar um feliz aniversário, mesmo que com uns dias de atraso! Que seu novo ano seja cheio de conquistas. 🎉`;
-      }
-      return `Olá, ${n}! A equipe UniDiFranco deseja um feliz aniversário! Que seu novo ano seja cheio de conquistas. 🎉`;
+      // Texto escolhido pelo usuário (26/12/2026); vai junto com a imagem public/whatsapp/aniversario.png.
+      return ANIVERSARIO;
     case "documentos":
       return `Olá, ${n}! Aqui é da UniDiFranco. Para seguir com seu curso (${curso}), ainda precisamos de: ${detalhe.replace(/^Falta: /, "")}. Pode enviar por aqui mesmo.`;
     case "plataforma_acabando":
@@ -109,6 +114,6 @@ export function montarAviso(p: {
     detalhe: p.curso ? `${p.curso} · ${p.detalhe}` : p.detalhe,
     desde: p.desde,
     atraso: p.atraso,
-    whatsapp: linkWhatsApp(p.telefone, mensagem(p.tipo, p.nome, p.curso, p.detalhe, p.atraso)),
+    whatsapp: linkWhatsApp(p.telefone, mensagem(p.tipo, p.nome, p.curso, p.detalhe)),
   };
 }

@@ -220,7 +220,7 @@ PUSH_CRON_SEGREDO=
   (o da escola é (51) 99011-1111; sem API da Meta, decisão do usuário). O wa.me só leva texto: a imagem
   `public/whatsapp/aniversario.png` é copiada antes de abrir a conversa (colar e enviar); se o navegador não deixar
   copiar, ela é baixada para anexar pelo clipe. Código em `src/lib/whatsapp-imagem.ts` e `src/components/sino.tsx`.
-  Texto da mensagem de aniversário: aguardando o texto do usuário (hoje o de `src/lib/notificacoes.ts`). Feito vai para `tarefas_feitas` (só inclusão; some
+  Texto da mensagem de aniversário escolhido pelo usuário (`ANIVERSARIO` em `src/lib/notificacoes.ts`), igual mesmo com atraso. Feito vai para `tarefas_feitas` (só inclusão; some
   só com o aluno, por cascade) e aparece em `/registros`. Migration `fase4_notificacoes_tarefas`.
 - Registros (26/12/2026): planilha com todas as notificações (abertas, de todos os tipos, e feitas), da mais nova para a
   mais antiga pelo dia em que começaram (`tarefas_feitas.aviso_desde`, migration `fase4_tarefas_aviso_desde`). Status:
