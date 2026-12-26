@@ -95,10 +95,6 @@ export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Opcao[] }
           </select>
         </label>
         <label className={rotulo}>
-          Escolaridade
-          <input name="escolaridade" maxLength={100} defaultValue={aluno.escolaridade ?? ""} className={campo} />
-        </label>
-        <label className={rotulo}>
           Como conheceu a escola *
           <select name="origem_id" required defaultValue={aluno.origem_id ?? ""} className={campo}>
             <option value="" disabled>

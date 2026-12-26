@@ -153,7 +153,6 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
     ["Bairro", a.bairro],
     ["CEP", a.cep ? `${a.cep.slice(0, 5)}-${a.cep.slice(5)}` : null],
     ["Gênero", a.genero],
-    ["Escolaridade", a.escolaridade],
     ["Como conheceu", a.origem?.nome ?? a.como_conheceu],
   ]);
 

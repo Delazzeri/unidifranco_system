@@ -82,7 +82,6 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
       bairro,
       cep: cep || null,
       genero,
-      escolaridade: texto(fd, "escolaridade", 100),
       origem_id: origemId,
       interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
     })

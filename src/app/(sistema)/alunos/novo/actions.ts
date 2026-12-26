@@ -106,7 +106,6 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     cep: cep || null,
     pagamento_observacao: texto(fd, "pagamento_observacao", 500),
     genero,
-    escolaridade: texto(fd, "escolaridade", 100),
     origem_id: origemId,
     interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
   };
@@ -214,7 +213,6 @@ export type DadosMesclar = {
   bairro: string | null;
   cep: string | null;
   genero: string | null;
-  escolaridade: string | null;
   origem_id: string | null;
   interesse_outro_curso: string | null;
   cursos: string[];
@@ -228,7 +226,7 @@ export async function dadosParaMesclar(alunoId: string): Promise<DadosMesclar | 
   const [{ data: a }, { data: ms }, { data: docs }] = await Promise.all([
     supabase
       .from("alunos")
-      .select("id, nome, matricula_numero, nascimento, telefone, email, uf, cidade, bairro, cep, genero, escolaridade, origem_id, interesse_outro_curso")
+      .select("id, nome, matricula_numero, nascimento, telefone, email, uf, cidade, bairro, cep, genero, origem_id, interesse_outro_curso")
       .eq("id", alunoId)
       .maybeSingle(),
     supabase.from("matriculas").select("cursos(nome), habilitacoes(nome)").eq("aluno_id", alunoId).order("data_inicio"),

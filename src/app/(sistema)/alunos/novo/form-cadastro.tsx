@@ -110,7 +110,7 @@ export function FormCadastro({
   const [especificos, setEspecificos] = useState<Record<string, string>>({});
 
   // Documentos escolhidos agora (tipo → arquivo); vão para o Drive depois de salvar.
-  const [anexos, setAnexos] = useState<Record<string, File>>({});
+  const [anexos, setAnexos] = useState<Record<string, File[]>>({});
   const [escolhaExigencia, setEscolhaExigencia] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -186,9 +186,9 @@ export function FormCadastro({
   const cursosEscolhidos = new Set(linhas.map((l) => l.cursoId));
   const exigidos = exigencias.filter((e) => cursosEscolhidos.size > 0 && (e.todos_cursos || e.cursos.some((c) => cursosEscolhidos.has(c))));
   const tiposExigidos = new Set(exigidos.flatMap((e) => e.tipos));
-  const qtdAnexos = Object.keys(anexos).length;
+  const qtdAnexos = Object.values(anexos).reduce((n, l) => n + l.length, 0);
   const jaNaFicha = new Set(mesclado?.documentosEntregues ?? []);
-  const pendentesAgora = exigidos.filter((e) => !e.tipos.some((t) => anexos[t] || jaNaFicha.has(t))).length;
+  const pendentesAgora = exigidos.filter((e) => !e.tipos.some((t) => anexos[t]?.length || jaNaFicha.has(t))).length;
 
   async function mesclar(alunoId: string) {
     setBuscandoMescla(true);
@@ -217,23 +217,24 @@ export function FormCadastro({
     por("nascimento", d.nascimento);
     por("email", d.email);
     por("genero", d.genero);
-    por("escolaridade", d.escolaridade);
     por("origem_id", d.origem_id);
     por("interesse_outro_curso", d.interesse_outro_curso);
     setMesclado(d);
   }
 
-  function anexar(tipoId: string, arquivo: File) {
-    if (!TIPO_ACEITO.test(arquivo.type)) {
-      setAviso(`${arquivo.name}: envie PDF ou foto (JPG, PNG, WEBP ou HEIC).`);
-      return;
-    }
-    if (arquivo.size > LIMITE_ARQUIVO) {
-      setAviso(`${arquivo.name}: o limite é 25 MB por arquivo.`);
+  // Vários arquivos por documento (ex.: frente e verso); cada escolha soma aos anteriores.
+  function anexar(tipoId: string, arquivos: File[]) {
+    const ruim = arquivos.find((a) => !TIPO_ACEITO.test(a.type) || a.size > LIMITE_ARQUIVO);
+    if (ruim) {
+      setAviso(
+        TIPO_ACEITO.test(ruim.type)
+          ? `${ruim.name}: o limite é 25 MB por arquivo.`
+          : `${ruim.name}: envie PDF ou foto (JPG, PNG, WEBP ou HEIC).`,
+      );
       return;
     }
     setAviso(null);
-    setAnexos((a) => ({ ...a, [tipoId]: arquivo }));
+    setAnexos((a) => ({ ...a, [tipoId]: [...(a[tipoId] ?? []), ...arquivos] }));
   }
 
   function tirarAnexo(tipoId: string) {
@@ -288,7 +289,7 @@ export function FormCadastro({
       setSalvando(false);
       return;
     }
-    const lista = Object.entries(anexos);
+    const lista = Object.entries(anexos).flatMap(([tipoId, arquivos]) => arquivos.map((arquivo) => [tipoId, arquivo] as const));
     const falhas: string[] = [];
     for (const [k, [tipoId, arquivo]] of lista.entries()) {
       try {
@@ -611,10 +612,6 @@ export function FormCadastro({
                 </select>
               </label>
               <label className={rotulo}>
-                Escolaridade
-                <input name="escolaridade" maxLength={100} className={campo} />
-              </label>
-              <label className={rotulo}>
                 Como conheceu a escola *
                 <select name="origem_id" required className={campo} defaultValue="">
                   <option value="" disabled>
@@ -881,7 +878,7 @@ export function FormCadastro({
               </div>
               <ul className="flex flex-col divide-y divide-[#eef1f6]">
                 {exigidos.map((e) => {
-                  const escolhido = e.tipos.find((t) => anexos[t]);
+                  const escolhido = e.tipos.find((t) => anexos[t]?.length);
                   const naFicha = e.tipos.find((t) => jaNaFicha.has(t));
                   const tipoAtual = escolhaExigencia[e.id] ?? e.tipos[0];
                   return (
@@ -895,7 +892,11 @@ export function FormCadastro({
                       {!escolhido && naFicha ? (
                         <span className="font-semibold text-sucesso">✓ Já está na ficha ({nomeTipo(naFicha)})</span>
                       ) : escolhido ? (
-                        <ArquivoEscolhido rotulo={`${nomeTipo(escolhido)}: ${anexos[escolhido].name}`} aoTirar={() => tirarAnexo(escolhido)} />
+                        <ArquivoEscolhido
+                          rotulo={`${nomeTipo(escolhido)}: ${descreverArquivos(anexos[escolhido])}`}
+                          aoTirar={() => tirarAnexo(escolhido)}
+                          aoSomar={(l) => anexar(escolhido, l)}
+                        />
                       ) : (
                         <span className="flex flex-wrap items-center justify-end gap-2">
                           <span className="font-semibold text-alerta">Pendente</span>
@@ -913,7 +914,7 @@ export function FormCadastro({
                               ))}
                             </select>
                           )}
-                          <EscolherArquivo aoEscolher={(f) => anexar(tipoAtual, f)} />
+                          <EscolherArquivo aoEscolher={(l) => anexar(tipoAtual, l)} />
                         </span>
                       )}
                     </li>
@@ -931,10 +932,14 @@ export function FormCadastro({
                     .map((t) => (
                       <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         {t.nome}
-                        {anexos[t.id] ? (
-                          <ArquivoEscolhido rotulo={anexos[t.id].name} aoTirar={() => tirarAnexo(t.id)} />
+                        {anexos[t.id]?.length ? (
+                          <ArquivoEscolhido
+                            rotulo={descreverArquivos(anexos[t.id])}
+                            aoTirar={() => tirarAnexo(t.id)}
+                            aoSomar={(l) => anexar(t.id, l)}
+                          />
                         ) : (
-                          <EscolherArquivo aoEscolher={(f) => anexar(t.id, f)} />
+                          <EscolherArquivo aoEscolher={(l) => anexar(t.id, l)} />
                         )}
                       </li>
                     ))}
@@ -1009,7 +1014,11 @@ export function FormCadastro({
   );
 }
 
-function EscolherArquivo({ aoEscolher }: { aoEscolher: (arquivo: File) => void }) {
+function descreverArquivos(lista: File[]) {
+  return lista.length === 1 ? lista[0].name : `${lista.length} arquivos`;
+}
+
+function EscolherArquivo({ aoEscolher, rotulo = "Anexar" }: { aoEscolher: (arquivos: File[]) => void; rotulo?: string }) {
   const entrada = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -1017,10 +1026,11 @@ function EscolherArquivo({ aoEscolher }: { aoEscolher: (arquivo: File) => void }
         ref={entrada}
         type="file"
         hidden
+        multiple
         accept="application/pdf,image/*"
         onChange={(e) => {
-          const arquivo = e.target.files?.[0];
-          if (arquivo) aoEscolher(arquivo);
+          const lista = Array.from(e.target.files ?? []);
+          if (lista.length) aoEscolher(lista);
           e.target.value = "";
         }}
       />
@@ -1029,18 +1039,19 @@ function EscolherArquivo({ aoEscolher }: { aoEscolher: (arquivo: File) => void }
         onClick={() => entrada.current?.click()}
         className="rounded-lg px-2.5 py-1.5 font-semibold text-azul hover:bg-azul-claro"
       >
-        Anexar
+        {rotulo}
       </button>
     </>
   );
 }
 
-function ArquivoEscolhido({ rotulo, aoTirar }: { rotulo: string; aoTirar: () => void }) {
+function ArquivoEscolhido({ rotulo, aoTirar, aoSomar }: { rotulo: string; aoTirar: () => void; aoSomar: (arquivos: File[]) => void }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span className="truncate font-semibold text-sucesso" title={rotulo}>
         ✓ {rotulo}
       </span>
+      <EscolherArquivo aoEscolher={aoSomar} rotulo="+ Arquivo" />
       <button type="button" onClick={aoTirar} className="shrink-0 text-sm font-semibold text-perigo hover:underline">
         Tirar
       </button>

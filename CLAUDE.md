@@ -187,6 +187,13 @@ PUSH_CRON_SEGREDO=
   usado em ficha (matrícula, aluno, documento ou exigência) não sai e a tela diz onde é usado; o banco também barra (FK).
   Exigências também se excluem. Opção "Sem informação" em Como conheceu, para cadastros antigos.
 
+- Ajustes de 26/12/2026 (a pedido do usuário): documento aceita vários arquivos (ex.: frente e verso; cada envio é uma
+  linha em `documentos`, nada é trocado; "Conferido" vale para todos os arquivos do documento). Contrato e Declaração de
+  reserva de vaga são tipos fixos (`tipos_documento.papel`, não saem nem mudam de papel; migration `contrato_reserva_vaga`):
+  ícones na coluna azul da ficha, abaixo da matrícula (verde anexado, vermelho contrato faltando, cinza reserva faltando;
+  tocar anexa direto no Drive). Contrato é exigência de todos os cursos (fica pendente). Campo escolaridade saiu das telas
+  (coluna `alunos.escolaridade` obsoleta).
+
 ## Fase 4: acompanhamento (concluída em 24/12/2026)
 
 ### Tarefas

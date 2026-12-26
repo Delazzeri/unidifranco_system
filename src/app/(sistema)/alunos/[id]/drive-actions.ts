@@ -104,24 +104,17 @@ export async function concluirDocumento(alunoId: string, tipoId: string, arquivo
   const arquivo = await arquivoDaPasta(arquivoId, pastaId).catch(() => null);
   if (!arquivo) return { ok: false, erro: "O arquivo não foi encontrado na pasta do aluno." };
 
-  const { data: atual } = await supabase
-    .from("documentos")
-    .select("id, drive_file_id")
-    .eq("aluno_id", alunoId)
-    .eq("tipo_id", tipoId)
-    .is("matricula_id", null)
-    .maybeSingle();
-  const dados = { status: "enviado" as const, drive_file_id: arquivo.id, enviado_em: new Date().toISOString() };
-  const { error } = atual
-    ? await supabase.from("documentos").update(dados).eq("id", atual.id)
-    : await supabase.from("documentos").insert({ ...dados, aluno_id: alunoId, tipo_id: tipoId });
+  // Um documento pode ter vários arquivos (ex.: frente e verso): cada envio é uma linha nova.
+  const { error } = await supabase.from("documentos").insert({
+    aluno_id: alunoId,
+    tipo_id: tipoId,
+    status: "enviado",
+    drive_file_id: arquivo.id,
+    enviado_em: new Date().toISOString(),
+  });
   if (error) {
     await moverParaLixeira(arquivo.id).catch(() => undefined);
     return { ok: false, erro: "Não foi possível registrar o documento." };
-  }
-  // Troca de arquivo: o anterior vai para a lixeira do Drive (recuperável por 30 dias).
-  if (atual?.drive_file_id && atual.drive_file_id !== arquivo.id) {
-    await moverParaLixeira(atual.drive_file_id).catch(() => undefined);
   }
   after(() => atualizarFichaPdf(supabase, alunoId));
   revalidatePath(`/alunos/${alunoId}`);
@@ -147,14 +140,14 @@ export async function concluirFoto(alunoId: string, arquivoId: string, tipo: Ent
   return { ok: true };
 }
 
-/** Conferido = alguém olhou o arquivo e está tudo certo. */
-export async function marcarConferido(alunoId: string, documentoId: string, conferido: boolean): Promise<Resposta> {
-  if (!UUID.test(alunoId) || !UUID.test(documentoId)) return { ok: false, erro: "Dados inválidos." };
+/** Conferido = alguém olhou os arquivos do documento e está tudo certo (vale para todos os arquivos dele). */
+export async function marcarConferido(alunoId: string, tipoId: string, conferido: boolean): Promise<Resposta> {
+  if (!UUID.test(alunoId) || !UUID.test(tipoId)) return { ok: false, erro: "Dados inválidos." };
   const supabase = await createClient();
   const { error } = await supabase
     .from("documentos")
     .update({ status: conferido ? "conferido" : "enviado" })
-    .eq("id", documentoId)
+    .eq("tipo_id", tipoId)
     .eq("aluno_id", alunoId)
     .neq("status", "pendente");
   if (error) return { ok: false, erro: "Não foi possível salvar." };

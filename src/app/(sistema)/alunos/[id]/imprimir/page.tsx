@@ -86,7 +86,6 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
             <Campo rotulo="Bairro" valor={aluno.bairro} />
             <Campo rotulo="CEP" valor={aluno.cep ? `${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}` : null} />
             <Campo rotulo="Gênero" valor={aluno.genero} />
-            <Campo rotulo="Escolaridade" valor={aluno.escolaridade} />
             <Campo rotulo="Como conheceu" valor={aluno.origem?.nome ?? aluno.como_conheceu} />
           </Grade>
         </Secao>

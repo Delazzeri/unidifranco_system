@@ -23,6 +23,7 @@ import {
 import { colunaFixa, painel, selo, subMenuItem, tituloPainel } from "@/components/estilos";
 import { SenhaPlataforma } from "./senha-plataforma";
 import { ExcluirAluno } from "./excluir-aluno";
+import { DocumentosFixos, type DocumentoFixo } from "./documentos-fixos";
 import { carregarExigencias, exigenciasDoAluno } from "@/lib/exigencias";
 
 export const metadata: Metadata = { title: "Ficha do aluno" };
@@ -77,7 +78,7 @@ async function Ficha({
         )
         .eq("aluno_id", id)
         .order("data_inicio"),
-      supabase.from("tipos_documento").select("id, nome").order("nome"),
+      supabase.from("tipos_documento").select("id, nome, papel").order("nome"),
       supabase.from("documentos").select("id, tipo_id, status, drive_file_id, enviado_em").eq("aluno_id", id),
       carregarExigencias(supabase),
       supabase
@@ -95,6 +96,12 @@ async function Ficha({
 
   const nomes = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
   const entregues = new Map((documentos ?? []).filter((d) => d.status !== "pendente").map((d) => [d.tipo_id, d]));
+  // Vários arquivos por documento (ex.: frente e verso), do mais antigo para o mais novo.
+  const arquivosDoTipo = new Map<string, NonNullable<typeof documentos>>();
+  for (const d of [...(documentos ?? [])].sort((a, b) => (a.enviado_em ?? "").localeCompare(b.enviado_em ?? ""))) {
+    if (d.status === "pendente" || !d.drive_file_id) continue;
+    arquivosDoTipo.set(d.tipo_id, [...(arquivosDoTipo.get(d.tipo_id) ?? []), d]);
+  }
   const nomeTipo = new Map((tipos ?? []).map((t) => [t.id, t.nome]));
   // Exigidos pelos cursos do aluno; depois os entregues; o resto fica recolhido.
   const exigidos = exigenciasDoAluno(exigencias, matriculas ?? [], new Set(entregues.keys()));
@@ -102,6 +109,10 @@ async function Ficha({
   const docsEntregues = (tipos ?? []).filter((t) => entregues.has(t.id));
   const docsOutros = (tipos ?? []).filter((t) => !entregues.has(t.id));
   const drivePronto = driveConfigurado();
+  const fixos: DocumentoFixo[] = (["contrato", "reserva_vaga"] as const).flatMap((papel) => {
+    const t = (tipos ?? []).find((x) => x.papel === papel);
+    return t ? [{ tipoId: t.id, papel, entregue: entregues.has(t.id) }] : [];
+  });
   const whatsapp = aluno.telefone ? `https://api.whatsapp.com/send?phone=55${somenteDigitos(aluno.telefone)}` : null;
   const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
 
@@ -280,6 +291,7 @@ async function Ficha({
                             destino="documento"
                             tipoId={t}
                             rotulo={e.tipos.length > 1 ? (nomeTipo.get(t) ?? "Anexar") : "Anexar"}
+                            varios
                           />
                         ))}
                     </span>
@@ -302,23 +314,25 @@ async function Ficha({
               <ul className="flex flex-col divide-y divide-[#eef1f6]">
                 {docsEntregues.map((t) => {
                   const doc = entregues.get(t.id)!;
+                  const arquivos = arquivosDoTipo.get(t.id) ?? [];
                   return (
                     <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                       <span>{t.nome}</span>
                       <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                         <span className="font-semibold text-sucesso">Entregue {doc.enviado_em ? `em ${formatarData(doc.enviado_em)}` : ""}</span>
-                        {doc.drive_file_id && (
+                        {arquivos.map((a, i) => (
                           <a
-                            href={`https://drive.google.com/file/d/${doc.drive_file_id}/view`}
+                            key={a.id}
+                            href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-semibold text-azul hover:underline"
                           >
-                            Ver
+                            {arquivos.length > 1 ? `Ver ${i + 1}` : "Ver"}
                           </a>
-                        )}
-                        <BotaoConferido alunoId={aluno.id} documentoId={doc.id} conferido={doc.status === "conferido"} />
-                        {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Trocar" />}
+                        ))}
+                        <BotaoConferido alunoId={aluno.id} tipoId={t.id} conferido={doc.status === "conferido"} />
+                        {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="+ Arquivo" varios />}
                       </span>
                     </li>
                   );
@@ -335,7 +349,7 @@ async function Ficha({
                     {t.nome}
                     <span className="flex items-center gap-3">
                       Não entregue
-                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Anexar" />}
+                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Anexar" varios />}
                     </span>
                   </li>
                 ))}
@@ -451,6 +465,7 @@ async function Ficha({
           <h1 className="font-titulo text-xl font-semibold">{aluno.nome}</h1>
           <p className="text-[#d8e9f6]">Matrícula {numeroMatricula(aluno.matricula_numero)}</p>
         </div>
+        {fixos.length > 0 && <DocumentosFixos alunoId={aluno.id} itens={fixos} drivePronto={drivePronto} />}
         <dl className="mt-1 flex w-full flex-col gap-2 text-left">
           <Dado rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
           <Dado rotulo="WhatsApp" valor={formatarTelefone(aluno.telefone)} />

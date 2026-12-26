@@ -789,6 +789,7 @@ export type Database = {
           id: string
           nome: string
           obrigatorio: boolean
+          papel: string | null
         }
         ComputedFields: never
         Insert: {
@@ -796,12 +797,14 @@ export type Database = {
           id?: string
           nome: string
           obrigatorio?: boolean
+          papel?: string | null
         }
         Update: {
           curso_id?: string | null
           id?: string
           nome?: string
           obrigatorio?: boolean
+          papel?: string | null
         }
         Relationships: [
           {

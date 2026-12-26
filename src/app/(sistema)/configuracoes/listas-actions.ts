@@ -116,6 +116,10 @@ export async function excluirItem(lista: string, id: string): Promise<Resultado>
   const supabase = await createClient();
   const { data: item } = await supabase.from(lista).select("nome").eq("id", id).maybeSingle();
   if (!item) return { erro: "Item não encontrado." };
+  if (lista === "tipos_documento") {
+    const { data: fixo } = await supabase.from("tipos_documento").select("papel").eq("id", id).maybeSingle();
+    if (fixo?.papel) return { erro: `Não dá para excluir: “${item.nome}” é fixo do sistema (ícone na ficha do aluno).` };
+  }
 
   const uso = await usoDoItem(supabase, lista, id);
   if (uso) return { erro: `Não dá para excluir: ${ROTULO[lista].toLowerCase()} “${item.nome}” ${uso}. Troque nessas fichas antes.` };

@@ -68,7 +68,7 @@ export function EnviarDrive({
   );
 }
 
-export function BotaoConferido({ alunoId, documentoId, conferido }: { alunoId: string; documentoId: string; conferido: boolean }) {
+export function BotaoConferido({ alunoId, tipoId, conferido }: { alunoId: string; tipoId: string; conferido: boolean }) {
   const [pendente, iniciar] = useTransition();
   return (
     <label className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-suave">
@@ -79,7 +79,7 @@ export function BotaoConferido({ alunoId, documentoId, conferido }: { alunoId: s
         onChange={(e) => {
           const marcado = e.target.checked;
           iniciar(async () => {
-            await marcarConferido(alunoId, documentoId, marcado);
+            await marcarConferido(alunoId, tipoId, marcado);
           });
         }}
         className="h-4 w-4 accent-azul"
