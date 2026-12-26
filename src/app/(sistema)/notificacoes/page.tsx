@@ -28,12 +28,15 @@ async function Conteudo() {
   const supabase = await createClient();
   const [ativos, { data: aparelhos }] = await Promise.all([
     tiposAtivos(supabase, perfil.id),
-    supabase.from("push_inscricoes").select("id, endpoint, aparelho, criado_em, ultimo_envio_em").order("criado_em"),
+    supabase.from("push_inscricoes").select("id, usuario_id, endpoint, aparelho, criado_em, ultimo_envio_em, usuario:perfis(nome)").order("criado_em"),
   ]);
   return (
     <>
       <FormPreferencias ativos={[...ativos]} />
-      <PushAparelho aparelhos={aparelhos ?? []} />
+      <PushAparelho
+        usuarioId={perfil.id}
+        aparelhos={(aparelhos ?? []).map(({ usuario, ...a }) => ({ ...a, dono: usuario?.nome ?? "—" }))}
+      />
     </>
   );
 }

@@ -6,7 +6,15 @@ import { formatarData } from "@/lib/formatos";
 import { painel, tituloPainel } from "@/components/estilos";
 import { enviarTeste, inscreverAparelho, removerAparelho, type Resultado } from "./push-actions";
 
-export type Aparelho = { id: string; endpoint: string; aparelho: string | null; criado_em: string; ultimo_envio_em: string | null };
+export type Aparelho = {
+  id: string;
+  usuario_id: string;
+  dono: string;
+  endpoint: string;
+  aparelho: string | null;
+  criado_em: string;
+  ultimo_envio_em: string | null;
+};
 
 type Estado = "verificando" | "sem-suporte" | "iphone-instalar" | "bloqueado" | "pronto";
 
@@ -40,7 +48,7 @@ async function registrar() {
 }
 
 // Notificações no aparelho (Web Push): ativar neste aparelho, testar e ver/remover os aparelhos da conta.
-export function PushAparelho({ aparelhos }: { aparelhos: Aparelho[] }) {
+export function PushAparelho({ aparelhos, usuarioId }: { aparelhos: Aparelho[]; usuarioId: string }) {
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>("verificando");
   const [meuEndpoint, setMeuEndpoint] = useState<string | null>(null);
@@ -181,19 +189,20 @@ export function PushAparelho({ aparelhos }: { aparelhos: Aparelho[] }) {
 
       {aparelhos.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-bold tracking-wider text-suave uppercase">Aparelhos ativados</h3>
+          <h3 className="text-sm font-bold tracking-wider text-suave uppercase">Aparelhos ativados na equipe</h3>
           <ul className="flex flex-col divide-y divide-[#eef1f6]">
             {aparelhos.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <span className="min-w-0">
-                  <b className="font-semibold">{a.aparelho ?? "Aparelho"}</b>
-                  {a.endpoint === meuEndpoint && <span className="ml-2 text-sm text-azul">(este)</span>}
+                  <b className="font-semibold">{a.dono}</b>
+                  <span className="text-suave"> · {a.aparelho ?? "Aparelho"}</span>
+                  {a.endpoint === meuEndpoint && <span className="ml-2 text-sm font-semibold text-azul">(este aparelho)</span>}
                   <span className="block text-sm text-suave">
                     Ativado em {formatarData(a.criado_em)}
                     {a.ultimo_envio_em ? ` · último envio ${formatarData(a.ultimo_envio_em)}` : ""}
                   </span>
                 </span>
-                {a.endpoint !== meuEndpoint && (
+                {a.usuario_id === usuarioId && a.endpoint !== meuEndpoint && (
                   <button type="button" onClick={() => executar(() => removerAparelho({ id: a.id }))} disabled={ocupado} className="text-sm font-semibold text-perigo hover:underline disabled:opacity-60">
                     Remover
                   </button>

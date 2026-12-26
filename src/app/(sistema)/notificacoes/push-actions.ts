@@ -76,14 +76,15 @@ export async function removerAparelho(alvo: { endpoint?: string; id?: string }):
 
 /** Manda uma notificação de teste para todos os aparelhos do usuário. */
 export async function enviarTeste(): Promise<Resultado> {
-  const { supabase, id } = await usuarioAtivo();
+  const { id } = await usuarioAtivo();
   if (!id) return { erro: "Sessão expirada. Entre de novo." };
   if (!pushConfigurado()) return { erro: "Notificações no aparelho ainda não configuradas no servidor." };
 
-  const { data: aparelhos } = await supabase.from("push_inscricoes").select("id, endpoint, p256dh, auth");
+  // As chaves dos aparelhos não são lidas pela API: o servidor busca só os aparelhos deste usuário.
+  const admin = createAdminClient();
+  const { data: aparelhos } = await admin.from("push_inscricoes").select("id, endpoint, p256dh, auth").eq("usuario_id", id);
   if (!aparelhos?.length) return { erro: "Nenhum aparelho ativado." };
 
-  const admin = createAdminClient();
   const hoje = hojeISO();
   const { count } = await admin
     .from("push_envios")

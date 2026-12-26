@@ -254,7 +254,10 @@ PUSH_CRON_SEGREDO=
   `push-resumo-diario` às 12h UTC; `definir_segredo_push` só para service_role). Código: `src/lib/push.ts`,
   `src/lib/supabase/admin.ts` (chave secreta, só servidor), `src/app/api/push/resumo/route.ts`, `public/sw.js`,
   `src/app/manifest.ts`, ícones em `public/icones/`, quadro "Notificações no aparelho" em `/notificacoes`.
-- Pendente do usuário: rodar o script, copiar as 3 variáveis para a Vercel e testar nos aparelhos.
+- Lista de aparelhos visível para toda a equipe, com o nome de quem ativou; incluir e remover só os próprios. As
+  chaves dos aparelhos (p256dh, auth) não são lidas pela API (grant por coluna), só pelo servidor
+  (migration `fase6_push_lista_equipe`). `SUPABASE_SECRET_KEY` também precisa estar na Vercel.
+- 26/12/2026: script rodado, variáveis na Vercel, iPhone ativado. Falta: teste chegando em cada aparelho e o 1º resumo das 9h.
 
 ### Pronto quando
 - "Enviar teste" chega no computador, no Android e no iPhone instalado.
