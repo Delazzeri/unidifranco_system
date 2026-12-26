@@ -2,7 +2,7 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Execute **somente a Fase 5**. Não antecipe fases. (Fases 1, 3 e 4 concluídas em 24/12/2026; Fase 5 autorizada pelo usuário.)
+- Fases 1, 3, 4 e 5 concluídas (5 em 26/12/2026). **Fase 6 em discussão: não implementar até o usuário aprovar o plano.**
 - Fase 2: Drive autorizado na conta da escola em 24/12/2026 (pasta `ALUNOS` criada; variáveis na Vercel). Falha no Drive
   nunca impede o cadastro. Partes do Drive da Fase 3 feitas em 24/12/2026, a pedido do usuário.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
@@ -214,7 +214,7 @@ PLATAFORMA_CHAVE=
   outros tipos ficam até serem resolvidos ou feitos. Atrasados vêm primeiro, em vermelho; o balão volta a cada dia de
   atraso (visto guardado com o número de dias).
 
-## Fase 5: dashboards (iniciada em 24/12/2026)
+## Fase 5: dashboards (concluída em 26/12/2026)
 
 ### Decisões (24/12/2026)
 - Só números agregados, calculados no banco por `painel_dashboard(de, ate, polo)` (security invoker, RLS vale;
