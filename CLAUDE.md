@@ -171,6 +171,9 @@ PLATAFORMA_CHAVE=
 - Entrega do certificado (26/12/2026, migration `fase3_entrega_certificado_termo`): `fotos_entrega.tipo` = foto (aluno com
   o certificado), certificado ou termo (autorização de uso de imagem nas redes); todos aceitam imagem ou PDF. Sem termo
   e com fotos, a ficha avisa para não divulgar.
+- Listas de Configurações (26/12/2026, migration `fase3_listas_excluir`): sem "desativar"; excluir com confirmação. Item
+  usado em ficha (matrícula, aluno, documento ou exigência) não sai e a tela diz onde é usado; o banco também barra (FK).
+  Exigências também se excluem. Opção "Sem informação" em Como conheceu, para cadastros antigos.
 
 ## Fase 4: acompanhamento (concluída em 24/12/2026)
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { adicionarItem, alternarAtivo, renomearItem, type Lista } from "./listas-actions";
+import { adicionarItem, excluirItem, renomearItem, type Lista } from "./listas-actions";
 import { painel } from "@/components/estilos";
 import { BotaoIcone, CabecalhoCard, ICONE, acoesNoHover } from "./pecas";
 
@@ -13,7 +13,7 @@ function normalizar(texto: string) {
 }
 
 // Lista editável: "+" ao lado do título abre a inclusão; busca só em lista longa;
-// ações (renomear, desativar) em ícones que aparecem ao passar o mouse.
+// ações (renomear, excluir com confirmação) em ícones que aparecem ao passar o mouse.
 export function ListaEditavel({
   lista,
   titulo,
@@ -24,7 +24,6 @@ export function ListaEditavel({
   topo,
   vazio = "Nenhum item ainda.",
   colunas = false,
-  podeDesativar = true,
 }: {
   lista: Lista;
   titulo: string;
@@ -35,15 +34,13 @@ export function ListaEditavel({
   topo?: ReactNode;
   vazio?: string;
   colunas?: boolean;
-  podeDesativar?: boolean;
 }) {
   const [busca, setBusca] = useState("");
   const [incluindo, setIncluindo] = useState(false);
 
   const termo = normalizar(busca);
   const filtra = (i: Item) => !termo || normalizar(i.nome).includes(termo);
-  const ativos = itens.filter((i) => i.ativo && filtra(i));
-  const inativos = itens.filter((i) => !i.ativo && filtra(i));
+  const visiveis = itens.filter(filtra);
   const grade = `grid gap-x-6 ${colunas ? "sm:grid-cols-2" : ""}`;
 
   return (
@@ -71,22 +68,12 @@ export function ListaEditavel({
       {incluindo && <NovoItem lista={lista} cursoId={cursoId} rotulo={rotuloNovo} existentes={itens} aoTerminar={() => setIncluindo(false)} />}
 
       <ul className={`${grade} max-h-[26rem] content-start overflow-y-auto`}>
-        {ativos.map((item) => (
-          <Linha key={item.id} lista={lista} item={item} podeDesativar={podeDesativar} />
+        {visiveis.map((item) => (
+          <Linha key={item.id} lista={lista} item={item} />
         ))}
-        {ativos.length === 0 && !incluindo && <li className="py-2 text-sm text-suave">{termo ? "Nada encontrado." : vazio}</li>}
+        {visiveis.length === 0 && !incluindo && <li className="py-2 text-sm text-suave">{termo ? "Nada encontrado." : vazio}</li>}
       </ul>
 
-      {inativos.length > 0 && (
-        <details className="border-t border-[#eef1f6] pt-3">
-          <summary className="cursor-pointer text-sm font-semibold text-suave hover:text-marinho">Desativados ({inativos.length})</summary>
-          <ul className={`mt-1 ${grade}`}>
-            {inativos.map((item) => (
-              <Linha key={item.id} lista={lista} item={item} podeDesativar={podeDesativar} />
-            ))}
-          </ul>
-        </details>
-      )}
     </section>
   );
 }
@@ -173,8 +160,9 @@ function NovoItem({
   return <CampoNome valor={nome} aoMudar={setNome} aoSalvar={salvar} aoCancelar={aoTerminar} rotulo={rotulo} ocupado={ocupado} erro={erro} />;
 }
 
-function Linha({ lista, item, podeDesativar }: { lista: Lista; item: Item; podeDesativar: boolean }) {
+function Linha({ lista, item }: { lista: Lista; item: Item }) {
   const [editando, setEditando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [nome, setNome] = useState(item.nome);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
@@ -199,12 +187,13 @@ function Linha({ lista, item, podeDesativar }: { lista: Lista; item: Item; podeD
     });
   }
 
-  function alternar() {
-    const dados = new FormData();
-    dados.set("lista", lista);
-    dados.set("id", item.id);
-    dados.set("ativo", String(!item.ativo));
-    iniciar(() => alternarAtivo(dados));
+  function excluir() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await excluirItem(lista, item.id);
+      setErro(r.erro);
+      setConfirmando(false);
+    });
   }
 
   if (editando) {
@@ -215,26 +204,41 @@ function Linha({ lista, item, podeDesativar }: { lista: Lista; item: Item; podeD
     );
   }
 
+  if (confirmando) {
+    return (
+      <li className="flex min-h-11 flex-wrap items-center gap-2 border-b border-[#eef1f6] bg-perigo-claro/60 px-2 py-1.5">
+        <span className="min-w-0 flex-1 text-[15px]">
+          Excluir <b>{item.nome}</b>?
+        </span>
+        <button type="button" onClick={excluir} disabled={ocupado} className="h-8 rounded-lg bg-perigo px-3 text-sm font-semibold text-white hover:bg-[#962020] disabled:opacity-60">
+          {ocupado ? "Excluindo…" : "Excluir"}
+        </button>
+        <button type="button" onClick={() => setConfirmando(false)} disabled={ocupado} className="h-8 rounded-lg px-3 text-sm font-semibold text-suave hover:bg-white">
+          Cancelar
+        </button>
+      </li>
+    );
+  }
+
   return (
-    <li className="group flex h-11 items-center gap-2 border-b border-[#eef1f6]">
-      <button
-        type="button"
-        onClick={() => item.ativo && setEditando(true)}
-        title={item.nome}
-        className={`min-w-0 flex-1 truncate text-left text-[15px] ${item.ativo ? "hover:text-azul" : "cursor-default text-suave line-through"}`}
-      >
-        {item.nome}
-      </button>
-      <span className={`${acoesNoHover} ${ocupado ? "opacity-100" : ""}`}>
-        {item.ativo ? (
-          <>
-            <BotaoIcone rotulo="Renomear" icone={ICONE.lapis} onClick={() => setEditando(true)} />
-            {podeDesativar && <BotaoIcone rotulo="Desativar" icone={ICONE.desativar} onClick={alternar} perigo />}
-          </>
-        ) : (
-          <BotaoIcone rotulo="Reativar" icone={ICONE.reativar} onClick={alternar} />
-        )}
-      </span>
+    <li className="border-b border-[#eef1f6]">
+      <div className="group flex h-11 items-center gap-2">
+        <button type="button" onClick={() => setEditando(true)} title={item.nome} className="min-w-0 flex-1 truncate text-left text-[15px] hover:text-azul">
+          {item.nome}
+        </button>
+        <span className={`${acoesNoHover} ${ocupado ? "opacity-100" : ""}`}>
+          <BotaoIcone rotulo="Renomear" icone={ICONE.lapis} onClick={() => setEditando(true)} />
+          <BotaoIcone rotulo="Excluir" icone={ICONE.lixeira} onClick={() => setConfirmando(true)} perigo />
+        </span>
+      </div>
+      {erro && (
+        <p role="alert" className="mb-2 flex items-start gap-2 rounded-lg bg-perigo-claro px-3 py-2 text-sm text-perigo">
+          <span className="flex-1">{erro}</span>
+          <button type="button" onClick={() => setErro(null)} aria-label="Fechar aviso" className="font-bold">
+            ×
+          </button>
+        </p>
+      )}
     </li>
   );
 }

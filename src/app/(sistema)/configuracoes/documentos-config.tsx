@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { alternarExigencia, salvarExigencia, type Resultado } from "./listas-actions";
+import { excluirExigencia, salvarExigencia, type Resultado } from "./listas-actions";
 import { campo, botaoPrimario, botaoSecundario, painel } from "@/components/estilos";
 import type { Exigencia } from "@/lib/exigencias";
 import { ListaEditavel } from "./lista-editavel";
@@ -12,7 +12,7 @@ type Curso = { id: string; nome: string };
 
 const inicial: Resultado = { erro: null };
 
-// Documentos que podem ser anexados na ficha (lista livre; não se desativa, só renomeia).
+// Documentos que podem ser anexados na ficha (lista livre; só sai se não estiver em uso).
 export function DocumentosConfig({ tipos }: { tipos: Tipo[] }) {
   return (
     <ListaEditavel
@@ -21,7 +21,6 @@ export function DocumentosConfig({ tipos }: { tipos: Tipo[] }) {
       descricao="Tudo o que pode ser anexado na ficha. Quais são exigidos fica no quadro ao lado."
       rotuloNovo="Novo documento"
       itens={tipos.map((t) => ({ ...t, ativo: true }))}
-      podeDesativar={false}
     />
   );
 }
@@ -31,8 +30,7 @@ export function ExigenciasConfig({ exigencias, tipos, cursos }: { exigencias: Ex
   const [criando, setCriando] = useState(false);
   const nomeTipo = new Map(tipos.map((t) => [t.id, t.nome]));
   const nomeCurso = new Map(cursos.map((c) => [c.id, c.nome]));
-  const ativas = exigencias.filter((e) => e.ativo);
-  const inativas = exigencias.filter((e) => !e.ativo);
+  const ativas = exigencias;
   const linha = (e: Exigencia) => (
     <LinhaExigencia key={e.id} exigencia={e} tipos={tipos} cursos={cursos} nomeTipo={nomeTipo} nomeCurso={nomeCurso} />
   );
@@ -55,12 +53,6 @@ export function ExigenciasConfig({ exigencias, tipos, cursos }: { exigencias: Ex
         {ativas.map(linha)}
         {ativas.length === 0 && !criando && <li className="py-2 text-sm text-suave">Nenhuma exigência ainda.</li>}
       </ul>
-      {inativas.length > 0 && (
-        <details className="border-t border-[#eef1f6] pt-3">
-          <summary className="cursor-pointer text-sm font-semibold text-suave hover:text-marinho">Desativadas ({inativas.length})</summary>
-          <ul className="mt-1 flex flex-col">{inativas.map(linha)}</ul>
-        </details>
-      )}
     </section>
   );
 }
@@ -79,6 +71,8 @@ function LinhaExigencia({
   nomeCurso: Map<string, string>;
 }) {
   const [editando, setEditando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
   if (editando) {
     return (
@@ -90,31 +84,43 @@ function LinhaExigencia({
   const aceitos = e.tipos.map((t) => nomeTipo.get(t)).filter(Boolean).sort();
   const onde = e.todos_cursos ? "Todos os cursos" : e.cursos.map((c) => nomeCurso.get(c)).filter(Boolean).sort().join(", ");
 
-  function alternar() {
-    const dados = new FormData();
-    dados.set("id", e.id);
-    dados.set("ativo", String(!e.ativo));
-    iniciar(() => alternarExigencia(dados));
+  function excluir() {
+    iniciar(async () => {
+      const r = await excluirExigencia(e.id);
+      setErro(r.erro);
+      setConfirmando(false);
+    });
+  }
+
+  if (confirmando) {
+    return (
+      <li className="flex flex-wrap items-center gap-2 border-b border-[#eef1f6] bg-perigo-claro/60 px-2 py-3">
+        <span className="min-w-0 flex-1">
+          Excluir a exigência <b>{e.nome}</b>? Ela deixa de aparecer como pendência nas fichas.
+        </span>
+        <button type="button" onClick={excluir} disabled={ocupado} className="h-8 rounded-lg bg-perigo px-3 text-sm font-semibold text-white hover:bg-[#962020] disabled:opacity-60">
+          {ocupado ? "Excluindo…" : "Excluir"}
+        </button>
+        <button type="button" onClick={() => setConfirmando(false)} disabled={ocupado} className="h-8 rounded-lg px-3 text-sm font-semibold text-suave hover:bg-white">
+          Cancelar
+        </button>
+      </li>
+    );
   }
 
   return (
     <li className="group flex items-start justify-between gap-3 border-b border-[#eef1f6] py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className={e.ativo ? "font-semibold" : "font-semibold text-suave line-through"}>{e.nome}</span>
+        <span className="font-semibold">{e.nome}</span>
         <span className="text-sm text-suave">
           {onde || "nenhum curso"} · {aceitos.length > 1 ? "serve " : ""}
           {aceitos.join(", ")}
         </span>
+        {erro && <span role="alert" className="text-sm font-semibold text-perigo">{erro}</span>}
       </div>
       <span className={`${acoesNoHover} ${ocupado ? "opacity-100" : ""}`}>
-        {e.ativo ? (
-          <>
-            <BotaoIcone rotulo="Editar" icone={ICONE.lapis} onClick={() => setEditando(true)} />
-            <BotaoIcone rotulo="Desativar" icone={ICONE.desativar} onClick={alternar} perigo />
-          </>
-        ) : (
-          <BotaoIcone rotulo="Reativar" icone={ICONE.reativar} onClick={alternar} />
-        )}
+        <BotaoIcone rotulo="Editar" icone={ICONE.lapis} onClick={() => setEditando(true)} />
+        <BotaoIcone rotulo="Excluir" icone={ICONE.lixeira} onClick={() => setConfirmando(true)} perigo />
       </span>
     </li>
   );

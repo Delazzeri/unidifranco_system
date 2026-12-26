@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-// Listas editáveis pela equipe. Nada é excluído: item fora de uso é desativado
-// (some das opções do cadastro, mas continua nos alunos antigos).
+// Listas editáveis pela equipe. Item ligado a alguma ficha não pode ser excluído:
+// a tela diz onde ele é usado (e o banco também barra, pelas chaves estrangeiras).
 const LISTAS = ["polos", "vendedores", "origens", "instituicoes_certificadoras", "habilitacoes", "tipos_documento"] as const;
 export type Lista = (typeof LISTAS)[number];
 
@@ -62,18 +62,72 @@ export async function renomearItem(_: Resultado, formData: FormData): Promise<Re
   return { erro: null };
 }
 
-export async function alternarAtivo(formData: FormData): Promise<void> {
-  const lista = formData.get("lista");
-  const id = String(formData.get("id") ?? "");
-  const ativo = formData.get("ativo") === "true";
-  if (!listaValida(lista) || lista === "tipos_documento" || !id) return;
+const UUID = /^[0-9a-f-]{36}$/i;
 
-  const supabase = await createClient();
-  await supabase.from(lista).update({ ativo }).eq("id", id);
-  revalidatePath("/", "layout");
+const ROTULO: Record<Lista, string> = {
+  polos: "O polo",
+  vendedores: "O vendedor",
+  origens: "A opção",
+  instituicoes_certificadoras: "A instituição",
+  habilitacoes: "O curso específico",
+  tipos_documento: "O documento",
+};
+
+type Aluno = { nome: string; matricula_numero: number } | null;
+
+// "nº 12 João da Silva, nº 15 Maria Souza e mais 3"
+function listarAlunos(alunos: Aluno[], total: number): string {
+  const vistos = new Map<string, string>();
+  for (const a of alunos) if (a) vistos.set(String(a.matricula_numero), `nº ${a.matricula_numero} ${a.nome}`);
+  const nomes = [...vistos.values()];
+  const resto = total - alunos.length;
+  return nomes.join(", ") + (resto > 0 ? ` e mais ${resto}` : "");
 }
 
-const UUID = /^[0-9a-f-]{36}$/i;
+/** Onde o item é usado; null = livre para excluir. */
+async function usoDoItem(supabase: Awaited<ReturnType<typeof createClient>>, lista: Lista, id: string): Promise<string | null> {
+  const MAX = 5;
+  if (lista === "origens") {
+    const { data, count } = await supabase.from("alunos").select("nome, matricula_numero", { count: "exact" }).eq("origem_id", id).limit(MAX);
+    return count ? `está vinculada ${count === 1 ? "ao aluno" : "aos alunos"} ${listarAlunos(data ?? [], count)}` : null;
+  }
+  if (lista === "tipos_documento") {
+    const [docs, exig] = await Promise.all([
+      supabase.from("documentos").select("aluno:alunos(nome, matricula_numero)", { count: "exact" }).eq("tipo_id", id).limit(MAX),
+      supabase.from("exigencia_documentos").select("exigencia:exigencias(nome)").eq("tipo_id", id),
+    ]);
+    const partes: string[] = [];
+    if (docs.count) partes.push(`está anexado na ficha de ${listarAlunos((docs.data ?? []).map((d) => d.aluno), docs.count)}`);
+    const exigencias = (exig.data ?? []).map((e) => e.exigencia?.nome).filter(Boolean);
+    if (exigencias.length) partes.push(`faz parte ${exigencias.length === 1 ? "da exigência" : "das exigências"} ${exigencias.join(", ")}`);
+    return partes.length ? partes.join(" e ") : null;
+  }
+  const coluna = { polos: "polo_id", vendedores: "vendedor_id", instituicoes_certificadoras: "instituicao_id", habilitacoes: "habilitacao_id" }[lista];
+  const { data, count } = await supabase
+    .from("matriculas")
+    .select("aluno:alunos(nome, matricula_numero)", { count: "exact" })
+    .eq(coluna, id)
+    .limit(MAX);
+  return count ? `está vinculado ${count === 1 ? "à matrícula de" : `a ${count} matrículas:`} ${listarAlunos((data ?? []).map((m) => m.aluno), count)}` : null;
+}
+
+export async function excluirItem(lista: string, id: string): Promise<Resultado> {
+  if (!listaValida(lista) || !UUID.test(id)) return { erro: "Item inválido." };
+  const supabase = await createClient();
+  const { data: item } = await supabase.from(lista).select("nome").eq("id", id).maybeSingle();
+  if (!item) return { erro: "Item não encontrado." };
+
+  const uso = await usoDoItem(supabase, lista, id);
+  if (uso) return { erro: `Não dá para excluir: ${ROTULO[lista].toLowerCase()} “${item.nome}” ${uso}. Troque nessas fichas antes.` };
+
+  const { error } = await supabase.from(lista).delete().eq("id", id);
+  if (error) {
+    if (error.code === "23503") return { erro: `Não dá para excluir: “${item.nome}” está em uso em alguma ficha.` };
+    return { erro: mensagem(error.code) };
+  }
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
 
 // Cria ou altera uma exigência: nome, cursos em que vale e documentos aceitos (basta um).
 export async function salvarExigencia(_: Resultado, formData: FormData): Promise<Resultado> {
@@ -125,10 +179,12 @@ export async function salvarExigencia(_: Resultado, formData: FormData): Promise
   return { erro: null };
 }
 
-export async function alternarExigencia(formData: FormData): Promise<void> {
-  const id = String(formData.get("id") ?? "");
-  if (!UUID.test(id)) return;
+/** Exigência é regra de configuração: sai junto com seus cursos e documentos aceitos. */
+export async function excluirExigencia(id: string): Promise<Resultado> {
+  if (!UUID.test(id)) return { erro: "Exigência inválida." };
   const supabase = await createClient();
-  await supabase.from("exigencias").update({ ativo: formData.get("ativo") === "true" }).eq("id", id);
+  const { error } = await supabase.from("exigencias").delete().eq("id", id);
+  if (error) return { erro: mensagem(error.code) };
   revalidatePath("/", "layout");
+  return { erro: null };
 }

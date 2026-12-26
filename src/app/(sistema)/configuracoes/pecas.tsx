@@ -6,8 +6,7 @@ import { tituloPainel } from "@/components/estilos";
 export const ICONE = {
   mais: "M12 5v14M5 12h14",
   lapis: "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z",
-  desativar: "M12 2v10M18.36 6.64a9 9 0 1 1-12.73 0",
-  reativar: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
+  lixeira: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6",
   ok: "M20 6 9 17l-5-5",
   fechar: "M18 6 6 18M6 6l12 12",
 };
