@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { cadastrarAluno, dadosParaMesclar, type DadosMesclar } from "./actions";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { buscarAlunoPorCpf, cadastrarAluno, dadosParaMesclar, type DadosMesclar } from "./actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
 import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
@@ -78,7 +77,6 @@ export function FormCadastro({
   exigencias: Exigencia[];
   drivePronto: boolean;
 }) {
-  const router = useRouter();
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [envio, setEnvio] = useState<string | null>(null);
@@ -245,10 +243,45 @@ export function FormCadastro({
     });
   }
 
+  // Abre a página carregando tudo do zero: a tela de cadastro não fica guardada com os dados
+  // (o Next guarda o estado das páginas ao navegar) e nada fica preso em "Salvando…".
+  function abrirFicha(alunoId: string) {
+    // Navegação completa de propósito (ver acima): router.push mantinha a tela presa.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/alunos/${alunoId}?novo=1`);
+  }
+
+  // Se a resposta do servidor se perder (rede, aba em segundo plano), confere pelo CPF se o aluno
+  // foi gravado; assim a tela nunca fica presa e o mesmo aluno não é cadastrado duas vezes.
+  async function conferirSeSalvou(): Promise<string | null> {
+    if (mesclado) return null;
+    try {
+      const achado = await buscarAlunoPorCpf(cpf);
+      return achado?.id ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async function salvar(dados: FormData) {
     setSalvando(true);
     setErro(null);
-    const r = await cadastrarAluno({ erro: null }, dados);
+    let r: Awaited<ReturnType<typeof cadastrarAluno>>;
+    try {
+      r = await Promise.race([
+        cadastrarAluno({ erro: null }, dados),
+        new Promise<never>((_, rejeitar) => setTimeout(() => rejeitar(new Error("tempo")), 45_000)),
+      ]);
+    } catch {
+      const salvo = await conferirSeSalvou();
+      if (salvo) {
+        abrirFicha(salvo);
+        return;
+      }
+      setErro("Não foi possível confirmar o salvamento. Confira a internet e tente de novo; se o aluno aparecer na lista, ele já foi salvo.");
+      setSalvando(false);
+      return;
+    }
     if (r.erro || !r.alunoId) {
       setErro(r.erro ?? "Não foi possível salvar o cadastro. Tente de novo.");
       setSalvando(false);
@@ -257,18 +290,31 @@ export function FormCadastro({
     const lista = Object.entries(anexos);
     const falhas: string[] = [];
     for (const [k, [tipoId, arquivo]] of lista.entries()) {
-      const res = await enviarAoDrive({ alunoId: r.alunoId, destino: "documento", tipoId, arquivo }, (passo) =>
-        setEnvio(`Enviando documento ${k + 1} de ${lista.length} · ${passo}`),
-      );
-      if (!res.ok) falhas.push(`${nomeTipo(tipoId)}: ${res.erro}`);
+      try {
+        const res = await enviarAoDrive({ alunoId: r.alunoId, destino: "documento", tipoId, arquivo }, (passo) =>
+          setEnvio(`Enviando documento ${k + 1} de ${lista.length} · ${passo}`),
+        );
+        if (!res.ok) falhas.push(`${nomeTipo(tipoId)}: ${res.erro}`);
+      } catch {
+        falhas.push(`${nomeTipo(tipoId)}: falha no envio`);
+      }
     }
     setEnvio(null);
     if (falhas.length) {
       setConcluido({ alunoId: r.alunoId, falhas });
       return;
     }
-    router.push(`/alunos/${r.alunoId}?novo=1`);
+    abrirFicha(r.alunoId);
   }
+
+  // Ao sair da tela no meio do salvamento, volta ao normal (o rascunho continua preenchido).
+  useLayoutEffect(() => {
+    return () => {
+      setSalvando(false);
+      setEnvio(null);
+    };
+  }, []);
+
   const total = linhas.reduce((soma, l) => soma + (lerMoeda(precos[l.chave] ?? "") ?? 0), 0);
 
   function mudarQuantidade(id: string, delta: number) {
