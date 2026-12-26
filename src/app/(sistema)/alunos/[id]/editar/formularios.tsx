@@ -1,5 +1,6 @@
 "use client";
 
+import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { startTransition, useActionState, useState } from "react";
 import { salvarAluno, salvarMatricula, salvarPagamentos, type EstadoEdicao } from "./actions";
 import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagamentos";
@@ -55,7 +56,7 @@ export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Opcao[] }
           <input name="nascimento" type="date" required defaultValue={aluno.nascimento} className={campo} />
         </label>
         <label className={rotulo}>
-          WhatsApp *
+          <span className="inline-flex items-center gap-1.5"><IconeWhatsApp className="h-4 w-4" /> WhatsApp *</span>
           <input name="telefone" required inputMode="tel" defaultValue={aluno.telefone ? formatarTelefone(aluno.telefone) : ""} className={campo} />
         </label>
         <label className={rotulo}>

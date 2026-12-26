@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { useMemo, useState } from "react";
 import { formatarData, formatarDataHora } from "@/lib/formatos";
 import { ANIVERSARIO_DIAS_ABERTO, LISTA_TIPOS_AVISO, TIPOS_AVISO, type TipoAviso } from "@/lib/notificacoes";
@@ -148,7 +149,10 @@ function Status({ s }: { s: Linha["situacao"] }) {
   if (s.feito) {
     return (
       <span className="flex flex-col gap-0.5" title={s.whatsapp ? "WhatsApp enviado" : undefined}>
-        <span className={`${chip} w-fit bg-sucesso-claro text-sucesso`}>Feito{s.whatsapp ? " · WhatsApp" : ""}</span>
+        <span className="flex items-center gap-1.5">
+          <span className={`${chip} w-fit bg-sucesso-claro text-sucesso`}>Feito</span>
+          {s.whatsapp && <IconeWhatsApp className="h-5 w-5" />}
+        </span>
         <span className="text-xs text-suave">
           {formatarDataHora(s.em)} · {s.por}
         </span>

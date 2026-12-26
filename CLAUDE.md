@@ -220,7 +220,7 @@ PUSH_CRON_SEGREDO=
   (o da escola é (51) 99011-1111; sem API da Meta, decisão do usuário). O wa.me só leva texto: a imagem
   `public/whatsapp/aniversario.png` é copiada antes de abrir a conversa (colar e enviar); se o navegador não deixar
   copiar, ela é baixada para anexar pelo clipe. No celular (decisão de 26/12/2026), o botão abre o "Compartilhar" com a imagem anexada e o
-  texto (a pessoa escolhe WhatsApp e o aluno; o texto também fica copiado). Link por api.whatsapp.com (o wa.me estragava emojis). Código em `src/lib/whatsapp-imagem.ts` e `src/components/sino.tsx`.
+  texto (a pessoa escolhe WhatsApp e o aluno; o texto também fica copiado). Link por api.whatsapp.com (o wa.me estragava emojis). Sem mensagem de instrução depois de enviar. Ações do aviso só com ícones (WhatsApp, Feito, Abrir ficha); atalhos Acompanhamento, Registros e Configurar como ícones no topo do painel. Ícone oficial do WhatsApp em `public/icones/whatsapp.png` (`src/components/icone-whatsapp.tsx`) onde o WhatsApp aparece. No celular o balão fica abaixo do sino e o cabeçalho fica fixo no topo (branco também atrás da barra de status). Código em `src/lib/whatsapp-imagem.ts` e `src/components/sino.tsx`.
   Texto da mensagem de aniversário escolhido pelo usuário (`ANIVERSARIO` em `src/lib/notificacoes.ts`), igual mesmo com atraso. Feito vai para `tarefas_feitas` (só inclusão; some
   só com o aluno, por cascade) e aparece em `/registros`. Migration `fase4_notificacoes_tarefas`.
 - Registros (26/12/2026): planilha com todas as notificações (abertas, de todos os tipos, e feitas), da mais nova para a
@@ -307,8 +307,8 @@ PUSH_CRON_SEGREDO=
 - Drive: envio de documentos e das fotos/certificado/termo da entrega do certificado.
 - Exclusão: mensagem de item em uso em Configurações; excluir os alunos fictícios pela ficha (senha de exclusão).
 - Fase 7: cadastrar um aluno fictício, depois cadastrar de novo com o mesmo CPF e mesclar com outro curso.
-- Aniversário: botão de WhatsApp no sino copia a imagem e abre a conversa; colar e enviar, no computador (WhatsApp
-  Web do 99011-1111) e no celular.
+- Aniversário: botão de WhatsApp no sino; no computador copia a imagem e abre a conversa (colar e enviar, WhatsApp
+  Web do 99011-1111); no celular abre o Compartilhar com a imagem e o texto (conferir emojis 🥳 💙).
 - Fase 8: entrar com a conta de Frank ou Glores (ou uma conta nova) e ver o tour abrir sozinho; testar o "?" em cada
   tela e o "Ver o tour de novo" no perfil, no computador e no celular.
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou

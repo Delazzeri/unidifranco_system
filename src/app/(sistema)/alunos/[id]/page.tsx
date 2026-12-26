@@ -2,6 +2,7 @@ import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
 import Link from "next/link";
+import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -101,7 +102,7 @@ async function Ficha({
   const docsEntregues = (tipos ?? []).filter((t) => entregues.has(t.id));
   const docsOutros = (tipos ?? []).filter((t) => !entregues.has(t.id));
   const drivePronto = driveConfigurado();
-  const whatsapp = aluno.telefone ? `https://wa.me/55${somenteDigitos(aluno.telefone)}` : null;
+  const whatsapp = aluno.telefone ? `https://api.whatsapp.com/send?phone=55${somenteDigitos(aluno.telefone)}` : null;
   const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
 
   return (
@@ -169,7 +170,7 @@ async function Ficha({
 
         <section className={`${painel} flex flex-wrap justify-around gap-4`} aria-label="Ações">
           <Acao href={`/alunos/${id}/editar`} interno cor="bg-alerta-claro text-alerta" rotulo="Editar e situação" icone="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-          <Acao href={whatsapp} cor="bg-sucesso-claro text-sucesso" rotulo="WhatsApp" icone="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z" />
+          <Acao href={whatsapp} cor="" rotulo="WhatsApp" icone="" imagem={<IconeWhatsApp className="h-13 w-13" />} />
           <Acao
             href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
             cor="bg-azul-claro text-azul"
@@ -491,14 +492,14 @@ function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-function Acao({ href, cor, rotulo, icone, aviso, interno }: { href: string | null; cor: string; rotulo: string; icone: string; aviso?: string; interno?: boolean }) {
+function Acao({ href, cor, rotulo, icone, aviso, interno, imagem }: { href: string | null; cor: string; rotulo: string; icone: string; aviso?: string; interno?: boolean; imagem?: React.ReactNode }) {
   const conteudo = (
     <>
-      <span className={`flex h-13 w-13 items-center justify-center rounded-full ${cor}`}>
+      {imagem ?? <span className={`flex h-13 w-13 items-center justify-center rounded-full ${cor}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <path d={icone} />
         </svg>
-      </span>
+      </span>}
       <span className="font-semibold">{rotulo}</span>
       {!href && aviso && <span className="text-xs text-suave">{aviso}</span>}
     </>

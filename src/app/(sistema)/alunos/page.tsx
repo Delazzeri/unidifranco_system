@@ -183,7 +183,7 @@ async function ListaAlunos({
           </Link>
         </div>
 
-        <section className={`${painel} flex flex-wrap gap-x-7 gap-y-3`} aria-label="Resumo">
+        <section className={`${painel} grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-7`} aria-label="Resumo">
           <Contador valor={contagemStatus.em_curso} cor="bg-azul-claro text-azul" texto="alunos" destaque="em curso" href={link({}, { situacao: "em_curso" })} />
           <Contador valor={comPendencia.length} cor="bg-alerta-claro text-alerta" texto="com documentos" destaque="pendentes" href={link({}, { pendentes: "1" })} />
           <Contador valor={comPrazoPerto.length} cor="bg-perigo-claro text-perigo" texto="prazo máximo" destaque="em 30 dias" />

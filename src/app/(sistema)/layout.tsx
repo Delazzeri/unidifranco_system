@@ -52,7 +52,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col md:h-dvh md:overflow-hidden print:block print:h-auto print:overflow-visible">
-      <header className="z-10 flex print:hidden h-16 shrink-0 items-center justify-between gap-4 border-b border-borda bg-white px-4 md:px-5">
+      <header className="sticky top-0 z-30 flex print:hidden h-16 md:static shrink-0 items-center justify-between gap-4 border-b border-borda bg-white px-4 md:px-5">
         <Link href="/alunos" aria-label="UniDiFranco: ir para Alunos" className="shrink-0 rounded-lg">
           <Image
             src={logoAzul}

@@ -13,6 +13,7 @@ import {
   podeCompartilharImagem,
   prepararImagem,
 } from "@/lib/whatsapp-imagem";
+import { IconeWhatsApp } from "@/components/icone-whatsapp";
 
 const NOME_IMAGEM = "feliz-aniversario-unidifranco.png";
 
@@ -43,6 +44,22 @@ function idVisto(a: Aviso) {
 function textoAtraso(dias: number) {
   return `Atrasado há ${dias} ${dias === 1 ? "dia" : "dias"}`;
 }
+
+const botaoIcone = "flex h-10 w-10 items-center justify-center rounded-full text-azul hover:bg-fundo";
+const ATALHOS = [
+  { href: "/acompanhamento", rotulo: "Acompanhamento", icone: "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" },
+  {
+    href: "/registros",
+    rotulo: "Registros",
+    icone: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 14l2 2 4-4",
+  },
+  {
+    href: "/notificacoes",
+    rotulo: "Configurar notificações",
+    icone:
+      "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  },
+];
 
 const ICONE_SINO = "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0";
 
@@ -84,18 +101,16 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
   return (
     <div ref={caixa} className="relative flex items-center">
       {balao && (
-        <div className="absolute right-12 top-1/2 z-40 flex -translate-y-1/2 items-center">
+        <div className="absolute top-full right-0 z-40 mt-2 flex items-center md:top-1/2 md:right-12 md:mt-0 md:-translate-y-1/2">
           <button
             type="button"
             onClick={() => abrir(balao.chave)}
-            className={`flex max-w-[min(22rem,calc(100vw-12rem))] items-center gap-2 rounded-full py-2 ${balao.atraso > 0 ? "bg-perigo hover:bg-[#962020]" : "bg-marinho hover:bg-azul"} pr-3 pl-3.5 text-left text-sm font-bold tracking-wide text-white uppercase shadow-[0_8px_24px_rgb(0_23_128/0.3)]`}
+            className={`flex max-w-[calc(100vw-2rem)] md:max-w-[22rem] items-center gap-2 rounded-full py-2 ${balao.atraso > 0 ? "bg-perigo hover:bg-[#962020]" : "bg-marinho hover:bg-azul"} pr-3 pl-3.5 text-left text-sm font-bold tracking-wide text-white uppercase shadow-[0_8px_24px_rgb(0_23_128/0.3)]`}
           >
             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#ffcf5c]" />
             <span className="truncate">{balao.atraso > 0 ? `Atrasado: ${balao.titulo}` : balao.titulo}</span>
             {novos.length > 1 && <span className="shrink-0 rounded-full bg-white/20 px-1.5 text-xs">+{novos.length - 1}</span>}
           </button>
-          {/* setinha apontando para o sino */}
-          <span aria-hidden="true" className={`-ml-1.5 h-3 w-3 rotate-45 ${balao.atraso > 0 ? "bg-perigo" : "bg-marinho"}`} />
           <button
             type="button"
             onClick={() => guardarVistos(usuarioId, avisos.map(idVisto))}
@@ -130,14 +145,25 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
 
       {aberto && (
         <div className="fixed inset-x-3 top-[4.5rem] z-50 flex md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-[26rem] flex-col overflow-hidden rounded-2xl border border-borda bg-white shadow-[0_16px_40px_rgb(0_23_128/0.18)]">
-          <div className="flex items-baseline justify-between border-b border-[#eef1f6] px-4 py-3">
-            <h2 className="font-bold">Notificações</h2>
-            {total > 0 && (
-              <span className="text-sm text-suave">
-                {total} para ver
-                {atrasados > 0 && <b className="text-perigo"> · {atrasados} {atrasados === 1 ? "atrasado" : "atrasados"}</b>}
-              </span>
-            )}
+          <div className="flex items-center justify-between gap-2 border-b border-[#eef1f6] py-2 pr-2 pl-4">
+            <div className="min-w-0">
+              <h2 className="font-bold">Notificações</h2>
+              {total > 0 && (
+                <p className="text-sm text-suave">
+                  {total} para ver
+                  {atrasados > 0 && <b className="text-perigo"> · {atrasados} {atrasados === 1 ? "atrasado" : "atrasados"}</b>}
+                </p>
+              )}
+            </div>
+            <nav aria-label="Atalhos das notificações" className="flex shrink-0 items-center gap-1">
+              {ATALHOS.map((l) => (
+                <Link key={l.href} href={l.href} onClick={() => setAberto(false)} aria-label={l.rotulo} title={l.rotulo} className={botaoIcone}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                    <path d={l.icone} />
+                  </svg>
+                </Link>
+              ))}
+            </nav>
           </div>
           {avisos.length === 0 ? (
             <p className="px-4 py-6 text-center text-suave">Nada precisando de ação por enquanto.</p>
@@ -154,17 +180,6 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
               ))}
             </ul>
           )}
-          <div className="grid grid-cols-3 border-t border-[#eef1f6] text-center text-sm font-semibold text-azul">
-            <Link href="/acompanhamento" onClick={() => setAberto(false)} className="px-2 py-3 hover:bg-fundo">
-              Acompanhamento
-            </Link>
-            <Link href="/registros" onClick={() => setAberto(false)} className="border-x border-[#eef1f6] px-2 py-3 hover:bg-fundo">
-              Registros
-            </Link>
-            <Link href="/notificacoes" onClick={() => setAberto(false)} className="px-2 py-3 hover:bg-fundo">
-              Configurar
-            </Link>
-          </div>
         </div>
       )}
     </div>
@@ -175,7 +190,6 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
   const router = useRouter();
   const [usouWhats, setUsouWhats] = useState(false);
   // Aniversário: a imagem vai junto (copiada para colar na conversa).
-  const [dicaWhats, setDicaWhats] = useState<"copiada" | "baixada" | "compartilhada" | null>(null);
   const arquivo = useRef<File | null>(null);
   useEffect(() => {
     if (a.tipo !== "aniversario") return;
@@ -187,7 +201,6 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
       ativo = false;
     };
   }, [a.tipo]);
-  const [linkBloqueado, setLinkBloqueado] = useState(false);
   const comImagem = a.tipo === "aniversario";
 
   async function enviarWhats(e: React.MouseEvent) {
@@ -199,10 +212,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
     const texto = new URL(a.whatsapp).searchParams.get("text") ?? "";
     if (podeCompartilharImagem(arquivo.current)) {
       const r = await compartilharImagem(arquivo.current, texto);
-      if (r === "compartilhado") {
-        setDicaWhats("compartilhada");
-        return;
-      }
+      if (r === "compartilhado") return;
       if (r === "cancelado") {
         setUsouWhats(false);
         return;
@@ -211,10 +221,9 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
     }
     const copiou = await copiarImagem(IMAGEM_ANIVERSARIO);
     if (!copiou) baixarImagem(IMAGEM_ANIVERSARIO, NOME_IMAGEM);
-    setDicaWhats(copiou ? "copiada" : "baixada");
     const aba = window.open(a.whatsapp, "_blank", "noopener,noreferrer");
-    // Alguns navegadores barram abrir a conversa depois de copiar: mostra o link para tocar.
-    setLinkBloqueado(!aba);
+    // Alguns navegadores barram abrir a conversa depois de copiar: abre na mesma aba.
+    if (!aba) window.location.assign(a.whatsapp);
   }
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -257,50 +266,54 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
           onClick={enviarWhats}
           aria-label={`Enviar parabéns por WhatsApp para ${a.nome}`}
           title="Enviar parabéns por WhatsApp (com a imagem)"
-          className="my-3 mr-3 flex w-11 shrink-0 items-center justify-center rounded-xl bg-[#1f9d55] text-white hover:bg-[#178246]"
+          className="mr-3 flex shrink-0 items-center self-center rounded-full transition-transform hover:scale-110"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
-          </svg>
+          <IconeWhatsApp className="h-10 w-10" />
         </a>
       )}
       </div>
-      {dicaWhats && !aberto && <DicaWhats dica={dicaWhats} link={linkBloqueado ? a.whatsapp : null} />}
       {aberto && (
         <div className="flex flex-col gap-2 px-4 pb-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2">
             {a.whatsapp ? (
               <a
                 href={a.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={enviarWhats}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1f9d55] px-3 text-sm font-semibold text-white hover:bg-[#178246]"
+                aria-label={comImagem ? `Enviar parabéns por WhatsApp para ${a.nome}` : `Enviar WhatsApp para ${a.nome}`}
+                title={comImagem ? "Enviar parabéns" : "Enviar WhatsApp"}
+                className="flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-110"
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
-                </svg>
-                {comImagem ? "Enviar parabéns" : "Enviar WhatsApp"}
+                <IconeWhatsApp className="h-11 w-11" />
               </a>
             ) : (
-              a.tipo === "aniversario" && <span className="self-center text-sm text-suave">Sem WhatsApp cadastrado.</span>
+              a.tipo === "aniversario" && <span className="text-sm text-suave">Sem WhatsApp cadastrado.</span>
             )}
             <button
               type="button"
               onClick={feito}
               disabled={salvando}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-azul px-3 text-sm font-semibold text-azul hover:bg-azul hover:text-white disabled:opacity-60"
+              aria-label={salvando ? "Registrando" : "Marcar como feito"}
+              title="Feito"
+              className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-azul text-azul hover:bg-azul hover:text-white disabled:animate-pulse disabled:opacity-60"
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 6 9 17l-5-5" />
               </svg>
-              {salvando ? "Registrando…" : "Feito"}
             </button>
-            <Link href={`/alunos/${a.alunoId}`} onClick={fechar} className="inline-flex h-9 items-center px-2 text-sm font-semibold text-azul hover:underline">
-              Abrir ficha
+            <Link
+              href={`/alunos/${a.alunoId}`}
+              onClick={fechar}
+              aria-label={`Abrir a ficha de ${a.nome}`}
+              title="Abrir ficha"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#eceefb] text-marinho hover:bg-marinho hover:text-white"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
+              </svg>
             </Link>
           </div>
-          {dicaWhats && <DicaWhats dica={dicaWhats} link={linkBloqueado ? a.whatsapp : null} />}
           {erro && (
             <p role="alert" className="text-sm font-semibold text-perigo">
               {erro}
@@ -312,31 +325,3 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
   );
 }
 
-// Depois de copiar (ou baixar) a imagem: como colocar na conversa.
-function DicaWhats({ dica, link }: { dica: "copiada" | "baixada" | "compartilhada"; link: string | null }) {
-  return (
-    <div role="status" className="mx-4 mb-3 flex flex-col gap-1 rounded-lg bg-sucesso-claro px-3 py-2 text-sm text-tinta">
-      {dica === "compartilhada" ? (
-        <p>
-          <b className="text-sucesso">✓ Enviado para o compartilhamento.</b> Se o texto não apareceu junto da imagem, ele
-          está copiado: segure o dedo no campo de mensagem e toque em <b>Colar</b>. Depois, toque em <b>Feito</b>.
-        </p>
-      ) : dica === "copiada" ? (
-        <p>
-          <b className="text-sucesso">✓ Imagem copiada.</b> Na conversa, cole a imagem (no computador: <b>Ctrl+V</b>; no
-          celular: segure o dedo no campo de mensagem e toque em <b>Colar</b>) e envie. O texto já está escrito.
-        </p>
-      ) : (
-        <p>
-          <b className="text-sucesso">✓ Imagem baixada.</b> Na conversa, toque no clipe 📎, escolha a imagem
-          “feliz-aniversario-unidifranco” e envie. O texto já está escrito.
-        </p>
-      )}
-      {link && (
-        <a href={link} target="_blank" rel="noopener noreferrer" className="font-semibold text-azul underline">
-          Abrir a conversa no WhatsApp
-        </a>
-      )}
-    </div>
-  );
-}

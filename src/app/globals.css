@@ -22,6 +22,11 @@
   --color-perigo-claro: #fce4e4;
 }
 
+/* Branco atrás do conteúdo: no celular, o topo (barra de status) fica da cor do cabeçalho. */
+html {
+  background: #fff;
+}
+
 body {
   background: var(--color-fundo);
   color: var(--color-tinta);

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buscarAlunoPorCpf, cadastrarAluno, dadosParaMesclar, type DadosMesclar } from "./actions";
@@ -497,7 +498,7 @@ export function FormCadastro({
               <input name="nascimento" type="date" required max={hoje} className={campo} />
             </label>
             <label className={rotulo}>
-              WhatsApp *
+              <span className="inline-flex items-center gap-1.5"><IconeWhatsApp className="h-4 w-4" /> WhatsApp *</span>
               <input
                 name="telefone"
                 required
