@@ -219,7 +219,8 @@ PUSH_CRON_SEGREDO=
 - Aniversário (26/12/2026): botão verde de WhatsApp ao lado do aviso no sino. Envia pelo WhatsApp aberto no aparelho
   (o da escola é (51) 99011-1111; sem API da Meta, decisão do usuário). O wa.me só leva texto: a imagem
   `public/whatsapp/aniversario.png` é copiada antes de abrir a conversa (colar e enviar); se o navegador não deixar
-  copiar, ela é baixada para anexar pelo clipe. Código em `src/lib/whatsapp-imagem.ts` e `src/components/sino.tsx`.
+  copiar, ela é baixada para anexar pelo clipe. No celular (decisão de 26/12/2026), o botão abre o "Compartilhar" com a imagem anexada e o
+  texto (a pessoa escolhe WhatsApp e o aluno; o texto também fica copiado). Link por api.whatsapp.com (o wa.me estragava emojis). Código em `src/lib/whatsapp-imagem.ts` e `src/components/sino.tsx`.
   Texto da mensagem de aniversário escolhido pelo usuário (`ANIVERSARIO` em `src/lib/notificacoes.ts`), igual mesmo com atraso. Feito vai para `tarefas_feitas` (só inclusão; some
   só com o aluno, por cascade) e aparece em `/registros`. Migration `fase4_notificacoes_tarefas`.
 - Registros (26/12/2026): planilha com todas as notificações (abertas, de todos os tipos, e feitas), da mais nova para a

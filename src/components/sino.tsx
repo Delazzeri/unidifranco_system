@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { TIPOS_AVISO, type Aviso } from "@/lib/notificacoes";
 import { marcarFeito } from "@/app/(sistema)/notificacoes/actions";
-import { IMAGEM_ANIVERSARIO, baixarImagem, copiarImagem } from "@/lib/whatsapp-imagem";
+import {
+  IMAGEM_ANIVERSARIO,
+  baixarImagem,
+  compartilharImagem,
+  copiarImagem,
+  podeCompartilharImagem,
+  prepararImagem,
+} from "@/lib/whatsapp-imagem";
+
+const NOME_IMAGEM = "feliz-aniversario-unidifranco.png";
 
 // Avisos já vistos (sino aberto) ficam no navegador, por usuário. Só servem para o balão.
 const EVENTO = "avisos-vistos";
@@ -166,7 +175,18 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
   const router = useRouter();
   const [usouWhats, setUsouWhats] = useState(false);
   // Aniversário: a imagem vai junto (copiada para colar na conversa).
-  const [dicaWhats, setDicaWhats] = useState<"copiada" | "baixada" | null>(null);
+  const [dicaWhats, setDicaWhats] = useState<"copiada" | "baixada" | "compartilhada" | null>(null);
+  const arquivo = useRef<File | null>(null);
+  useEffect(() => {
+    if (a.tipo !== "aniversario") return;
+    let ativo = true;
+    void prepararImagem(IMAGEM_ANIVERSARIO, NOME_IMAGEM).then((f) => {
+      if (ativo) arquivo.current = f;
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [a.tipo]);
   const [linkBloqueado, setLinkBloqueado] = useState(false);
   const comImagem = a.tipo === "aniversario";
 
@@ -175,8 +195,22 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
     setUsouWhats(true);
     if (!comImagem) return; // segue o link normal
     e.preventDefault();
+    // Celular: compartilhar com a imagem já anexada; a pessoa escolhe WhatsApp e o aluno.
+    const texto = new URL(a.whatsapp).searchParams.get("text") ?? "";
+    if (podeCompartilharImagem(arquivo.current)) {
+      const r = await compartilharImagem(arquivo.current, texto);
+      if (r === "compartilhado") {
+        setDicaWhats("compartilhada");
+        return;
+      }
+      if (r === "cancelado") {
+        setUsouWhats(false);
+        return;
+      }
+      // falhou: segue para copiar e abrir a conversa
+    }
     const copiou = await copiarImagem(IMAGEM_ANIVERSARIO);
-    if (!copiou) baixarImagem(IMAGEM_ANIVERSARIO, "feliz-aniversario-unidifranco.png");
+    if (!copiou) baixarImagem(IMAGEM_ANIVERSARIO, NOME_IMAGEM);
     setDicaWhats(copiou ? "copiada" : "baixada");
     const aba = window.open(a.whatsapp, "_blank", "noopener,noreferrer");
     // Alguns navegadores barram abrir a conversa depois de copiar: mostra o link para tocar.
@@ -279,10 +313,15 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
 }
 
 // Depois de copiar (ou baixar) a imagem: como colocar na conversa.
-function DicaWhats({ dica, link }: { dica: "copiada" | "baixada"; link: string | null }) {
+function DicaWhats({ dica, link }: { dica: "copiada" | "baixada" | "compartilhada"; link: string | null }) {
   return (
     <div role="status" className="mx-4 mb-3 flex flex-col gap-1 rounded-lg bg-sucesso-claro px-3 py-2 text-sm text-tinta">
-      {dica === "copiada" ? (
+      {dica === "compartilhada" ? (
+        <p>
+          <b className="text-sucesso">✓ Enviado para o compartilhamento.</b> Se o texto não apareceu junto da imagem, ele
+          está copiado: segure o dedo no campo de mensagem e toque em <b>Colar</b>. Depois, toque em <b>Feito</b>.
+        </p>
+      ) : dica === "copiada" ? (
         <p>
           <b className="text-sucesso">✓ Imagem copiada.</b> Na conversa, cole a imagem (no computador: <b>Ctrl+V</b>; no
           celular: segure o dedo no campo de mensagem e toque em <b>Colar</b>) e envie. O texto já está escrito.

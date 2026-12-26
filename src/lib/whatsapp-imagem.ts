@@ -28,3 +28,42 @@ export function baixarImagem(url: string, nome: string) {
   a.click();
   a.remove();
 }
+
+// Celular: "Compartilhar" do sistema com a imagem anexada e o texto (a pessoa escolhe WhatsApp e o aluno).
+// O arquivo é preparado antes do toque, porque o navegador só deixa compartilhar logo após o clique.
+let arquivoPronto: Promise<File | null> | null = null;
+
+export function prepararImagem(url: string, nome: string): Promise<File | null> {
+  arquivoPronto ??= fetch(url, { cache: "force-cache" })
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => new File([b], nome, { type: "image/png" }))
+    .catch(() => {
+      arquivoPronto = null;
+      return null;
+    });
+  return arquivoPronto;
+}
+
+/** Celular com compartilhamento de arquivo (no computador segue o copiar e colar). */
+export function podeCompartilharImagem(arquivo: File | null): arquivo is File {
+  return (
+    !!arquivo &&
+    window.matchMedia("(pointer: coarse)").matches &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [arquivo] })
+  );
+}
+
+export type ResultadoCompartilhar = "compartilhado" | "cancelado" | "falhou";
+
+export async function compartilharImagem(arquivo: File, texto: string): Promise<ResultadoCompartilhar> {
+  // Alguns WhatsApp (iPhone) ignoram o texto quando vai imagem: deixa o texto copiado para colar.
+  // Sem esperar: no iPhone, qualquer espera antes do share faz o navegador recusar.
+  void navigator.clipboard?.writeText(texto).catch(() => undefined);
+  try {
+    await navigator.share({ files: [arquivo], text: texto });
+    return "compartilhado";
+  } catch (e) {
+    return e instanceof DOMException && e.name === "AbortError" ? "cancelado" : "falhou";
+  }
+}
