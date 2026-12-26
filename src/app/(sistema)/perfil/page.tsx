@@ -29,9 +29,9 @@ async function Conteudo() {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <FormFoto id={perfil.id} nome={perfil.nome} foto={perfil.foto} />
-      <FormNome nome={perfil.nome} />
+      <FormNome key={`${perfil.id}-${perfil.nome}`} nome={perfil.nome} />
       <div className="flex flex-col gap-2">
-        <FormEmail email={email} />
+        <FormEmail key={email} email={email} />
         {novoEmail && (
           <p className="rounded-xl bg-alerta-claro px-4 py-2.5 text-sm font-semibold text-alerta">
             Aguardando confirmação de {novoEmail}.

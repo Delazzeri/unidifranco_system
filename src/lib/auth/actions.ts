@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export type EstadoLogin = { erro: string | null };
@@ -26,11 +27,14 @@ export async function entrar(
     return { erro: "E-mail ou senha inválidos." };
   }
 
+  // Troca de conta: descarta as telas guardadas no navegador da sessão anterior.
+  revalidatePath("/", "layout");
   redirect("/alunos");
 }
 
 export async function sair() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  revalidatePath("/", "layout");
   redirect("/login");
 }
