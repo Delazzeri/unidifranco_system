@@ -3,6 +3,8 @@
 
 import { TIPOS, type TipoPendencia } from "@/lib/acompanhamento";
 
+export { ANIVERSARIO_DIAS_ABERTO, diasDesde, fazAniversario, ultimoAniversario } from "@/lib/aniversario";
+
 export type TipoAviso = "aniversario" | TipoPendencia;
 
 export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string; cor: string; padrao: boolean }> = {
@@ -23,8 +25,6 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
   entregar_certificado: { ...TIPOS.entregar_certificado, descricao: "O certificado chegou: avisar o aluno e entregar.", padrao: true },
 };
 
-/** Dias de atraso em que o aniversário ainda fica no sino; depois vira "Não feito" em Registros. */
-export const ANIVERSARIO_DIAS_ABERTO = 3;
 
 export const LISTA_TIPOS_AVISO = Object.keys(TIPOS_AVISO) as TipoAviso[];
 
@@ -111,25 +111,4 @@ export function montarAviso(p: {
     atraso: p.atraso,
     whatsapp: linkWhatsApp(p.telefone, mensagem(p.tipo, p.nome, p.curso, p.detalhe, p.atraso)),
   };
-}
-
-/** Último aniversário até `hoje` (inclusive), "aaaa-mm-dd". Quem nasceu em 29/02 comemora em 28/02 nos anos comuns. */
-export function ultimoAniversario(nascimento: string, hoje: string): string {
-  const em = (ano: number) => {
-    const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
-    const md = nascimento.slice(5) === "02-29" && !bissexto ? "02-28" : nascimento.slice(5);
-    return `${ano}-${md}`;
-  };
-  const ano = Number(hoje.slice(0, 4));
-  return em(ano) <= hoje ? em(ano) : em(ano - 1);
-}
-
-/** Faz aniversário em `hoje` ("aaaa-mm-dd")? */
-export function fazAniversario(nascimento: string, hoje: string): boolean {
-  return ultimoAniversario(nascimento, hoje) === hoje;
-}
-
-/** Dias entre duas datas "aaaa-mm-dd" (nunca negativo). */
-export function diasDesde(de: string, ate: string): number {
-  return Math.max(0, Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000));
 }

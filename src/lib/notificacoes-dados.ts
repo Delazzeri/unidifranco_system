@@ -4,13 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { formatarData, hojeISO } from "@/lib/formatos";
 import { carregarAcompanhamento } from "@/lib/acompanhamento-dados";
+import { aniversarios } from "@/lib/aniversario";
 import {
   ANIVERSARIO_DIAS_ABERTO,
   LISTA_TIPOS_AVISO,
   TIPOS_AVISO,
   diasDesde,
   montarAviso,
-  ultimoAniversario,
   type Aviso,
   type TipoAviso,
 } from "@/lib/notificacoes";
@@ -22,18 +22,6 @@ export async function tiposAtivos(supabase: Cliente, usuarioId: string): Promise
   const { data } = await supabase.from("notificacao_preferencias").select("tipo, ativo").eq("usuario_id", usuarioId);
   const escolhas = new Map((data ?? []).map((p) => [p.tipo, p.ativo]));
   return new Set(LISTA_TIPOS_AVISO.filter((t) => escolhas.get(t) ?? TIPOS_AVISO[t].padrao));
-}
-
-type AlunoAniv = { id: string; nome: string; telefone: string | null; nascimento: string; criado_em: string; matriculas: { status: string }[] };
-
-/** Último aniversário de cada aluno com matrícula não cancelada, depois do cadastro (antes disso não havia aviso). */
-function aniversarios(alunos: AlunoAniv[], hoje: string) {
-  return alunos.flatMap((a) => {
-    if (!a.nascimento || !a.matriculas.some((m) => m.status !== "cancelado")) return [];
-    const dia = ultimoAniversario(a.nascimento, hoje);
-    if (dia < a.criado_em.slice(0, 10)) return [];
-    return [{ aluno: a, dia, atraso: diasDesde(dia, hoje), chave: `aniversario-${a.id}-${dia.slice(0, 4)}` }];
-  });
 }
 
 function detalheAniversario(dia: string, atraso: number) {

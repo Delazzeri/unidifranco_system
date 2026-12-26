@@ -24,6 +24,8 @@ Sistema interno para os donos de uma escola (EJA, supletivo, pós EAD): cadastro
 - `historico` é escrito apenas por trigger e só é apagado junto com o aluno, por `excluir_aluno`.
   `atividades` nunca é alterado nem apagado.
 - Schema só muda por migration em `supabase/migrations/`.
+- Funções de gatilho sem EXECUTE para anon/authenticated (gatilho dispara sem isso); `usuario_ativo()` só para
+  authenticated (migration `fase1_permissoes_funcoes`, 26/12/2026). Função nova de gatilho: revogar também.
 - Dados reais de alunos nunca em seeds, testes ou logs.
 - Datas exibidas em dd/mm/aaaa, fuso America/Sao_Paulo. CPF salvo só com números.
 
@@ -196,6 +198,8 @@ PLATAFORMA_CHAVE=
 
 ### Verificação (24/12/2026)
 - `npm test` (`testes/acompanhamento.test.mjs`, dados fictícios): cada tipo aparece e some quando resolvido.
+- `testes/notificacoes.test.mjs` (26/12/2026): datas do aniversário (`src/lib/aniversario.ts`, 3 dias aberto, 29/02, virada
+  do ano, só depois do cadastro) e o início de cada aviso do acompanhamento.
 - Teste no banco desfeito ao final: pendências de documento somem ao anexar; conclusão antes do início, concluído
   sem data, certificado chegando antes de solicitado e retirada sem a situação certa são barrados; histórico registra
   cada ação com o usuário.
