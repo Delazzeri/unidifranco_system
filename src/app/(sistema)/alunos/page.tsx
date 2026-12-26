@@ -2,6 +2,7 @@ import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Form from "next/form";
+import { FiltrosCelular } from "@/components/filtros-celular";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -115,8 +116,31 @@ async function ListaAlunos({
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      {/* Menu secundário: situação e polo */}
-      <nav aria-label="Filtros de alunos" className={`flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
+      {/* Celular: caixas de seleção. Computador: menu secundário. */}
+      <FiltrosCelular
+        grupos={[
+          {
+            rotulo: "Situação",
+            atual: link(filtros, {}),
+            opcoes: [
+              { rotulo: `Todas (${lista.length})`, href: link(filtros, { situacao: undefined }) },
+              ...(Object.keys(STATUS_MATRICULA) as StatusMatricula[]).map((s) => ({
+                rotulo: `${STATUS_MATRICULA[s].rotulo} (${contagemStatus[s]})`,
+                href: link(filtros, { situacao: s }),
+              })),
+            ],
+          },
+          {
+            rotulo: "Polo",
+            atual: link(filtros, {}),
+            opcoes: [
+              { rotulo: "Todos os polos", href: link(filtros, { polo: undefined }) },
+              ...(polos ?? []).map((p) => ({ rotulo: p.nome, href: link(filtros, { polo: p.id }) })),
+            ],
+          },
+        ]}
+      />
+      <nav aria-label="Filtros de alunos" className={`flex gap-1 overflow-x-auto max-lg:hidden rounded-2xl bg-white p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
         <span className="hidden px-3 pb-1 text-xs font-bold tracking-wider text-suave lg:block">SITUAÇÃO</span>
         <Link href={link({ q: filtros.q }, {})} className={`${subMenuItem} shrink-0 gap-3 ${!filtros.situacao && !filtros.polo && !filtros.pendentes ? subMenuAtivo : ""}`}>
           Todos <span className="text-sm opacity-70">{lista.length}</span>

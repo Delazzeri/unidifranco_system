@@ -6,6 +6,7 @@ import { TIPOS, type TipoPendencia } from "@/lib/acompanhamento";
 import { carregarAcompanhamento } from "@/lib/acompanhamento-dados";
 import { colunaFixa, painel, selo, subMenuAtivo, subMenuItem, tituloPagina } from "@/components/estilos";
 import { BotaoAcao } from "./botao-acao";
+import { FiltrosCelular } from "@/components/filtros-celular";
 
 export const metadata: Metadata = { title: "Acompanhamento" };
 
@@ -51,7 +52,27 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <nav aria-label="Tipos de pendência" className={`flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 ${colunaFixa} lg:w-64 lg:shrink-0 lg:flex-col`}>
+      <FiltrosCelular
+        grupos={[
+          {
+            rotulo: "Pendência",
+            atual: link({}),
+            opcoes: [
+              { rotulo: `Tudo (${doPolo.length})`, href: link({ tipo: undefined }) },
+              ...(Object.keys(TIPOS) as TipoPendencia[]).map((t) => ({ rotulo: `${TIPOS[t].rotulo} (${contagem(t)})`, href: link({ tipo: t }) })),
+            ],
+          },
+          {
+            rotulo: "Polo",
+            atual: link({}),
+            opcoes: [
+              { rotulo: "Todos os polos", href: link({ polo: undefined }) },
+              ...(polos ?? []).map((p) => ({ rotulo: p.nome, href: link({ polo: p.id }) })),
+            ],
+          },
+        ]}
+      />
+      <nav aria-label="Tipos de pendência" className={`flex gap-1 overflow-x-auto max-lg:hidden rounded-2xl bg-white p-3 ${colunaFixa} lg:w-64 lg:shrink-0 lg:flex-col`}>
         <span className="hidden px-3 pb-1 text-xs font-bold tracking-wider text-suave lg:block">PENDÊNCIA</span>
         <Link href={link({ tipo: undefined })} className={`${subMenuItem} shrink-0 gap-3 ${!tipo ? subMenuAtivo : ""}`}>
           Tudo <span className="text-sm opacity-70">{doPolo.length}</span>

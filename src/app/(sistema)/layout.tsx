@@ -52,12 +52,14 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col md:h-dvh md:overflow-hidden print:block print:h-auto print:overflow-visible">
       <header className="z-10 flex print:hidden h-16 shrink-0 items-center justify-between gap-4 border-b border-borda bg-white px-4 md:px-5">
-        <Image
-          src={logoAzul}
-          alt="UniDiFranco"
-          className="h-8 w-auto shrink-0 md:h-9"
-          priority
-        />
+        <Link href="/alunos" aria-label="UniDiFranco: ir para Alunos" className="shrink-0 rounded-lg">
+          <Image
+            src={logoAzul}
+            alt="UniDiFranco"
+            className="h-8 w-auto md:h-9"
+            priority
+          />
+        </Link>
         <div className="flex items-center gap-3">
           <Suspense fallback={null}>
             <Notificacoes />
@@ -74,7 +76,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
       </header>
       <div className="flex flex-1 md:min-h-0 print:block">
         <MenuLateral nome={perfil.nome} foto={perfil.foto} />
-        <main className="relative min-w-0 flex-1 p-4 pb-24 md:overflow-y-auto md:p-6 print:overflow-visible print:p-0">{children}</main>
+        <main className="relative min-w-0 flex-1 p-4 pb-32 md:overflow-y-auto md:p-6 print:overflow-visible print:p-0">{children}</main>
       </div>
     </div>
   );

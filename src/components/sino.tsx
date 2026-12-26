@@ -68,7 +68,7 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
           <button
             type="button"
             onClick={() => abrir(balao.chave)}
-            className="flex max-w-[min(22rem,calc(100vw-7rem))] items-center gap-2 rounded-full bg-marinho py-2 pr-3 pl-3.5 text-left text-sm font-bold tracking-wide text-white uppercase shadow-[0_8px_24px_rgb(0_23_128/0.3)] hover:bg-azul"
+            className="flex max-w-[min(22rem,calc(100vw-12rem))] items-center gap-2 rounded-full bg-marinho py-2 pr-3 pl-3.5 text-left text-sm font-bold tracking-wide text-white uppercase shadow-[0_8px_24px_rgb(0_23_128/0.3)] hover:bg-azul"
           >
             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#ffcf5c]" />
             <span className="truncate">{balao.titulo}</span>
@@ -108,7 +108,7 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
       </button>
 
       {aberto && (
-        <div className="absolute right-0 top-12 z-50 flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-borda bg-white shadow-[0_16px_40px_rgb(0_23_128/0.18)]">
+        <div className="fixed inset-x-3 top-[4.5rem] z-50 flex md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-[26rem] flex-col overflow-hidden rounded-2xl border border-borda bg-white shadow-[0_16px_40px_rgb(0_23_128/0.18)]">
           <div className="flex items-baseline justify-between border-b border-[#eef1f6] px-4 py-3">
             <h2 className="font-bold">Notificações</h2>
             {total > 0 && <span className="text-sm text-suave">{total} para ver</span>}

@@ -37,3 +37,10 @@ body {
   }
 }
 
+
+/* Barra inferior do celular: posição do recorte do item ativo (animável). */
+@property --entalhe {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 12.5%;
+}

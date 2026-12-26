@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Avatar } from "@/components/avatar";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { sair } from "@/lib/auth/actions";
 import chapeu from "../../public/marca/chapeu.png";
 
@@ -122,11 +122,13 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
     );
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 print:hidden md:relative md:inset-auto md:w-[5.75rem] md:shrink-0 md:p-3 md:pr-0">
+    <>
+    <BarraCelular pathname={pathname} />
+    <div className="relative hidden w-[5.75rem] shrink-0 p-3 pr-0 md:block print:hidden">
       {aberto && <div aria-hidden="true" onClick={() => setAberto(false)} className="fixed inset-0 z-30 hidden bg-marinho/20 md:block" />}
       <nav
         aria-label="Seções"
-        className={`flex h-17 items-center justify-around bg-marinho md:absolute md:inset-y-3 md:left-3 md:z-40 md:h-auto md:flex-col md:items-stretch md:justify-start md:rounded-2xl md:px-3 md:py-4 md:shadow-[0_10px_30px_rgb(0_23_128/0.25)] md:transition-[width] md:duration-200 ${
+        className={`flex items-center bg-marinho md:absolute md:inset-y-3 md:left-3 md:z-40 md:h-auto md:flex-col md:items-stretch md:justify-start md:rounded-2xl md:px-3 md:py-4 md:shadow-[0_10px_30px_rgb(0_23_128/0.25)] md:transition-[width] md:duration-200 ${
           aberto ? "md:w-64" : "md:w-[4.75rem]"
         }`}
       >
@@ -195,5 +197,55 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
         </div>
       </nav>
     </div>
+    </>
+  );
+}
+
+const CELULAR = [...PRINCIPAL, ...SISTEMA].filter((i) => !i.soComputador);
+
+// Celular: barra branca só com ícones; o item ativo sobe num círculo encaixado num recorte da barra.
+export function BarraCelular({ pathname }: { pathname: string }) {
+  const ativo = CELULAR.findIndex((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  const x = `${((ativo < 0 ? 0 : ativo) + 0.5) * (100 / CELULAR.length)}%`;
+  const recorte = "radial-gradient(circle at var(--entalhe) 0, transparent 37px, #000 38px)";
+  const estilo = {
+    ...(ativo >= 0 ? { maskImage: recorte, WebkitMaskImage: recorte } : {}),
+  } as CSSProperties;
+
+  return (
+    <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-30 drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)] md:hidden print:hidden" style={{ "--entalhe": x, transition: "--entalhe 300ms ease" } as CSSProperties}>
+      <div className="rounded-t-[1.75rem] bg-white pb-[env(safe-area-inset-bottom)]" style={estilo}>
+        <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${CELULAR.length}, minmax(0, 1fr))` }}>
+          {CELULAR.map((item, i) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-label={item.rotulo}
+              aria-current={i === ativo ? "page" : undefined}
+              className={`flex flex-col items-center justify-center gap-1 text-[#9aa3b8] active:text-marinho ${i === ativo ? "justify-end pb-2.5" : ""}`}
+            >
+              {i === ativo ? (
+                <span className="text-[11px] font-bold text-marinho">{item.curto}</span>
+              ) : (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <path d={item.icone} />
+                </svg>
+              )}
+            </Link>
+          ))}
+        </div>
+      </div>
+      {ativo >= 0 && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-marinho text-white shadow-[0_8px_20px_rgb(0_23_128/0.35)]"
+          style={{ left: "var(--entalhe)" }}
+        >
+          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d={CELULAR[ativo].icone} />
+          </svg>
+        </span>
+      )}
+    </nav>
   );
 }
