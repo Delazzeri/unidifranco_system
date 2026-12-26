@@ -75,9 +75,15 @@ export function PushAparelho({ aparelhos }: { aparelhos: Aparelho[] }) {
   function executar(acao: () => Promise<Resultado>) {
     setMsg(null);
     iniciar(async () => {
-      const r = await acao();
-      setMsg(r);
-      if (!r.erro) router.refresh();
+      try {
+        const r = await acao();
+        setMsg(r);
+        if (!r.erro) router.refresh();
+      } catch (e) {
+        // Falha do navegador (permissão, inscrição, service worker): mostra em vez de calar.
+        const detalhe = e instanceof Error ? `${e.name}: ${e.message}` : "erro desconhecido";
+        setMsg({ erro: `Não foi possível concluir neste aparelho (${detalhe}).` });
+      }
     });
   }
 
