@@ -39,6 +39,8 @@ export type Aviso = {
   /** Resumo curto, usado no balão e no registro. Ex.: "Aniversário de João da Silva". */
   titulo: string;
   detalhe: string;
+  /** Desde quando o aviso vale ("aaaa-mm-dd"). */
+  desde: string;
   /** Link do WhatsApp com a mensagem pronta, ou null (sem telefone ou tipo sem mensagem). */
   whatsapp: string | null;
 };
@@ -84,6 +86,7 @@ export function montarAviso(p: {
   nome: string;
   curso: string;
   detalhe: string;
+  desde: string;
   telefone: string | null;
 }): Aviso {
   const titulo = p.tipo === "aniversario" ? `Aniversário de ${p.nome}` : `${TIPOS_AVISO[p.tipo].rotulo}: ${p.nome}`;
@@ -95,6 +98,7 @@ export function montarAviso(p: {
     nome: p.nome,
     titulo,
     detalhe: p.curso ? `${p.curso} · ${p.detalhe}` : p.detalhe,
+    desde: p.desde,
     whatsapp: linkWhatsApp(p.telefone, mensagem(p.tipo, p.nome, p.curso, p.detalhe)),
   };
 }

@@ -162,6 +162,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
         matriculaId: a.matriculaId,
         titulo: a.titulo,
         detalhe: a.detalhe,
+        desde: a.desde,
         whatsapp: usouWhats,
       });
       if (r.erro) setErro(r.erro);

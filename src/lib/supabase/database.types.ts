@@ -608,6 +608,7 @@ export type Database = {
       tarefas_feitas: {
         Row: {
           aluno_id: string
+          aviso_desde: string | null
           chave: string
           detalhe: string | null
           feito_em: string
@@ -620,6 +621,7 @@ export type Database = {
         }
         Insert: {
           aluno_id: string
+          aviso_desde?: string | null
           chave: string
           detalhe?: string | null
           feito_em?: string
@@ -632,6 +634,7 @@ export type Database = {
         }
         Update: {
           aluno_id?: string
+          aviso_desde?: string | null
           chave?: string
           detalhe?: string | null
           feito_em?: string

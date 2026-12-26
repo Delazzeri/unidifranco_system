@@ -16,11 +16,11 @@ export async function tiposAtivos(supabase: Cliente, usuarioId: string): Promise
 }
 
 // Avisos do sino: aniversários do dia + o que o Acompanhamento aponta, só dos tipos escolhidos
-// e sem os que alguém já marcou como feitos.
-export async function carregarAvisos(supabase: Cliente, usuarioId: string): Promise<Aviso[]> {
+// (ou todos, em Registros) e sem os que alguém já marcou como feitos.
+export async function carregarAvisos(supabase: Cliente, usuarioId: string, todosOsTipos = false): Promise<Aviso[]> {
   const hoje = hojeISO();
   const [ativos, itens, { data: alunos }] = await Promise.all([
-    tiposAtivos(supabase, usuarioId),
+    todosOsTipos ? new Set(LISTA_TIPOS_AVISO) : tiposAtivos(supabase, usuarioId),
     carregarAcompanhamento(supabase),
     supabase.from("alunos").select("id, nome, telefone, nascimento, matriculas(status)"),
   ]);
@@ -40,6 +40,7 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string): Prom
           nome: a.nome,
           curso: "",
           detalhe: "Faz aniversário hoje",
+          desde: hoje,
           telefone: a.telefone,
         }),
       );
@@ -56,6 +57,7 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string): Prom
         nome: i.matricula.aluno_nome,
         curso: i.matricula.curso,
         detalhe: i.detalhe,
+        desde: i.desde,
         telefone: telefone.get(i.matricula.aluno_id) ?? null,
       }),
     );

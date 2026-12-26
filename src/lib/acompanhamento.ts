@@ -49,6 +49,8 @@ export type Item = {
   tipo: TipoPendencia;
   matricula: MatriculaAcomp;
   detalhe: string;
+  /** Desde quando o aviso vale ("aaaa-mm-dd"): base do "atrasado há X dias" em Registros. */
+  desde: string;
   /** Ordena: menor = mais urgente. */
   ordem: number;
   acao?: AcaoRapida;
@@ -65,6 +67,10 @@ export function somarMeses(data: string, meses: number): string {
   const ultimo = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
   alvo.setUTCDate(Math.min(d, ultimo));
   return alvo.toISOString().slice(0, 10);
+}
+
+function menosDias(data: string, n: number): string {
+  return new Date(Date.parse(`${data}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 }
 
 function br(data: string): string {
@@ -86,8 +92,8 @@ export function calcularPendencias(
   hoje: string,
 ): Item[] {
   const itens: Item[] = [];
-  const add = (tipo: TipoPendencia, m: MatriculaAcomp, detalhe: string, ordem: number, acao?: AcaoRapida) =>
-    itens.push({ chave: `${tipo}-${m.id}`, tipo, matricula: m, detalhe, ordem, acao });
+  const add = (tipo: TipoPendencia, m: MatriculaAcomp, detalhe: string, ordem: number, desde: string, acao?: AcaoRapida) =>
+    itens.push({ chave: `${tipo}-${m.id}`, tipo, matricula: m, detalhe, desde: desde > hoje ? hoje : desde, ordem, acao });
 
   for (const m of matriculas) {
     if (m.status === "cancelado" || m.status === "trancado") continue;
@@ -95,40 +101,40 @@ export function calcularPendencias(
 
     const faltando = documentosFaltando.get(m.id) ?? [];
     if (faltando.length > 0 && m.status !== "certificado_retirado") {
-      add("documentos", m, `Falta: ${faltando.join(", ")}`, 50);
+      add("documentos", m, `Falta: ${faltando.join(", ")}`, 50, m.data_inicio);
     }
 
     if (m.status === "matriculado" && !m.liberacao_login) {
-      add("liberar_login", m, `Matriculado em ${br(m.data_inicio)}, login ainda não liberado`, 40 + Math.max(0, 30 - dias(m.data_inicio, hoje)), "liberar_login");
+      add("liberar_login", m, `Matriculado em ${br(m.data_inicio)}, login ainda não liberado`, 40 + Math.max(0, 30 - dias(m.data_inicio, hoje)), m.data_inicio, "liberar_login");
     }
 
     if (ativa && m.liberacao_login && m.periodo_plataforma_meses) {
       const fim = somarMeses(m.liberacao_login, m.periodo_plataforma_meses);
       const n = dias(hoje, fim);
       if (n <= 30) {
-        add("plataforma_acabando", m, n < 0 ? `Acesso acabou em ${br(fim)}` : `Acesso termina ${quando(n)} (${br(fim)})`, 20 + n);
+        add("plataforma_acabando", m, n < 0 ? `Acesso acabou em ${br(fim)}` : `Acesso termina ${quando(n)} (${br(fim)})`, 20 + n, menosDias(fim, 30));
       }
     }
 
     if (ativa && m.prazo_max_conclusao) {
       const n = dias(hoje, m.prazo_max_conclusao);
-      if (n < 0) add("prazo_vencido", m, `Venceu ${quando(n)} (${br(m.prazo_max_conclusao)})`, n, "concluir");
-      else if (n <= 30) add("prazo_perto", m, `Vence ${quando(n)} (${br(m.prazo_max_conclusao)})`, 10 + n, "concluir");
+      if (n < 0) add("prazo_vencido", m, `Venceu ${quando(n)} (${br(m.prazo_max_conclusao)})`, n, m.prazo_max_conclusao, "concluir");
+      else if (n <= 30) add("prazo_perto", m, `Vence ${quando(n)} (${br(m.prazo_max_conclusao)})`, 10 + n, menosDias(m.prazo_max_conclusao, 30), "concluir");
     }
 
     if (m.status === "em_curso" && m.prazo_min_conclusao && dias(m.prazo_min_conclusao, hoje) >= 0) {
       const venceLogo = m.prazo_max_conclusao && dias(hoje, m.prazo_max_conclusao) <= 30;
-      if (!venceLogo) add("pode_concluir", m, `Prazo mínimo em ${br(m.prazo_min_conclusao)}`, 60, "concluir");
+      if (!venceLogo) add("pode_concluir", m, `Prazo mínimo em ${br(m.prazo_min_conclusao)}`, 60, m.prazo_min_conclusao, "concluir");
     }
 
     if (m.status === "concluido") {
       if (!m.certificado_solicitado_em) {
-        add("solicitar_certificado", m, `Concluído em ${m.data_conclusao ? br(m.data_conclusao) : "—"}`, 30, "solicitado");
+        add("solicitar_certificado", m, `Concluído em ${m.data_conclusao ? br(m.data_conclusao) : "—"}`, 30, m.data_conclusao ?? hoje, "solicitado");
       } else if (!m.certificado_chegou_em) {
         const n = dias(m.certificado_solicitado_em, hoje);
-        add("aguardando_certificado", m, `Solicitado ${quando(-n)} (${br(m.certificado_solicitado_em)})`, 70 - Math.min(n, 60), "chegou");
+        add("aguardando_certificado", m, `Solicitado ${quando(-n)} (${br(m.certificado_solicitado_em)})`, 70 - Math.min(n, 60), m.certificado_solicitado_em, "chegou");
       } else {
-        add("entregar_certificado", m, `Chegou em ${br(m.certificado_chegou_em)}, avisar o aluno`, 25, "entregue");
+        add("entregar_certificado", m, `Chegou em ${br(m.certificado_chegou_em)}, avisar o aluno`, 25, m.certificado_chegou_em, "entregue");
       }
     }
   }

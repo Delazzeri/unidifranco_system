@@ -203,6 +203,9 @@ PLATAFORMA_CHAVE=
 - Balão ao lado do sino com o resumo do aviso ainda não visto (vistos guardados no navegador, por usuário).
 - Ao abrir o aviso: WhatsApp com mensagem pronta (wa.me) e "Feito". Feito vai para `tarefas_feitas` (só inclusão; some
   só com o aluno, por cascade) e aparece em `/registros`. Migration `fase4_notificacoes_tarefas`.
+- Registros (26/12/2026): planilha com todas as notificações (abertas, de todos os tipos, e feitas), da mais nova para a
+  mais antiga pelo dia em que começaram (`tarefas_feitas.aviso_desde`, migration `fase4_tarefas_aviso_desde`). Status:
+  nova (hoje), atrasada há X dias ou feita (quando e por quem). Busca por nome e filtros de tipo e status nas colunas.
 
 ## Fase 5: dashboards (iniciada em 24/12/2026)
 

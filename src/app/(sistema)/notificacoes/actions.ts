@@ -22,11 +22,13 @@ export async function marcarFeito(t: {
   matriculaId: string | null;
   titulo: string;
   detalhe: string;
+  desde: string;
   whatsapp: boolean;
 }): Promise<Resultado> {
   if (!/^[a-z_]+-[0-9a-f-]{36}(-\d{4})?$/i.test(t.chave)) return { erro: "Aviso inválido." };
   if (!tipoAvisoValido(t.tipo) || !t.chave.startsWith(`${t.tipo}-`)) return { erro: "Tipo inválido." };
   if (!UUID.test(t.alunoId) || (t.matriculaId !== null && !UUID.test(t.matriculaId))) return { erro: "Aluno inválido." };
+  const desde = /^\d{4}-\d{2}-\d{2}$/.test(t.desde) ? t.desde : null;
   const { supabase, id } = await usuario();
   if (!id) return { erro: "Sessão expirada. Entre de novo." };
 
@@ -38,6 +40,7 @@ export async function marcarFeito(t: {
     titulo: t.titulo.slice(0, 200),
     detalhe: t.detalhe.slice(0, 500) || null,
     whatsapp: t.whatsapp,
+    aviso_desde: desde,
   });
   // 23505 = outra pessoa já marcou: para quem clicou, o resultado é o mesmo.
   if (error && error.code !== "23505") return { erro: "Não foi possível registrar. Tente de novo." };
