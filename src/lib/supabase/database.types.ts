@@ -146,6 +146,39 @@ export type Database = {
         }
         Relationships: []
       }
+      backups: {
+        Row: {
+          arquivo_id: string | null
+          criado_em: string
+          erro: string | null
+          id: number
+          linhas: number | null
+          nome: string | null
+          ok: boolean
+          origem: string
+        }
+        Insert: {
+          arquivo_id?: string | null
+          criado_em?: string
+          erro?: string | null
+          id?: number
+          linhas?: number | null
+          nome?: string | null
+          ok: boolean
+          origem: string
+        }
+        Update: {
+          arquivo_id?: string | null
+          criado_em?: string
+          erro?: string | null
+          id?: number
+          linhas?: number | null
+          nome?: string | null
+          ok?: boolean
+          origem?: string
+        }
+        Relationships: []
+      }
       cursos: {
         Row: {
           ativo: boolean

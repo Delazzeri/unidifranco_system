@@ -278,8 +278,12 @@ PUSH_CRON_SEGREDO=
   pagamentos)` (security invoker; confere que o CPF é do aluno escolhido; migration `fase7_mesclar_aluno`). Documentos
   que já estão na ficha aparecem como entregues na etapa Documentos.
 - Backup semanal no Drive da escola: planilha (.xlsx, uma aba por tabela) na pasta `BACKUP`, guardando as últimas 12;
-  senha da plataforma continua cifrada. Agendado pelo Supabase (pg_cron + pg_net) chamando rota da Vercel protegida
-  por segredo, como o resumo das 9h.
+  senha da plataforma continua cifrada. Agendado pelo Supabase (pg_cron `backup-semanal`, domingo 6h UTC = 3h de
+  Brasília) chamando `/api/backup`, protegida pelo mesmo `PUSH_CRON_SEGREDO` do resumo das 9h. Fora do backup: tabelas do
+  Web Push e o próprio registro. Planilha gerada sem biblioteca (`src/lib/xlsx.ts`; exceljs recusado por dependências
+  vulneráveis), backup em `src/lib/backup.ts`. Cada cópia fica em `backups` (leitura para usuário ativo, escrita só pelo
+  servidor; migration `fase7_backup`). Em Configurações, ícone "Backup": últimas cópias e "Fazer backup agora" (1 a cada
+  10 minutos).
 - Treinamento passa a ser o tour da Fase 8.
 
 ### Pronto quando
@@ -297,6 +301,8 @@ PUSH_CRON_SEGREDO=
 - Drive: envio de documentos e das fotos/certificado/termo da entrega do certificado.
 - Exclusão: mensagem de item em uso em Configurações; excluir os alunos fictícios pela ficha (senha de exclusão).
 - Fase 7: cadastrar um aluno fictício, depois cadastrar de novo com o mesmo CPF e mesclar com outro curso.
+- Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou
+  Planilhas Google); no domingo, conferir a cópia automática.
 
 ## Fases seguintes
 8. Tour guiado (pedido em 26/12/2026): passo a passo dentro do sistema para Frank e Glores, que são mais velhos.

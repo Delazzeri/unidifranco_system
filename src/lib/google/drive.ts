@@ -215,3 +215,15 @@ export async function enviarArquivo({
   );
   return novo.id;
 }
+
+/** Lista arquivos criados pelo app que atendem à busca do Drive (q), do mais novo ao mais antigo. */
+export async function listarArquivos(q: string): Promise<(ArquivoDrive & { createdTime?: string })[]> {
+  const params = new URLSearchParams({
+    q,
+    orderBy: "createdTime desc",
+    pageSize: "100",
+    fields: "files(id,name,mimeType,createdTime)",
+  });
+  const r = await chamar<{ files?: (ArquivoDrive & { createdTime?: string })[] }>(`${API}/files?${params}`);
+  return r.files ?? [];
+}

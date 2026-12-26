@@ -9,8 +9,11 @@ import { carregarExigencias } from "@/lib/exigencias";
 import { Atividades } from "./atividades";
 import { Atalhos } from "./atalhos";
 import { CursosEspecificos } from "./cursos-especificos";
+import { Backup } from "./backup";
 
 export const metadata: Metadata = { title: "Configurações" };
+// "Fazer backup agora" lê todas as tabelas e envia ao Drive.
+export const maxDuration = 60;
 
 export default function Page() {
   return (
@@ -26,6 +29,16 @@ export default function Page() {
               conteudo: (
                 <Suspense fallback={<p className="p-5 text-suave">Carregando…</p>}>
                   <Atividades />
+                </Suspense>
+              ),
+            },
+            {
+              id: "backup",
+              rotulo: "Backup",
+              icone: "backup",
+              conteudo: (
+                <Suspense fallback={<p className="p-5 text-suave">Carregando…</p>}>
+                  <Backup />
                 </Suspense>
               ),
             },
