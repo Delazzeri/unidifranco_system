@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Poppins, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 
@@ -17,7 +17,12 @@ export const metadata: Metadata = {
   title: { default: "UniDiFranco", template: "%s | UniDiFranco" },
   description: "Sistema interno de gestão de alunos",
   robots: { index: false, follow: false },
+  // Instalado no iPhone (Tela de Início): nome e ícone do app.
+  appleWebApp: { capable: true, title: "UniDiFranco", statusBarStyle: "default" },
+  icons: { apple: "/icones/apple-touch-icon.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

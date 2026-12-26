@@ -2,7 +2,7 @@
 
 ## Contrato
 - Este arquivo manda. Se algo aqui conflitar com o pedido ou com a documentação atual, pare e pergunte.
-- Fases 1, 3, 4 e 5 concluídas (5 em 26/12/2026). **Fase 6 em discussão: não implementar até o usuário aprovar o plano.**
+- Fases 1, 3, 4 e 5 concluídas (5 em 26/12/2026). Execute **somente a Fase 6** (plano aprovado pelo usuário em 26/12/2026).
 - Fase 2: Drive autorizado na conta da escola em 24/12/2026 (pasta `ALUNOS` criada; variáveis na Vercel). Falha no Drive
   nunca impede o cadastro. Partes do Drive da Fase 3 feitas em 24/12/2026, a pedido do usuário.
 - Antes de usar APIs de Next.js, Supabase e Google, confira a documentação da versão instalada.
@@ -48,6 +48,10 @@ GOOGLE_REFRESH_TOKEN=
 GOOGLE_DRIVE_ROOT_FOLDER_ID=
 # Fase 3 (cifra da senha da plataforma; sem ela as senhas salvas ficam ilegíveis)
 PLATAFORMA_CHAVE=
+# Fase 6 (node --env-file=.env.local scripts/push-configurar.mjs; o segredo vai também para o Vault)
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+PUSH_CRON_SEGREDO=
 ```
 
 ## Fase 1: base, schema e login (concluída)
@@ -234,9 +238,31 @@ PLATAFORMA_CHAVE=
 - Usuário inativo recebe tudo zerado.
 - `lint`, checagem de tipos e build passam.
 
+## Fase 6: notificações Web Push (iniciada em 26/12/2026)
+
+### Decisões (26/12/2026)
+- Web Push padrão (VAPID) com `web-push` no servidor; sem Firebase. O PDF `docs/arquitetura-notificacoes-web-push.pdf`
+  foi só referência: escopo reduzido para 2–3 usuários.
+- Sistema instalável (manifest); service worker fixo em `public/sw.js`, só recebe o push e abre o sistema (sem cache).
+- Cada usuário ativa em cada aparelho, em `/notificacoes` (celular e computador; iPhone só com o app na Tela de Início).
+- Um resumo diário às 9h (Brasília) com números (novos e atrasados), sem nome de aluno; só tipos escolhidos para o
+  sino; sem nada para ver, não envia. Agendado pelo Supabase (pg_cron + pg_net) chamando rota da Vercel protegida por
+  `PUSH_CRON_SEGREDO` (guardado no Vault do Supabase e na Vercel). Um envio por usuário por dia (`push_envios`).
+- Variáveis: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_CRON_SEGREDO` (geradas por script em `scripts/`).
+- Feito (26/12/2026): migrations `fase6_push` (`push_inscricoes` com RLS só das próprias linhas; `push_envios` só leitura
+  para o dono, escrita pelo servidor; índice único de um resumo por dia) e `fase6_push_agendamento` (pg_cron
+  `push-resumo-diario` às 12h UTC; `definir_segredo_push` só para service_role). Código: `src/lib/push.ts`,
+  `src/lib/supabase/admin.ts` (chave secreta, só servidor), `src/app/api/push/resumo/route.ts`, `public/sw.js`,
+  `src/app/manifest.ts`, ícones em `public/icones/`, quadro "Notificações no aparelho" em `/notificacoes`.
+- Pendente do usuário: rodar o script, copiar as 3 variáveis para a Vercel e testar nos aparelhos.
+
+### Pronto quando
+- "Enviar teste" chega no computador, no Android e no iPhone instalado.
+- O resumo das 9h chega uma vez só, mesmo com a rota chamada duas vezes; quem não tem nada não recebe.
+- Usuário não vê nem apaga aparelhos de outro; a rota recusa chamada sem o segredo.
+- `lint`, checagem de tipos e build passam.
+
 ## Fases seguintes
-6. Notificações Web Push (PWA). Referência: `docs/arquitetura-notificacoes-web-push.pdf`, a discutir com o
-   usuário antes de começar (stack, escopo e o que notificar não estão decididos; o PDF é proposta, não contrato).
 7. Importação dos alunos antigos, backup e treinamento
 
 ## SQL da migration inicial

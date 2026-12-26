@@ -605,6 +605,91 @@ export type Database = {
         }
         Relationships: []
       }
+      push_envios: {
+        Row: {
+          aparelhos: number
+          atrasados: number | null
+          criado_em: string
+          dia: string
+          falhas: number
+          id: number
+          novos: number | null
+          tipo: string
+          usuario_id: string
+        }
+        Insert: {
+          aparelhos?: number
+          atrasados?: number | null
+          criado_em?: string
+          dia: string
+          falhas?: number
+          id?: never
+          novos?: number | null
+          tipo: string
+          usuario_id: string
+        }
+        Update: {
+          aparelhos?: number
+          atrasados?: number | null
+          criado_em?: string
+          dia?: string
+          falhas?: number
+          id?: never
+          novos?: number | null
+          tipo?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_envios_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_inscricoes: {
+        Row: {
+          aparelho: string | null
+          auth: string
+          criado_em: string
+          endpoint: string
+          id: string
+          p256dh: string
+          ultimo_envio_em: string | null
+          usuario_id: string
+        }
+        Insert: {
+          aparelho?: string | null
+          auth: string
+          criado_em?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          ultimo_envio_em?: string | null
+          usuario_id?: string
+        }
+        Update: {
+          aparelho?: string | null
+          auth?: string
+          criado_em?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          ultimo_envio_em?: string | null
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_inscricoes_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tarefas_feitas: {
         Row: {
           aluno_id: string

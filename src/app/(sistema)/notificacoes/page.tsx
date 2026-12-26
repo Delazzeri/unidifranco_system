@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tiposAtivos } from "@/lib/notificacoes-dados";
 import { tituloPagina } from "@/components/estilos";
 import { FormPreferencias } from "./form-preferencias";
+import { PushAparelho } from "./push-aparelho";
 
 export const metadata: Metadata = { title: "Notificações" };
 
@@ -25,6 +26,14 @@ export default function Page() {
 async function Conteudo() {
   const perfil = await obterPerfil();
   const supabase = await createClient();
-  const ativos = await tiposAtivos(supabase, perfil.id);
-  return <FormPreferencias ativos={[...ativos]} />;
+  const [ativos, { data: aparelhos }] = await Promise.all([
+    tiposAtivos(supabase, perfil.id),
+    supabase.from("push_inscricoes").select("id, endpoint, aparelho, criado_em, ultimo_envio_em").order("criado_em"),
+  ]);
+  return (
+    <>
+      <FormPreferencias ativos={[...ativos]} />
+      <PushAparelho aparelhos={aparelhos ?? []} />
+    </>
+  );
 }

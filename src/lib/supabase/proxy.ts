@@ -4,7 +4,9 @@ import type { Database } from "./database.types";
 
 // Páginas abertas a visitantes. "/login" é a página inicial do app OAuth no Google
 // ("/" só redireciona para ela) e "/privacidade" é a Política de Privacidade.
-const ROTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/privacidade"];
+// Fase 6: service worker e manifest (o navegador busca sem sessão) e a rota do resumo diário,
+// que confere PUSH_CRON_SEGREDO por conta própria.
+const ROTAS_PUBLICAS = ["/", "/login", "/auth/callback", "/privacidade", "/sw.js", "/manifest.webmanifest", "/api/push/resumo"];
 
 function ehPublica(pathname: string) {
   return ROTAS_PUBLICAS.includes(pathname);
