@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // Listas editáveis pela equipe. Nada é excluído: item fora de uso é desativado
 // (some das opções do cadastro, mas continua nos alunos antigos).
-const LISTAS = ["polos", "vendedores", "instituicoes_certificadoras", "habilitacoes", "tipos_documento"] as const;
+const LISTAS = ["polos", "vendedores", "origens", "instituicoes_certificadoras", "habilitacoes", "tipos_documento"] as const;
 export type Lista = (typeof LISTAS)[number];
 
 export type Resultado = { erro: string | null };

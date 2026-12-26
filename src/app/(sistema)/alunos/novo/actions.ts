@@ -64,6 +64,10 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const provas = opcao(fd, "provas", Constants.public.Enums.modalidade_prova);
   const meses = Number(fd.get("periodo_plataforma_meses"));
   if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição mediadora." };
+  const genero = texto(fd, "genero", 50);
+  const origemId = id(fd, "origem_id");
+  if (!genero) return { erro: "Informe o gênero." };
+  if (!origemId) return { erro: "Informe como o aluno conheceu a escola." };
   if (!provas) return { erro: "Escolha como serão as provas." };
   if (!Number.isInteger(meses) || meses < 1 || meses > 120) {
     return { erro: "Informe o período de acesso à plataforma em meses." };
@@ -101,9 +105,9 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     bairro,
     cep: cep || null,
     pagamento_observacao: texto(fd, "pagamento_observacao", 500),
-    genero: texto(fd, "genero", 50),
+    genero,
     escolaridade: texto(fd, "escolaridade", 100),
-    como_conheceu: texto(fd, "como_conheceu", 150),
+    origem_id: origemId,
     interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
     consentimento_marketing_em: fd.get("marketing") === "on" ? new Date().toISOString() : null,
   };

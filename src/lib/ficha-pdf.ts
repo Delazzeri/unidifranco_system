@@ -23,7 +23,7 @@ type Cliente = SupabaseClient<Database>;
 export async function carregarDadosFicha(supabase: Cliente, alunoId: string) {
   const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }, exigencias] =
     await Promise.all([
-      supabase.from("alunos").select("*").eq("id", alunoId).maybeSingle(),
+      supabase.from("alunos").select("*, origem:origens(nome)").eq("id", alunoId).maybeSingle(),
       supabase
         .from("matriculas")
         .select(
@@ -154,7 +154,7 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
     ["CEP", a.cep ? `${a.cep.slice(0, 5)}-${a.cep.slice(5)}` : null],
     ["Gênero", a.genero],
     ["Escolaridade", a.escolaridade],
-    ["Como conheceu", a.como_conheceu],
+    ["Como conheceu", a.origem?.nome ?? a.como_conheceu],
   ]);
 
   d.matriculas.forEach((m, i) => {

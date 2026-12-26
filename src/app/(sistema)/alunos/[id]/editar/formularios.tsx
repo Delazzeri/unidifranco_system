@@ -33,7 +33,7 @@ function Retorno({ estado, salvando }: { estado: EstadoEdicao; salvando: boolean
   return null;
 }
 
-export function FormAluno({ aluno }: { aluno: Aluno }) {
+export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Opcao[] }) {
   const [estado, acao, salvando] = useActionState(salvarAluno, inicial);
   const [cpf, setCpf] = useState(formatarCPF(aluno.cpf));
   return (
@@ -83,9 +83,11 @@ export function FormAluno({ aluno }: { aluno: Aluno }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={rotulo}>
-          Gênero
-          <select name="genero" defaultValue={aluno.genero ?? ""} className={campo}>
-            <option value="">Não informado</option>
+          Gênero *
+          <select name="genero" required defaultValue={aluno.genero ?? ""} className={campo}>
+            <option value="" disabled>
+              Escolha
+            </option>
             <option>Feminino</option>
             <option>Masculino</option>
             <option>Outro</option>
@@ -96,8 +98,19 @@ export function FormAluno({ aluno }: { aluno: Aluno }) {
           <input name="escolaridade" maxLength={100} defaultValue={aluno.escolaridade ?? ""} className={campo} />
         </label>
         <label className={rotulo}>
-          Como conheceu a escola
-          <input name="como_conheceu" maxLength={150} defaultValue={aluno.como_conheceu ?? ""} className={campo} />
+          Como conheceu a escola *
+          <select name="origem_id" required defaultValue={aluno.origem_id ?? ""} className={campo}>
+            <option value="" disabled>
+              {aluno.como_conheceu ? `Antes: ${aluno.como_conheceu} (escolha)` : "Escolha"}
+            </option>
+            {origens
+              .filter((o) => o.ativo || o.id === aluno.origem_id)
+              .map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nome}
+                </option>
+              ))}
+          </select>
         </label>
         <label className={rotulo}>
           Interesse em outro curso

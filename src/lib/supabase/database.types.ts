@@ -38,6 +38,7 @@ export type Database = {
           interesse_outro_curso: string | null
           matricula_numero: number
           nascimento: string
+          origem_id: string | null
           nome: string
           pasta_status: Database["public"]["Enums"]["pasta_status"]
           telefone: string | null
@@ -67,6 +68,7 @@ export type Database = {
           interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento: string
+          origem_id: string | null
           nome: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
@@ -95,12 +97,20 @@ export type Database = {
           interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento?: string
+          origem_id?: string | null
           nome?: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
           uf?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "alunos_origem_id_fkey"
+            columns: ["origem_id"]
+            isOneToOne: false
+            referencedRelation: "origens"
+            referencedColumns: ["id"]
+          },]
       }
       atividades: {
         Row: {
@@ -489,6 +499,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      origens: {
+        Row: {
+          ativo: boolean
+          id: string
+          nome: string
+        }
+        Insert: {
+          ativo?: boolean
+          id?: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean
+          id?: string
+          nome?: string
+        }
+        Relationships: []
       }
       pagamentos: {
         Row: {

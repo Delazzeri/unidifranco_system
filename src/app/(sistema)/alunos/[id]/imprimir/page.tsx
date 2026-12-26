@@ -39,7 +39,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
 
   const supabase = await createClient();
   const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }, exigencias] = await Promise.all([
-    supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
+    supabase.from("alunos").select("*, origem:origens(nome)").eq("id", id).maybeSingle(),
     supabase
       .from("matriculas")
       .select("*, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)")
@@ -87,7 +87,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
             <Campo rotulo="CEP" valor={aluno.cep ? `${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}` : null} />
             <Campo rotulo="Gênero" valor={aluno.genero} />
             <Campo rotulo="Escolaridade" valor={aluno.escolaridade} />
-            <Campo rotulo="Como conheceu" valor={aluno.como_conheceu} />
+            <Campo rotulo="Como conheceu" valor={aluno.origem?.nome ?? aluno.como_conheceu} />
           </Grade>
         </Secao>
 

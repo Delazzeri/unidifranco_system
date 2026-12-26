@@ -22,7 +22,7 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
 
   const supabase = await createClient();
   const ordem = { ascending: true } as const;
-  const [{ data: aluno }, { data: matriculas }, { data: habilitacoes }, { data: polos }, { data: instituicoes }, { data: vendedores }, { data: pagamentos }] = await Promise.all([
+  const [{ data: aluno }, { data: matriculas }, { data: habilitacoes }, { data: polos }, { data: instituicoes }, { data: vendedores }, { data: pagamentos }, { data: origens }] = await Promise.all([
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase.from("matriculas").select("*, curso:cursos(nome)").eq("aluno_id", id).order("data_inicio"),
     supabase.from("habilitacoes").select("id, curso_id, nome, ativo").order("nome", ordem),
@@ -30,6 +30,7 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("instituicoes_certificadoras").select("id, nome, ativo").order("nome", ordem),
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
     supabase.from("pagamentos").select("*").eq("aluno_id", id).order("criado_em"),
+    supabase.from("origens").select("id, nome, ativo").order("nome", ordem),
   ]);
   if (!aluno) notFound();
   const total = (matriculas ?? []).filter((m) => m.status !== "cancelado").reduce((s, m) => s + (m.preco ?? 0), 0);
@@ -44,7 +45,7 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
         <h1 className={tituloPagina}>Editar {aluno.nome}</h1>
         <p className="text-suave">Cada bloco é salvo separadamente. Toda alteração fica no histórico do aluno.</p>
       </div>
-      <FormAluno aluno={aluno} />
+      <FormAluno aluno={aluno} origens={origens ?? []} />
       {(matriculas ?? []).map((m) => (
         <FormMatricula
           key={m.id}

@@ -55,6 +55,10 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
   if (!nascimento) return { erro: "Informe a data de nascimento." };
   if (telefone.length < 10 || telefone.length > 11) return { erro: "Informe o WhatsApp com DDD." };
   if (!uf || !cidade || !bairro) return { erro: "Informe estado, cidade e bairro." };
+  const genero = texto(fd, "genero", 50);
+  const origemId = id(fd, "origem_id");
+  if (!genero) return { erro: "Informe o gênero." };
+  if (!origemId) return { erro: "Informe como o aluno conheceu a escola." };
 
   const supabase = await createClient();
   const { data: atual } = await supabase
@@ -78,9 +82,9 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
       cidade_ibge: Number(fd.get("cidade_ibge")) || null,
       bairro,
       cep: cep || null,
-      genero: texto(fd, "genero", 50),
+      genero,
       escolaridade: texto(fd, "escolaridade", 100),
-      como_conheceu: texto(fd, "como_conheceu", 150),
+      origem_id: origemId,
       interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
       // Mantém a data do aceite original; só marca/desmarca.
       consentimento_marketing_em: marketing ? (atual.consentimento_marketing_em ?? new Date().toISOString()) : null,

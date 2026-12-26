@@ -43,9 +43,10 @@ export default function Page() {
 async function Listas() {
   const supabase = await createClient();
   const ordem = { ascending: true } as const;
-  const [polos, vendedores, instituicoes, tipos, cursos, exigencias, habilitacoes] = await Promise.all([
+  const [polos, vendedores, origens, instituicoes, tipos, cursos, exigencias, habilitacoes] = await Promise.all([
     supabase.from("polos").select("id, nome, ativo").order("nome", ordem),
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
+    supabase.from("origens").select("id, nome, ativo").order("nome", ordem),
     supabase.from("instituicoes_certificadoras").select("id, nome, ativo").order("nome", ordem),
     supabase.from("tipos_documento").select("id, nome").is("curso_id", null).order("nome", ordem),
     supabase.from("cursos").select("id, nome").eq("ativo", true).order("nome", ordem),
@@ -68,6 +69,13 @@ async function Listas() {
         titulo="Vendedores"
         descricao="Quem fez a venda do curso."
         itens={vendedores.data ?? []}
+      />
+      <ListaEditavel
+        lista="origens"
+        rotuloNovo="Nova opção"
+        titulo="Como conheceu a escola"
+        descricao="Opções do cadastro; aparecem no dashboard."
+        itens={origens.data ?? []}
       />
       <ListaEditavel
         lista="instituicoes_certificadoras"

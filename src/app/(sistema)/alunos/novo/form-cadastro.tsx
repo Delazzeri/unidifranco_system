@@ -58,6 +58,7 @@ export function FormCadastro({
   polos,
   instituicoes,
   vendedores,
+  origens,
   bairros,
   habilitacoes,
   tipos,
@@ -69,6 +70,7 @@ export function FormCadastro({
   polos: Opcao[];
   instituicoes: Opcao[];
   vendedores: Opcao[];
+  origens: Opcao[];
   bairros: { cidade: string; bairro: string }[];
   habilitacoes: Habilitacao[];
   tipos: Opcao[];
@@ -474,13 +476,13 @@ export function FormCadastro({
             </p>
           )}
 
-          <details className="border-t border-[#eef1f6] pt-4">
-            <summary className="cursor-pointer font-semibold text-azul">Mais informações (opcionais)</summary>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
               <label className={rotulo}>
-                Gênero
-                <select name="genero" className={campo} defaultValue="">
-                  <option value="">Não informado</option>
+                Gênero *
+                <select name="genero" required className={campo} defaultValue="">
+                  <option value="" disabled>
+                    Escolha
+                  </option>
                   <option>Feminino</option>
                   <option>Masculino</option>
                   <option>Outro</option>
@@ -491,8 +493,17 @@ export function FormCadastro({
                 <input name="escolaridade" maxLength={100} className={campo} />
               </label>
               <label className={rotulo}>
-                Como conheceu a escola
-                <input name="como_conheceu" maxLength={150} className={campo} />
+                Como conheceu a escola *
+                <select name="origem_id" required className={campo} defaultValue="">
+                  <option value="" disabled>
+                    {origens.length ? "Escolha" : "Cadastre em Configurações"}
+                  </option>
+                  {origens.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.nome}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label className={rotulo}>
                 Interesse em outro curso
@@ -502,8 +513,7 @@ export function FormCadastro({
                 <input type="checkbox" name="marketing" className="h-4 w-4 accent-azul" />
                 Aceita receber novidades da escola
               </label>
-            </div>
-          </details>
+          </div>
         </fieldset>
 
         {/* Etapa 2: cursos e contrato */}

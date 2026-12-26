@@ -164,6 +164,9 @@ PLATAFORMA_CHAVE=
 - Instituições (26/12/2026, migration `fase3_instituicao_mediadora_certificadora`): a lista `instituicoes_certificadoras`
   aparece como "Instituições mediadoras" (nome da tabela mantido). Quem certifica vai em `matriculas.instituicao_certificadora`,
   texto livre preenchido na entrega do certificado, na edição da matrícula; fora do dashboard.
+- Como conheceu (26/12/2026, migration `fase3_origens_como_conheceu`): lista editável `origens` (como vendedores) e
+  `alunos.origem_id`; texto `como_conheceu` obsoleto. Gênero e como conheceu obrigatórios na tela (métricas); os campos
+  opcionais saíram de "Mais informações" e ficam junto dos demais.
 
 ## Fase 4: acompanhamento (concluída em 24/12/2026)
 
