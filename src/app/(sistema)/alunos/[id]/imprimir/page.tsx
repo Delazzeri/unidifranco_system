@@ -97,7 +97,8 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
               <Campo rotulo="Modalidade" valor={m.curso?.modalidade} />
               <Campo rotulo="Situação" valor={STATUS_MATRICULA[m.status].rotulo} />
               <Campo rotulo="Polo" valor={m.polo?.nome} />
-              <Campo rotulo="Certificadora" valor={m.instituicao?.nome} />
+              <Campo rotulo="Mediadora" valor={m.instituicao?.nome} />
+              <Campo rotulo="Certificadora" valor={m.instituicao_certificadora} />
               <Campo rotulo="Vendedor" valor={m.vendedor?.nome} />
               <Campo rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
               <Campo rotulo="Contrato" valor={formatarData(m.data_inicio)} />

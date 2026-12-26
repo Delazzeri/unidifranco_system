@@ -221,7 +221,17 @@ export function FormMatricula({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Selecao nome="polo_id" rotuloTexto="Polo" valor={m.polo_id} opcoes={polos} vazio="Não informado" />
-        <Selecao nome="instituicao_id" rotuloTexto="Instituição certificadora" valor={m.instituicao_id} opcoes={instituicoes} vazio="Não informada" />
+        <Selecao nome="instituicao_id" rotuloTexto="Instituição mediadora" valor={m.instituicao_id} opcoes={instituicoes} vazio="Não informada" />
+        <label className={rotulo}>
+          Instituição certificadora
+          <input
+            name="instituicao_certificadora"
+            defaultValue={m.instituicao_certificadora ?? ""}
+            maxLength={150}
+            placeholder="Preencha ao entregar o certificado"
+            className={campo}
+          />
+        </label>
         <Selecao nome="vendedor_id" rotuloTexto="Vendedor" valor={m.vendedor_id} opcoes={vendedores} vazio="Não informado" />
         <label className={rotulo}>
           Provas

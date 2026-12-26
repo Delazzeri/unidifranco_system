@@ -603,7 +603,7 @@ export function FormCadastro({
               </select>
             </label>
             <label className={rotulo}>
-              Instituição certificadora *
+              Instituição mediadora *
               <select name="instituicao_id" required className={campo} defaultValue={instituicoes.length === 1 ? instituicoes[0].id : ""}>
                 <option value="" disabled>
                   Escolha

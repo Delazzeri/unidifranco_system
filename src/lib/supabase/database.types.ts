@@ -362,6 +362,7 @@ export type Database = {
           data_retirada_certificado: string | null
           forma_pagamento: Database["public"]["Enums"]["forma_pagamento"] | null
           id: string
+          instituicao_certificadora: string | null
           instituicao_id: string | null
           liberacao_login: string | null
           nivelamento: boolean
@@ -395,6 +396,7 @@ export type Database = {
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
           id?: string
+          instituicao_certificadora?: string | null
           instituicao_id?: string | null
           liberacao_login?: string | null
           nivelamento?: boolean
@@ -427,6 +429,7 @@ export type Database = {
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
           id?: string
+          instituicao_certificadora?: string | null
           instituicao_id?: string | null
           liberacao_login?: string | null
           nivelamento?: boolean

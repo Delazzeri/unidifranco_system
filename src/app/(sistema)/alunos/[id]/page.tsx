@@ -192,7 +192,8 @@ async function Ficha({
                 {nomeDoCurso(m)} <span className="font-normal text-suave">· {m.curso?.modalidade}</span>
               </h2>
               <Linha rotulo="Polo" valor={m.polo?.nome} />
-              <Linha rotulo="Certificadora" valor={m.instituicao?.nome} />
+              <Linha rotulo="Mediadora" valor={m.instituicao?.nome} />
+              <Linha rotulo="Certificadora" valor={m.instituicao_certificadora} />
               <Linha rotulo="Vendedor" valor={m.vendedor?.nome} />
               <Linha rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
               <Linha rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />

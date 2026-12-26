@@ -161,6 +161,9 @@ PLATAFORMA_CHAVE=
 - Perfil do usuário em `/perfil` (migration `fase3_perfil_usuario`): nome e foto (`perfis.foto_path`, bucket privado
   `avatares`, pasta por usuário, URL assinada) com update só nessas colunas e só na própria linha; e-mail e senha pelo
   Supabase Auth (e-mail muda após o link de confirmação); vínculo do Google saiu de Configurações para cá.
+- Instituições (26/12/2026, migration `fase3_instituicao_mediadora_certificadora`): a lista `instituicoes_certificadoras`
+  aparece como "Instituições mediadoras" (nome da tabela mantido). Quem certifica vai em `matriculas.instituicao_certificadora`,
+  texto livre preenchido na entrega do certificado, na edição da matrícula; fora do dashboard.
 
 ## Fase 4: acompanhamento (concluída em 24/12/2026)
 

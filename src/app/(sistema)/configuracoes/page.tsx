@@ -72,8 +72,8 @@ async function Listas() {
       <ListaEditavel
         lista="instituicoes_certificadoras"
         rotuloNovo="Nova instituição"
-        titulo="Instituições certificadoras"
-        descricao="Quem emite o certificado."
+        titulo="Instituições mediadoras"
+        descricao="Fazem a mediação do curso."
         itens={instituicoes.data ?? []}
       />
       <div className="lg:col-span-2 2xl:col-span-3">

@@ -27,7 +27,7 @@ export async function carregarDadosFicha(supabase: Cliente, alunoId: string) {
       supabase
         .from("matriculas")
         .select(
-          "curso_id, status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, nivelamento, plataforma_email, data_conclusao, preco, provas, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
+          "curso_id, status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, nivelamento, plataforma_email, data_conclusao, instituicao_certificadora, preco, provas, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
         )
         .eq("aluno_id", alunoId)
         .order("data_inicio"),
@@ -163,7 +163,8 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
       ["Modalidade", m.curso?.modalidade],
       ["Situação", STATUS_MATRICULA[m.status].rotulo],
       ["Polo", m.polo?.nome],
-      ["Certificadora", m.instituicao?.nome],
+      ["Mediadora", m.instituicao?.nome],
+      ["Certificadora", m.instituicao_certificadora],
       ["Vendedor", m.vendedor?.nome],
       ["Provas", m.provas ? PROVAS[m.provas] : null],
       ["Contrato", formatarData(m.data_inicio)],

@@ -63,7 +63,7 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const instituicaoId = id(fd, "instituicao_id");
   const provas = opcao(fd, "provas", Constants.public.Enums.modalidade_prova);
   const meses = Number(fd.get("periodo_plataforma_meses"));
-  if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição certificadora." };
+  if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição mediadora." };
   if (!provas) return { erro: "Escolha como serão as provas." };
   if (!Number.isInteger(meses) || meses < 1 || meses > 120) {
     return { erro: "Informe o período de acesso à plataforma em meses." };

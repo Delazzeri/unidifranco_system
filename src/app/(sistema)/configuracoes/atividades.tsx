@@ -8,7 +8,7 @@ const TABELAS: Record<string, string> = {
   documentos: "Documento",
   polos: "Polo",
   vendedores: "Vendedor",
-  instituicoes_certificadoras: "Certificadora",
+  instituicoes_certificadoras: "Mediadora",
   tipos_documento: "Tipo de documento",
   exigencias: "Documento exigido",
   exigencia_cursos: "Curso da exigência",
