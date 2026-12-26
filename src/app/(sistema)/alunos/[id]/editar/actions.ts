@@ -63,11 +63,10 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
   const supabase = await createClient();
   const { data: atual } = await supabase
     .from("alunos")
-    .select("consentimento_marketing_em, nome")
+    .select("nome")
     .eq("id", alunoId)
     .maybeSingle();
   if (!atual) return { erro: "Aluno não encontrado." };
-  const marketing = fd.get("marketing") === "on";
 
   const { error } = await supabase
     .from("alunos")
@@ -86,8 +85,6 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
       escolaridade: texto(fd, "escolaridade", 100),
       origem_id: origemId,
       interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
-      // Mantém a data do aceite original; só marca/desmarca.
-      consentimento_marketing_em: marketing ? (atual.consentimento_marketing_em ?? new Date().toISOString()) : null,
     })
     .eq("id", alunoId);
   if (error) return { erro: erroBanco(error.code) };

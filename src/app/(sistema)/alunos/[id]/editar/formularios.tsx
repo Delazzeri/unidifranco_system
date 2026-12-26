@@ -116,10 +116,6 @@ export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Opcao[] }
           Interesse em outro curso
           <input name="interesse_outro_curso" maxLength={150} defaultValue={aluno.interesse_outro_curso ?? ""} className={campo} />
         </label>
-        <label className="flex items-center gap-2 sm:col-span-2">
-          <input type="checkbox" name="marketing" defaultChecked={!!aluno.consentimento_marketing_em} className="h-4 w-4 accent-azul" />
-          Aceita receber novidades da escola
-        </label>
       </div>
       <Retorno estado={estado} salvando={salvando} />
       <button type="submit" disabled={salvando} className={`${botaoPrimario} self-end`}>

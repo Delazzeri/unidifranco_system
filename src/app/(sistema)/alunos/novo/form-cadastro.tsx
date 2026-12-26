@@ -509,10 +509,6 @@ export function FormCadastro({
                 Interesse em outro curso
                 <input name="interesse_outro_curso" maxLength={150} className={campo} />
               </label>
-              <label className="flex items-center gap-2 sm:col-span-2">
-                <input type="checkbox" name="marketing" className="h-4 w-4 accent-azul" />
-                Aceita receber novidades da escola
-              </label>
           </div>
         </fieldset>
 

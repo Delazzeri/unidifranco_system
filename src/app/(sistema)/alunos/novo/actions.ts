@@ -109,7 +109,6 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     escolaridade: texto(fd, "escolaridade", 100),
     origem_id: origemId,
     interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
-    consentimento_marketing_em: fd.get("marketing") === "on" ? new Date().toISOString() : null,
   };
 
   const comum = {
