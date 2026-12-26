@@ -64,7 +64,7 @@ export default function LoginPage() {
       </section>
 
       {/* No computador, o painel claro avança sobre a foto para ela aparecer atrás dos cantos arredondados */}
-      <main className="relative z-10 flex flex-1 items-center justify-center bg-fundo px-4 py-10 sm:px-8 lg:-ml-12 lg:rounded-l-[3rem]">
+      <main className="relative z-10 flex flex-1 items-center justify-center bg-fundo px-4 py-10 sm:px-8 lg:-ml-12 lg:rounded-l-2xl">
         <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_60px_-20px_rgb(0_23_128/0.25)] ring-1 ring-borda sm:p-10">
           <div className="mb-7">
             <h2 className="font-titulo text-3xl font-semibold text-marinho">Bem-vindo de volta</h2>
