@@ -23,6 +23,9 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
   entregar_certificado: { ...TIPOS.entregar_certificado, descricao: "O certificado chegou: avisar o aluno e entregar.", padrao: true },
 };
 
+/** Dias de atraso em que o aniversário ainda fica no sino; depois vira "Não feito" em Registros. */
+export const ANIVERSARIO_DIAS_ABERTO = 3;
+
 export const LISTA_TIPOS_AVISO = Object.keys(TIPOS_AVISO) as TipoAviso[];
 
 export function tipoAvisoValido(t: string): t is TipoAviso {
@@ -41,6 +44,8 @@ export type Aviso = {
   detalhe: string;
   /** Desde quando o aviso vale ("aaaa-mm-dd"). */
   desde: string;
+  /** Dias desde `desde` (0 = novo hoje; mais que 0 = atrasado). */
+  atraso: number;
   /** Link do WhatsApp com a mensagem pronta, ou null (sem telefone ou tipo sem mensagem). */
   whatsapp: string | null;
 };
@@ -51,10 +56,13 @@ function primeiroNome(nome: string) {
 }
 
 // Mensagens prontas; o usuário ainda pode editar no WhatsApp antes de enviar.
-function mensagem(tipo: TipoAviso, nome: string, curso: string, detalhe: string): string | null {
+function mensagem(tipo: TipoAviso, nome: string, curso: string, detalhe: string, atraso: number): string | null {
   const n = primeiroNome(nome);
   switch (tipo) {
     case "aniversario":
+      if (atraso > 0) {
+        return `Olá, ${n}! A equipe UniDiFranco passou para desejar um feliz aniversário, mesmo que com uns dias de atraso! Que seu novo ano seja cheio de conquistas. 🎉`;
+      }
       return `Olá, ${n}! A equipe UniDiFranco deseja um feliz aniversário! Que seu novo ano seja cheio de conquistas. 🎉`;
     case "documentos":
       return `Olá, ${n}! Aqui é da UniDiFranco. Para seguir com seu curso (${curso}), ainda precisamos de: ${detalhe.replace(/^Falta: /, "")}. Pode enviar por aqui mesmo.`;
@@ -87,6 +95,7 @@ export function montarAviso(p: {
   curso: string;
   detalhe: string;
   desde: string;
+  atraso: number;
   telefone: string | null;
 }): Aviso {
   const titulo = p.tipo === "aniversario" ? `Aniversário de ${p.nome}` : `${TIPOS_AVISO[p.tipo].rotulo}: ${p.nome}`;
@@ -99,15 +108,28 @@ export function montarAviso(p: {
     titulo,
     detalhe: p.curso ? `${p.curso} · ${p.detalhe}` : p.detalhe,
     desde: p.desde,
-    whatsapp: linkWhatsApp(p.telefone, mensagem(p.tipo, p.nome, p.curso, p.detalhe)),
+    atraso: p.atraso,
+    whatsapp: linkWhatsApp(p.telefone, mensagem(p.tipo, p.nome, p.curso, p.detalhe, p.atraso)),
   };
 }
 
-/** Faz aniversário em `hoje` ("aaaa-mm-dd")? Quem nasceu em 29/02 comemora em 28/02 nos anos comuns. */
+/** Último aniversário até `hoje` (inclusive), "aaaa-mm-dd". Quem nasceu em 29/02 comemora em 28/02 nos anos comuns. */
+export function ultimoAniversario(nascimento: string, hoje: string): string {
+  const em = (ano: number) => {
+    const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+    const md = nascimento.slice(5) === "02-29" && !bissexto ? "02-28" : nascimento.slice(5);
+    return `${ano}-${md}`;
+  };
+  const ano = Number(hoje.slice(0, 4));
+  return em(ano) <= hoje ? em(ano) : em(ano - 1);
+}
+
+/** Faz aniversário em `hoje` ("aaaa-mm-dd")? */
 export function fazAniversario(nascimento: string, hoje: string): boolean {
-  const [ano, mes, dia] = hoje.split("-").map(Number);
-  const md = nascimento.slice(5);
-  if (md === hoje.slice(5)) return true;
-  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
-  return md === "02-29" && !bissexto && mes === 2 && dia === 28;
+  return ultimoAniversario(nascimento, hoje) === hoje;
+}
+
+/** Dias entre duas datas "aaaa-mm-dd" (nunca negativo). */
+export function diasDesde(de: string, ate: string): number {
+  return Math.max(0, Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000));
 }

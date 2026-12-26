@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatarData, formatarDataHora } from "@/lib/formatos";
-import { LISTA_TIPOS_AVISO, TIPOS_AVISO, type TipoAviso } from "@/lib/notificacoes";
+import { ANIVERSARIO_DIAS_ABERTO, LISTA_TIPOS_AVISO, TIPOS_AVISO, type TipoAviso } from "@/lib/notificacoes";
 
 export type Linha = {
   chave: string;
@@ -13,10 +13,10 @@ export type Linha = {
   detalhe: string;
   /** Dia em que a notificação começou ("aaaa-mm-dd"). */
   desde: string;
-  situacao: { feito: true; em: string; por: string; whatsapp: boolean } | { feito: false; dias: number };
+  situacao: { feito: true; em: string; por: string; whatsapp: boolean } | { feito: false; dias: number; naoFeito?: boolean };
 };
 
-type FiltroSituacao = "" | "abertas" | "atrasadas" | "feitas";
+type FiltroSituacao = "" | "abertas" | "atrasadas" | "feitas" | "nao_feitas";
 
 const POR_PAGINA = 100;
 
@@ -38,8 +38,10 @@ export function TabelaRegistros({ linhas }: { linhas: Linha[] }) {
     return linhas.filter((l) => {
       if (tipo && l.tipo !== tipo) return false;
       if (situacao === "feitas" && !l.situacao.feito) return false;
-      if (situacao === "abertas" && l.situacao.feito) return false;
-      if (situacao === "atrasadas" && (l.situacao.feito || l.situacao.dias === 0)) return false;
+      const naoFeita = !l.situacao.feito && !!l.situacao.naoFeito;
+      if (situacao === "nao_feitas" && !naoFeita) return false;
+      if (situacao === "abertas" && (l.situacao.feito || naoFeita)) return false;
+      if (situacao === "atrasadas" && (l.situacao.feito || naoFeita || l.situacao.dias === 0)) return false;
       return !termo || semAcento(l.aluno).includes(termo);
     });
   }, [linhas, busca, tipo, situacao]);
@@ -96,6 +98,7 @@ export function TabelaRegistros({ linhas }: { linhas: Linha[] }) {
                   <option value="abertas">Em aberto</option>
                   <option value="atrasadas">Atrasadas</option>
                   <option value="feitas">Feitas</option>
+                  <option value="nao_feitas">Não feitas</option>
                 </select>
               </th>
             </tr>
@@ -149,6 +152,14 @@ function Status({ s }: { s: Linha["situacao"] }) {
         <span className="text-xs text-suave">
           {formatarDataHora(s.em)} · {s.por}
         </span>
+      </span>
+    );
+  }
+  if (s.naoFeito) {
+    return (
+      <span className="flex flex-col gap-0.5">
+        <span className={`${chip} w-fit bg-[#e3e6ee] text-[#3b4566]`}>Não feito</span>
+        <span className="text-xs text-suave">Encerrado após {ANIVERSARIO_DIAS_ABERTO} dias</span>
       </span>
     );
   }

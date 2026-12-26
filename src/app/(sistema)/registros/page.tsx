@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { hojeISO } from "@/lib/formatos";
 import { obterPerfil } from "@/lib/auth/sessao";
-import { carregarAvisos } from "@/lib/notificacoes-dados";
+import { aniversariosNaoFeitos, carregarAvisos } from "@/lib/notificacoes-dados";
 import { tipoAvisoValido } from "@/lib/notificacoes";
 import { tituloPagina } from "@/components/estilos";
 import { TabelaRegistros, type Linha } from "./tabela";
@@ -26,17 +25,13 @@ export default function Page() {
   );
 }
 
-function diasEntre(de: string, ate: string) {
-  return Math.max(0, Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000));
-}
-
 async function Dados() {
   const perfil = await obterPerfil();
   const supabase = await createClient();
-  const hoje = hojeISO();
 
-  const [abertos, { data: feitas }] = await Promise.all([
+  const [abertos, naoFeitos, { data: feitas }] = await Promise.all([
     carregarAvisos(supabase, perfil.id, true),
+    aniversariosNaoFeitos(supabase),
     supabase
       .from("tarefas_feitas")
       .select("chave, tipo, aluno_id, detalhe, whatsapp, feito_em, aviso_desde, aluno:alunos(nome), usuario:perfis(nome)")
@@ -53,7 +48,18 @@ async function Dados() {
         aluno: a.nome,
         detalhe: a.detalhe,
         desde: a.desde,
-        situacao: { feito: false, dias: diasEntre(a.desde, hoje) },
+        situacao: { feito: false, dias: a.atraso },
+      }),
+    ),
+    ...naoFeitos.map(
+      (n): Linha => ({
+        chave: n.chave,
+        tipo: "aniversario",
+        alunoId: n.alunoId,
+        aluno: n.nome,
+        detalhe: "Aniversário sem mensagem registrada",
+        desde: n.dia,
+        situacao: { feito: false, dias: n.atraso, naoFeito: true },
       }),
     ),
     ...(feitas ?? []).flatMap((f): Linha[] =>
