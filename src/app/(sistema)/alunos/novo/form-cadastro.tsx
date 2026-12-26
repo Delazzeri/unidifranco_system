@@ -411,6 +411,13 @@ export function FormCadastro({
         onSubmit={(e) => {
           // Envio manual: com action direto o React limpa os campos mesmo quando volta erro.
           e.preventDefault();
+          // Só salva pelo botão "Salvar" da última etapa. Enter num campo, ou o clique em "Próximo",
+          // apenas avança (antes o mesmo botão virava "Salvar" no meio do clique e o cadastro ia sozinho).
+          const botao = (e.nativeEvent as SubmitEvent).submitter;
+          if (etapa < ETAPAS.length - 1 || !(botao instanceof HTMLElement) || botao.dataset.salvar !== "sim") {
+            if (etapa < ETAPAS.length - 1) avancar();
+            return;
+          }
           setAviso(null);
           for (let i = 0; i < ETAPAS.length - 1; i++) {
             if (!etapaValida(i)) {
@@ -987,11 +994,11 @@ export function FormCadastro({
             Voltar
           </button>
           {etapa < ETAPAS.length - 1 ? (
-            <button type="button" onClick={avancar} className={botaoPrimario}>
+            <button key="proximo" type="button" onClick={avancar} className={botaoPrimario}>
               Próximo: {ETAPAS[etapa + 1].toLowerCase()}
             </button>
           ) : (
-            <button type="submit" disabled={salvando} className={botaoPrimario}>
+            <button key="salvar" type="submit" data-salvar="sim" disabled={salvando} className={botaoPrimario}>
               {envio ?? (salvando ? "Salvando…" : mesclado ? "Salvar novo curso" : "Salvar cadastro")}
             </button>
           )}

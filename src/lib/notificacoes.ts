@@ -88,7 +88,8 @@ function mensagem(tipo: TipoAviso, nome: string, curso: string, detalhe: string)
 export function linkWhatsApp(telefone: string | null, texto: string | null): string | null {
   const d = (telefone ?? "").replace(/\D/g, "");
   if (!texto || d.length < 10 || d.length > 11) return null;
-  return `https://wa.me/55${d}?text=${encodeURIComponent(texto)}`;
+  // api.whatsapp.com em vez de wa.me: o wa.me estragava emojis (🥳 virava ◆?) ao abrir no WhatsApp do computador.
+  return `https://api.whatsapp.com/send?phone=55${d}&text=${encodeURIComponent(texto)}`;
 }
 
 export function montarAviso(p: {
