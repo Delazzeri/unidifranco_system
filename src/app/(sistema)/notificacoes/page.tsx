@@ -13,7 +13,7 @@ export default function Page() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <div>
         <h1 className={tituloPagina}>Notificações</h1>
-        <p className="text-suave">Escolha o que aparece no sino. Vale só para a sua conta; os outros sócios escolhem os deles.</p>
+        <p className="text-suave">Escolha o que aparece somente no sino de notificação da sua conta.</p>
       </div>
       <Suspense fallback={<p className="text-suave">Carregando…</p>}>
         <Conteudo />
