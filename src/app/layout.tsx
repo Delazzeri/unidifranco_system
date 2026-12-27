@@ -16,7 +16,13 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: { default: "UniDiFranco", template: "%s | UniDiFranco" },
   description: "Sistema interno de gestão de alunos",
-  robots: { index: false, follow: false },
+  // Sistema interno: fora dos buscadores (também há robots.txt e X-Robots-Tag em next.config.ts).
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false, noimageindex: true, "max-snippet": 0, "max-image-preview": "none" },
+  },
   // Instalado no iPhone (Tela de Início): nome e ícone do app.
   appleWebApp: { capable: true, title: "UniDiFranco", statusBarStyle: "default" },
   icons: { apple: "/icones/apple-touch-icon.png" },
