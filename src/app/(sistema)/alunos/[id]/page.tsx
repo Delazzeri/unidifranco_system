@@ -8,7 +8,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado } from "@/lib/google/drive";
-import { AnexarEscolhendo, BotaoSincronizar, EnviarDrive } from "./enviar-drive";
+import { AnexarEscolhendo, BotaoSincronizar, EnviarDrive, RemoverArquivo } from "./enviar-drive";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { ObservacaoAluno } from "./observacao";
 import {
@@ -330,17 +330,25 @@ async function Ficha({
                           </span>
                         </Dica>
                         {arquivos.map((a, i) => (
-                          <Dica key={a.id} texto={arquivos.length > 1 ? `Ver arquivo ${i + 1}` : "Ver arquivo"}>
-                            <a
-                              href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Ver ${t.nome}${arquivos.length > 1 ? ` (arquivo ${i + 1})` : ""}`}
-                              className={botaoIconeLista}
-                            >
-                              <Icone d={ICONES.olho} />
-                            </a>
-                          </Dica>
+                          <span key={a.id} className={`inline-flex items-center ${arquivos.length > 1 ? "rounded-full bg-fundo" : ""}`}>
+                            <Dica texto={arquivos.length > 1 ? `Ver arquivo ${i + 1}` : "Ver arquivo"}>
+                              <a
+                                href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`Ver ${t.nome}${arquivos.length > 1 ? ` (arquivo ${i + 1})` : ""}`}
+                                className={botaoIconeLista}
+                              >
+                                <Icone d={ICONES.olho} />
+                              </a>
+                            </Dica>
+                            <RemoverArquivo
+                              alunoId={aluno.id}
+                              origem="documento"
+                              id={a.id}
+                              nome={arquivos.length > 1 ? `${t.nome} (arquivo ${i + 1})` : t.nome}
+                            />
+                          </span>
                         ))}
                         {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" varios icone />}
                       </span>
@@ -397,16 +405,19 @@ async function Ficha({
                 ) : (
                   <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {lista.map((f) => (
-                      <li key={f.id}>
+                      <li key={f.id} className="relative">
                         <a
                           href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 hover:bg-azul-claro"
+                          className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 pr-11 hover:bg-azul-claro"
                         >
                           <span className="truncate font-semibold">{f.nome_arquivo}</span>
                           <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
                         </a>
+                        <span className="absolute top-1 right-1">
+                          <RemoverArquivo alunoId={aluno.id} origem="entrega" id={f.id} nome={f.nome_arquivo} />
+                        </span>
                       </li>
                     ))}
                   </ul>

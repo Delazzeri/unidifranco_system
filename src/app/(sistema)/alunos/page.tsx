@@ -5,14 +5,9 @@ import Form from "next/form";
 import { FiltrosCelular } from "@/components/filtros-celular";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import {
-  STATUS_MATRICULA,
-  diasAte,
-  formatarData,
-  numeroMatricula,
-  somenteDigitos,
-  type StatusMatricula,
-} from "@/lib/formatos";
+import { STATUS_MATRICULA, formatarData, numeroMatricula, type StatusMatricula } from "@/lib/formatos";
+import { carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, primeiro, type AlunoDaLista, type Filtros } from "./lista";
+import { BotaoExportar } from "@/components/botao-exportar";
 import {
   botaoPrimario,
   painel,
@@ -25,20 +20,12 @@ import {
 
 export const metadata: Metadata = { title: "Alunos" };
 
-type Filtros = { q?: string; situacao?: string; polo?: string; pendentes?: string };
-
-const ATIVOS: StatusMatricula[] = ["matriculado", "em_curso"];
-
 export default function Page(props: PageProps<"/alunos">) {
   return (
     <Suspense fallback={<p className="text-suave">Carregando alunos…</p>}>
       <ListaAlunos searchParams={props.searchParams} />
     </Suspense>
   );
-}
-
-function primeiro(valor: string | string[] | undefined): string | undefined {
-  return Array.isArray(valor) ? valor[0] : valor;
 }
 
 function link(filtros: Filtros, muda: Filtros): string {
@@ -54,65 +41,24 @@ async function ListaAlunos({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const filtros: Filtros = {
-    q: primeiro(sp.q)?.trim() || undefined,
-    situacao: primeiro(sp.situacao),
-    polo: primeiro(sp.polo),
-    pendentes: primeiro(sp.pendentes),
-  };
+  const filtros = lerFiltros((k) => primeiro(sp[k]));
 
   const supabase = await createClient();
-  const [{ data: alunos }, { data: pendencias }, { data: polos }] = await Promise.all([
-    supabase
-      .from("alunos")
-      .select(
-        "id, nome, cpf, matricula_numero, matriculas(id, status, prazo_max_conclusao, certificado_chegou_em, curso:cursos(nome), habilitacao:habilitacoes(nome), polo:polos(id, nome))",
-      )
-      .order("matricula_numero", { ascending: false }),
-    supabase.from("pendencias").select("aluno_id, documento"),
+  const [lista, { data: polos }] = await Promise.all([
+    carregarAlunos(supabase),
     supabase.from("polos").select("id, nome").order("nome"),
   ]);
-
-  const pendentesPorAluno = new Map<string, string[]>();
-  for (const p of pendencias ?? []) {
-    if (!p.aluno_id || !p.documento) continue;
-    const atuais = pendentesPorAluno.get(p.aluno_id) ?? [];
-    if (!atuais.includes(p.documento)) pendentesPorAluno.set(p.aluno_id, [...atuais, p.documento]);
-  }
-
-  const lista = (alunos ?? []).map((a) => {
-    const ativas = a.matriculas.filter((m) => ATIVOS.includes(m.status));
-    const prazos = ativas.map((m) => m.prazo_max_conclusao).filter((d): d is string => !!d).sort();
-    return {
-      ...a,
-      pendentes: pendentesPorAluno.get(a.id) ?? [],
-      prazo: prazos[0] ?? null,
-      statuses: [...new Set(a.matriculas.map((m) => m.status))],
-      paraRetirar: a.matriculas.some((m) => m.status === "concluido" && m.certificado_chegou_em),
-    };
-  });
 
   // Contadores (sobre todos os alunos, antes dos filtros)
   const contagemStatus = Object.fromEntries(
     Object.keys(STATUS_MATRICULA).map((s) => [s, lista.filter((a) => a.statuses.includes(s as StatusMatricula)).length]),
   ) as Record<StatusMatricula, number>;
-  const comPrazoPerto = lista.filter((a) => a.prazo && diasAte(a.prazo) <= 30);
+  const comPrazoPerto = lista.filter(prazoPerto);
   const comPendencia = lista.filter((a) => a.pendentes.length > 0);
   const paraRetirar = lista.filter((a) => a.paraRetirar);
 
-  const termo = filtros.q?.toLocaleLowerCase("pt-BR");
-  const digitos = filtros.q ? somenteDigitos(filtros.q) : "";
-  const filtrada = lista.filter((a) => {
-    if (filtros.situacao && !a.statuses.includes(filtros.situacao as StatusMatricula)) return false;
-    if (filtros.polo && !a.matriculas.some((m) => m.polo?.id === filtros.polo)) return false;
-    if (filtros.pendentes && a.pendentes.length === 0) return false;
-    if (termo) {
-      const porNome = a.nome.toLocaleLowerCase("pt-BR").includes(termo);
-      const porNumero = digitos !== "" && (a.cpf.includes(digitos) || String(a.matricula_numero) === String(Number(digitos)));
-      if (!porNome && !porNumero) return false;
-    }
-    return true;
-  });
+  const filtrada = filtrarAlunos(lista, filtros);
+  const exportar = link(filtros, {}).replace("/alunos", "/alunos/exportar");
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -178,9 +124,12 @@ async function ListaAlunos({
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className={tituloPagina}>Alunos</h1>
-          <Link href="/alunos/novo" className={botaoPrimario}>
-            + Novo aluno
-          </Link>
+          <span className="flex items-center gap-2">
+            <BotaoExportar href={exportar} />
+            <Link href="/alunos/novo" className={botaoPrimario}>
+              + Novo aluno
+            </Link>
+          </span>
         </div>
 
         <section className={`${painel} grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-7`} aria-label="Resumo">
@@ -216,7 +165,7 @@ async function ListaAlunos({
           </button>
         </Form>
 
-        <section className={`${painel} overflow-x-auto p-2`}>
+        <section className={`${painel} p-2 md:overflow-x-auto`}>
           {filtrada.length === 0 ? (
             <p className="p-6 text-center text-suave">
               {lista.length === 0 ? (
@@ -231,7 +180,16 @@ async function ListaAlunos({
               )}
             </p>
           ) : (
-            <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[15px]">
+            <>
+            {/* Celular: um cartão por aluno, sem rolar para o lado */}
+            <ul className="flex flex-col divide-y divide-[#eef1f6] md:hidden">
+              {filtrada.map((a) => (
+                <li key={a.id}>
+                  <CartaoAluno a={a} />
+                </li>
+              ))}
+            </ul>
+            <table className="w-full min-w-[640px] max-md:hidden border-separate border-spacing-0 text-[15px]">
               <thead>
                 <tr className="text-left text-sm text-suave">
                   <th scope="col" className="w-[8%] border-b-2 border-borda px-3 py-2.5 font-semibold">Matr.</th>
@@ -267,18 +225,51 @@ async function ListaAlunos({
                         ))}
                       </span>
                     </td>
-                    <td className={`border-b border-[#eef1f6] px-3 py-3 ${a.prazo && diasAte(a.prazo) <= 30 ? "font-semibold text-perigo" : ""}`}>
+                    <td className={`border-b border-[#eef1f6] px-3 py-3 ${prazoPerto(a) ? "font-semibold text-perigo" : ""}`}>
                       {formatarData(a.prazo)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </>
           )}
         </section>
       </div>
 
     </div>
+  );
+}
+
+function CartaoAluno({ a }: { a: AlunoDaLista }) {
+  const cursos = [...new Set(a.matriculas.map((m) => nomeDoCurso(m)))].join(", ");
+  const polos = [...new Set(a.matriculas.map((m) => m.polo?.nome).filter(Boolean))].join(", ");
+  return (
+    <Link href={`/alunos/${a.id}`} className="flex flex-col gap-1.5 rounded-xl px-3 py-3 active:bg-fundo">
+      <span className="flex items-start justify-between gap-3">
+        <span className="font-semibold leading-snug text-marinho">{a.nome}</span>
+        <span className="shrink-0 text-sm text-suave">{numeroMatricula(a.matricula_numero)}</span>
+      </span>
+      <span className="text-[15px] text-[#33405f]">
+        {cursos}
+        {polos && <span className="text-suave"> · {polos}</span>}
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5">
+        {a.statuses.map((s) => (
+          <span key={s} className={`${selo} ${STATUS_MATRICULA[s].classe}`}>
+            {STATUS_MATRICULA[s].rotulo}
+          </span>
+        ))}
+        {a.prazo && (
+          <span className={`text-sm ${prazoPerto(a) ? "font-semibold text-perigo" : "text-suave"}`}>Prazo {formatarData(a.prazo)}</span>
+        )}
+      </span>
+      {a.pendentes.length > 0 && (
+        <span className="text-sm text-alerta">
+          {a.pendentes.length} documento{a.pendentes.length > 1 ? "s" : ""} pendente{a.pendentes.length > 1 ? "s" : ""}
+        </span>
+      )}
+    </Link>
   );
 }
 

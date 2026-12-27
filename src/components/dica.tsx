@@ -22,6 +22,7 @@ export const ICONES = {
   certo: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3",
   pdf: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5",
   atualizar: "M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6",
+  lixeira: "M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6",
 };
 
 export function Icone({ d, className = "h-5 w-5" }: { d: string; className?: string }) {

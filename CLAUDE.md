@@ -338,6 +338,10 @@ PUSH_CRON_SEGREDO=
 - Datas: campo próprio (`src/components/campo-data.tsx`) no lugar do calendário do navegador: digita dd/mm/aaaa com máscara
   ou escolhe no calendário (mês e ano em listas); envia aaaa-mm-dd. Ficha: pasta do Drive, ficha.pdf e envios da entrega
   do certificado só com ícones; botões do aviso no sino menores.
+- Lista de alunos no celular em cartões (tabela só no computador). Ícone discreto de exportar para Excel em Alunos e
+  Acompanhamento (mesmos filtros da tela; rotas `/alunos/exportar` e `/acompanhamento/exportar`, `src/lib/xlsx.ts`).
+- Lixeira ao lado de cada arquivo (documentos e entrega do certificado): apaga a linha (delete liberado em `documentos` e
+  `fotos_entrega`, migration `remover_arquivo_enviado`; fica em atividades) e manda o arquivo para a lixeira do Drive.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
@@ -354,6 +358,7 @@ PUSH_CRON_SEGREDO=
   tela e o "Ver o tour de novo" no perfil, no computador e no celular.
 - Aniversário no computador: botão verde → Compartilhar do Windows → WhatsApp → aluno; conferir imagem e texto.
 - Novo aluno: ligar o aviso em Notificações numa conta, cadastrar aluno fictício pela outra e ver o sino e o push.
+- Lixeira de arquivo na ficha; exportar para Excel em Alunos e Acompanhamento; cartões da lista no celular.
 - Acessos: sair e entrar de novo; conferir o push "Novo acesso" e a lista em Perfil.
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou
   Planilhas Google); no domingo, conferir a cópia automática.

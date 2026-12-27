@@ -7,6 +7,7 @@ import { carregarAcompanhamento } from "@/lib/acompanhamento-dados";
 import { colunaFixa, painel, selo, subMenuAtivo, subMenuItem, tituloPagina } from "@/components/estilos";
 import { BotaoAcao } from "./botao-acao";
 import { FiltrosCelular } from "@/components/filtros-celular";
+import { BotaoExportar } from "@/components/botao-exportar";
 
 export const metadata: Metadata = { title: "Acompanhamento" };
 
@@ -95,7 +96,10 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div>
-          <h1 className={tituloPagina}>Acompanhamento</h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className={tituloPagina}>Acompanhamento</h1>
+            <BotaoExportar href={link({}).replace("/acompanhamento", "/acompanhamento/exportar")} />
+          </div>
           <p className="text-suave">
             O que precisa de ação, do mais urgente para o menos. Os botões usam a data de hoje; para outra data, edite pela ficha.
           </p>

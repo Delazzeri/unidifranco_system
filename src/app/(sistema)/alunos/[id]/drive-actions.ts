@@ -152,3 +152,24 @@ export async function sincronizarDrive(alunoId: string): Promise<Resposta> {
   if (!ficha) return { ok: false, erro: "Pasta pronta, mas o ficha.pdf não foi gravado. Tente de novo." };
   return { ok: true };
 }
+
+/** Tira um arquivo enviado por engano: apaga o registro (RLS: só usuário ativo) e manda o arquivo para a lixeira do Drive. */
+export async function removerArquivo(alunoId: string, origem: "documento" | "entrega", id: string): Promise<Resposta> {
+  if (!UUID.test(alunoId) || !UUID.test(id)) return { ok: false, erro: "Dados inválidos." };
+  const supabase = await createClient();
+  const tabela = origem === "documento" ? "documentos" : "fotos_entrega";
+  const { data, error } = await supabase
+    .from(tabela)
+    .delete()
+    .eq("id", id)
+    .eq("aluno_id", alunoId)
+    .select("drive_file_id")
+    .maybeSingle();
+  if (error || !data) return { ok: false, erro: "Não foi possível tirar o arquivo." };
+  if (data.drive_file_id) await moverParaLixeira(data.drive_file_id).catch(() => undefined);
+  if (origem === "documento") after(() => atualizarFichaPdf(supabase, alunoId));
+  revalidatePath(`/alunos/${alunoId}`);
+  revalidatePath("/acompanhamento");
+  revalidatePath("/alunos");
+  return { ok: true };
+}

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { sincronizarDrive, type Destino } from "./drive-actions";
+import { removerArquivo, sincronizarDrive, type Destino } from "./drive-actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 
@@ -144,6 +144,39 @@ export function BotaoSincronizar({ alunoId, rotulo, icone }: { alunoId: string; 
       {resultado && (
         <span role={resultado.ok ? "status" : "alert"} className={`text-sm ${resultado.ok ? "text-suave" : "font-semibold text-perigo"}`}>
           {resultado.texto}
+        </span>
+      )}
+    </span>
+  );
+}
+
+// Lixeira ao lado do arquivo: pede confirmação, tira da ficha e manda para a lixeira do Drive.
+export function RemoverArquivo({ alunoId, origem, id, nome }: { alunoId: string; origem: "documento" | "entrega"; id: string; nome: string }) {
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <span className="inline-flex flex-col items-end">
+      <Dica texto="Tirar arquivo">
+        <button
+          type="button"
+          disabled={pendente}
+          aria-label={`Tirar ${nome}`}
+          onClick={() => {
+            if (!window.confirm(`Tirar "${nome}" da ficha? O arquivo vai para a lixeira do Drive.`)) return;
+            setErro(null);
+            iniciar(async () => {
+              const r = await removerArquivo(alunoId, origem, id);
+              if (!r.ok) setErro(r.erro);
+            });
+          }}
+          className={`${botaoIconeLista} text-suave hover:bg-perigo-claro hover:text-perigo ${pendente ? "animate-pulse" : ""}`}
+        >
+          <Icone d={ICONES.lixeira} />
+        </button>
+      </Dica>
+      {erro && (
+        <span role="alert" className="text-sm font-semibold text-perigo">
+          {erro}
         </span>
       )}
     </span>
