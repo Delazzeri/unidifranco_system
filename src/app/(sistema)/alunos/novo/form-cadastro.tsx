@@ -1,6 +1,7 @@
 "use client";
 
 import { CampoComoConheceu, type Origem } from "@/components/campo-como-conheceu";
+import { CampoData } from "@/components/campo-data";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -215,7 +216,6 @@ export function FormCadastro({
       const el = form?.elements.namedItem(nomeCampo);
       if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = valor ?? "";
     };
-    por("nascimento", d.nascimento);
     por("email", d.email);
     por("genero", d.genero);
     por("interesse_outro_curso", d.interesse_outro_curso);
@@ -496,7 +496,7 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Data de nascimento *
-              <input name="nascimento" type="date" required max={hoje} className={campo} />
+              <CampoData key={mesclado?.id ?? "novo"} name="nascimento" defaultValue={mesclado?.nascimento} required max={hoje} className={campo} />
             </label>
             <label className={rotulo}>
               <span className="inline-flex items-center gap-1.5"><IconeWhatsApp className="h-4 w-4" /> WhatsApp *</span>
@@ -764,7 +764,7 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Data do contrato
-              <input name="data_inicio" type="date" defaultValue={hoje} className={campo} />
+              <CampoData name="data_inicio" defaultValue={hoje} className={campo} />
             </label>
             <label className={rotulo}>
               Acesso à plataforma (meses) *
@@ -772,15 +772,15 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Liberação do login
-              <input name="liberacao_login" type="date" className={campo} />
+              <CampoData name="liberacao_login" className={campo} />
             </label>
             <label className={rotulo}>
               Prazo mínimo de conclusão
-              <input name="prazo_min_conclusao" type="date" className={campo} />
+              <CampoData name="prazo_min_conclusao" className={campo} />
             </label>
             <label className={rotulo}>
               Prazo máximo de conclusão
-              <input name="prazo_max_conclusao" type="date" className={campo} />
+              <CampoData name="prazo_max_conclusao" className={campo} />
             </label>
           </div>
           <label className="flex items-center gap-2">

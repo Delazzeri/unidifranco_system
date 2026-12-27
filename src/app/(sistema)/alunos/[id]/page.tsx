@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
 import Link from "next/link";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
+import { IconeDrive } from "@/components/icone-drive";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -231,7 +232,7 @@ async function Ficha({
         </section>
 
         <section id="documentos" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className={tituloPainel}>Documentos</h2>
             {pendentes.length > 0 && <span className="font-semibold text-alerta">{pendentes.length} pendente{pendentes.length > 1 ? "s" : ""}</span>}
           </div>
@@ -250,26 +251,32 @@ async function Ficha({
               <BotaoSincronizar alunoId={aluno.id} rotulo="Criar pasta e ficha.pdf agora" />
             </div>
           ) : (
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-1 text-sm">
-              <a
-                href={`https://drive.google.com/drive/folders/${aluno.drive_folder_id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-azul hover:underline"
-              >
-                Abrir pasta no Drive
-              </a>
-              {aluno.ficha_drive_id && (
+            <div className="-ml-2 flex flex-wrap items-start gap-1 text-sm">
+              <Dica texto="Abrir pasta no Drive" lado="esquerda">
                 <a
-                  href={`https://drive.google.com/file/d/${aluno.ficha_drive_id}/view`}
+                  href={`https://drive.google.com/drive/folders/${aluno.drive_folder_id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-azul hover:underline"
+                  aria-label="Abrir pasta no Drive"
+                  className={botaoIconeLista}
                 >
-                  Ver ficha.pdf
+                  <IconeDrive />
                 </a>
+              </Dica>
+              {aluno.ficha_drive_id && (
+                <Dica texto="Ver ficha.pdf" lado="esquerda">
+                  <a
+                    href={`https://drive.google.com/file/d/${aluno.ficha_drive_id}/view`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Ver ficha.pdf"
+                    className={botaoIconeLista}
+                  >
+                    <Icone d={ICONES.pdf} />
+                  </a>
+                </Dica>
               )}
-              <BotaoSincronizar alunoId={aluno.id} rotulo={aluno.ficha_drive_id ? "Atualizar ficha.pdf" : "Gerar ficha.pdf"} />
+              <BotaoSincronizar alunoId={aluno.id} rotulo={aluno.ficha_drive_id ? "Atualizar ficha.pdf" : "Gerar ficha.pdf"} icone />
             </div>
           )}
           <div className="flex flex-col gap-1">
@@ -367,9 +374,9 @@ async function Ficha({
           )}
           {(
             [
-              { tipo: "foto", titulo: "Fotos com o certificado", botao: "+ Adicionar fotos" },
-              { tipo: "certificado", titulo: "Certificado", botao: "+ Anexar certificado" },
-              { tipo: "termo", titulo: "Termo de autorização de imagem", botao: "+ Anexar termo" },
+              { tipo: "foto", titulo: "Fotos com o certificado", botao: "Enviar fotos" },
+              { tipo: "certificado", titulo: "Certificado", botao: "Enviar certificado" },
+              { tipo: "termo", titulo: "Termo de autorização de imagem", botao: "Enviar termo" },
             ] as const
           ).map((g) => {
             const lista = (fotos ?? []).filter((f) => f.tipo === g.tipo);
@@ -379,7 +386,7 @@ async function Ficha({
                   <h3 className="font-semibold">
                     {g.titulo} {lista.length > 0 && <span className="font-normal text-suave">({lista.length})</span>}
                   </h3>
-                  {drivePronto && <EnviarDrive alunoId={aluno.id} destino={g.tipo} rotulo={g.botao} varios />}
+                  {drivePronto && <EnviarDrive alunoId={aluno.id} destino={g.tipo} rotulo={g.botao} varios icone />}
                 </div>
                 {lista.length === 0 ? (
                   // Só avisa quando importa: fotos sem o termo não podem ir para as redes.

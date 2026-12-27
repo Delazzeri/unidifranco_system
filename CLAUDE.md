@@ -335,6 +335,9 @@ PUSH_CRON_SEGREDO=
 - Aniversário no computador também usa o "Compartilhar" (Chrome/Edge no Windows, Safari no Mac; o WhatsApp instalado
   aparece na lista). Sem suporte (ex.: Firefox), continua copiar e colar.
 - Dashboard: quantidade ao passar o mouse vira balão dentro do cartão (não cria rolagem lateral).
+- Datas: campo próprio (`src/components/campo-data.tsx`) no lugar do calendário do navegador: digita dd/mm/aaaa com máscara
+  ou escolhe no calendário (mês e ano em listas); envia aaaa-mm-dd. Ficha: pasta do Drive, ficha.pdf e envios da entrega
+  do certificado só com ícones; botões do aviso no sino menores.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

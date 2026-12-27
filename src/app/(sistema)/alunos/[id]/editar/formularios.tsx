@@ -1,6 +1,7 @@
 "use client";
 
 import { CampoComoConheceu, type Origem } from "@/components/campo-como-conheceu";
+import { CampoData } from "@/components/campo-data";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { startTransition, useActionState, useState } from "react";
 import { salvarAluno, salvarMatricula, salvarPagamentos, type EstadoEdicao } from "./actions";
@@ -54,7 +55,7 @@ export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Origem[] 
         </label>
         <label className={rotulo}>
           Data de nascimento *
-          <input name="nascimento" type="date" required defaultValue={aluno.nascimento} className={campo} />
+          <CampoData name="nascimento" required defaultValue={aluno.nascimento} className={campo} />
         </label>
         <label className={rotulo}>
           <span className="inline-flex items-center gap-1.5"><IconeWhatsApp className="h-4 w-4" /> WhatsApp *</span>
@@ -193,21 +194,20 @@ export function FormMatricula({
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <label className={rotulo}>
             Conclusão {precisaConclusao && "*"}
-            <input name="data_conclusao" type="date" required={precisaConclusao} defaultValue={m.data_conclusao ?? ""} className={campo} />
+            <CampoData name="data_conclusao" required={precisaConclusao} defaultValue={m.data_conclusao ?? ""} className={campo} />
           </label>
           <label className={rotulo}>
             Certificado solicitado
-            <input name="certificado_solicitado_em" type="date" defaultValue={m.certificado_solicitado_em ?? ""} className={campo} />
+            <CampoData name="certificado_solicitado_em" defaultValue={m.certificado_solicitado_em ?? ""} className={campo} />
           </label>
           <label className={rotulo}>
             Certificado chegou
-            <input name="certificado_chegou_em" type="date" defaultValue={m.certificado_chegou_em ?? ""} className={campo} />
+            <CampoData name="certificado_chegou_em" defaultValue={m.certificado_chegou_em ?? ""} className={campo} />
           </label>
           <label className={rotulo}>
             Certificado retirado {status === "certificado_retirado" && "*"}
-            <input
+            <CampoData
               name="data_retirada_certificado"
-              type="date"
               required={status === "certificado_retirado"}
               disabled={status !== "certificado_retirado"}
               defaultValue={m.data_retirada_certificado ?? ""}
@@ -244,7 +244,7 @@ export function FormMatricula({
         </label>
         <label className={rotulo}>
           Data do contrato *
-          <input name="data_inicio" type="date" required defaultValue={m.data_inicio} className={campo} />
+          <CampoData name="data_inicio" required defaultValue={m.data_inicio} className={campo} />
         </label>
         <label className={rotulo}>
           Acesso à plataforma (meses)
@@ -252,15 +252,15 @@ export function FormMatricula({
         </label>
         <label className={rotulo}>
           Liberação do login
-          <input name="liberacao_login" type="date" defaultValue={m.liberacao_login ?? ""} className={campo} />
+          <CampoData name="liberacao_login" defaultValue={m.liberacao_login ?? ""} className={campo} />
         </label>
         <label className={rotulo}>
           Prazo mínimo
-          <input name="prazo_min_conclusao" type="date" defaultValue={m.prazo_min_conclusao ?? ""} className={campo} />
+          <CampoData name="prazo_min_conclusao" defaultValue={m.prazo_min_conclusao ?? ""} className={campo} />
         </label>
         <label className={rotulo}>
           Prazo máximo
-          <input name="prazo_max_conclusao" type="date" defaultValue={m.prazo_max_conclusao ?? ""} className={campo} />
+          <CampoData name="prazo_max_conclusao" defaultValue={m.prazo_max_conclusao ?? ""} className={campo} />
         </label>
       </div>
       <label className="flex items-center gap-2">

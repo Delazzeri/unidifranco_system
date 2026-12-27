@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CampoData } from "@/components/campo-data";
 import { FORMA_PAGAMENTO, PARCELAVEL, formatarMoeda, lerMoeda } from "@/lib/formatos";
 import { campo, rotulo, tituloPainel } from "@/components/estilos";
 
@@ -167,11 +168,10 @@ export function EditorPagamentos({
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className={rotulo}>
                   1º vencimento
-                  <input
+                  <CampoData
                     name="pag_vencimento"
-                    type="date"
-                    value={l.vencimento}
-                    onChange={(e) => mudar(i, { vencimento: e.target.value })}
+                    valor={l.vencimento}
+                    aoMudar={(v) => mudar(i, { vencimento: v })}
                     className={campo}
                   />
                 </label>

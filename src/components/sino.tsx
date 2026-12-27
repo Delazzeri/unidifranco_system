@@ -268,7 +268,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
           title="Enviar parabéns por WhatsApp (com a imagem)"
           className="mr-3 flex shrink-0 items-center self-center rounded-full transition-transform hover:scale-110"
         >
-          <IconeWhatsApp className="h-10 w-10" />
+          <IconeWhatsApp className="h-8 w-8" />
         </a>
       )}
       </div>
@@ -283,9 +283,9 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
                 onClick={enviarWhats}
                 aria-label={comImagem ? `Enviar parabéns por WhatsApp para ${a.nome}` : `Enviar WhatsApp para ${a.nome}`}
                 title={comImagem ? "Enviar parabéns" : "Enviar WhatsApp"}
-                className="flex h-11 w-11 items-center justify-center rounded-full transition-transform hover:scale-110"
+                className="flex h-8 w-8 items-center justify-center rounded-full transition-transform hover:scale-110"
               >
-                <IconeWhatsApp className="h-11 w-11" />
+                <IconeWhatsApp className="h-8 w-8" />
               </a>
             ) : (
               a.tipo === "aniversario" && <span className="text-sm text-suave">Sem WhatsApp cadastrado.</span>
@@ -296,9 +296,9 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
               disabled={salvando}
               aria-label={salvando ? "Registrando" : "Marcar como feito"}
               title="Feito"
-              className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-azul text-azul hover:bg-azul hover:text-white disabled:animate-pulse disabled:opacity-60"
+              className="flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-azul text-azul hover:bg-azul hover:text-white disabled:animate-pulse disabled:opacity-60"
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 6 9 17l-5-5" />
               </svg>
             </button>
@@ -307,9 +307,9 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
               onClick={fechar}
               aria-label={`Abrir a ficha de ${a.nome}`}
               title="Abrir ficha"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-[#eceefb] text-marinho hover:bg-marinho hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eceefb] text-marinho hover:bg-marinho hover:text-white"
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
               </svg>
             </Link>

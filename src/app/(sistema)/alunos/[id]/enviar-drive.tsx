@@ -112,24 +112,35 @@ export function AnexarEscolhendo({ alunoId, tipos }: { alunoId: string; tipos: {
   );
 }
 
-export function BotaoSincronizar({ alunoId, rotulo }: { alunoId: string; rotulo: string }) {
+export function BotaoSincronizar({ alunoId, rotulo, icone }: { alunoId: string; rotulo: string; icone?: boolean }) {
   const [pendente, iniciar] = useTransition();
   const [resultado, setResultado] = useState<{ ok: boolean; texto: string } | null>(null);
   return (
     <span className="inline-flex flex-col items-start gap-1">
-      <button
-        type="button"
-        disabled={pendente}
-        onClick={() =>
+      {(() => {
+        const sincronizar = () =>
           iniciar(async () => {
             const r = await sincronizarDrive(alunoId);
             setResultado(r.ok ? { ok: true, texto: "Pasta e ficha.pdf atualizadas no Drive." } : { ok: false, texto: r.erro });
-          })
-        }
-        className="font-semibold text-azul hover:underline disabled:text-suave"
-      >
-        {pendente ? "Atualizando…" : rotulo}
-      </button>
+          });
+        return icone ? (
+          <Dica texto={pendente ? "Atualizando…" : rotulo} lado="esquerda">
+            <button
+              type="button"
+              disabled={pendente}
+              onClick={sincronizar}
+              aria-label={rotulo}
+              className={`${botaoIconeLista} ${pendente ? "animate-spin" : ""}`}
+            >
+              <Icone d={ICONES.atualizar} />
+            </button>
+          </Dica>
+        ) : (
+          <button type="button" disabled={pendente} onClick={sincronizar} className="font-semibold text-azul hover:underline disabled:text-suave">
+            {pendente ? "Atualizando…" : rotulo}
+          </button>
+        );
+      })()}
       {resultado && (
         <span role={resultado.ok ? "status" : "alert"} className={`text-sm ${resultado.ok ? "text-suave" : "font-semibold text-perigo"}`}>
           {resultado.texto}
