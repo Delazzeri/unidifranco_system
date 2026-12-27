@@ -28,6 +28,7 @@ export async function marcarFeito(t: {
   if (!/^[a-z_]+-[0-9a-f-]{36}(-\d{4})?$/i.test(t.chave)) return { erro: "Aviso inválido." };
   if (!tipoAvisoValido(t.tipo) || !t.chave.startsWith(`${t.tipo}-`)) return { erro: "Tipo inválido." };
   if (t.tipo === "lembrete") return concluirLembrete(t.chave.slice("lembrete-".length));
+  if (t.tipo === "interessado") return concluirRetorno(t.chave.slice("interessado-".length));
   if (!t.alunoId || !UUID.test(t.alunoId) || (t.matriculaId !== null && !UUID.test(t.matriculaId))) return { erro: "Aluno inválido." };
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(t.desde) ? t.desde : null;
   const { supabase, id } = await usuario();
@@ -45,6 +46,22 @@ export async function marcarFeito(t: {
   });
   // 23505 = outra pessoa já marcou: para quem clicou, o resultado é o mesmo.
   if (error && error.code !== "23505") return { erro: "Não foi possível registrar. Tente de novo." };
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
+
+// Interessado: "Feito" tira a data de retorno (some do sino) e passa "Novo" para "Em conversa".
+async function concluirRetorno(interessadoId: string): Promise<Resultado> {
+  if (!UUID.test(interessadoId)) return { erro: "Interessado inválido." };
+  const { supabase, id } = await usuario();
+  if (!id) return { erro: "Sessão expirada. Entre de novo." };
+  const { data } = await supabase.from("interessados").select("situacao").eq("id", interessadoId).maybeSingle();
+  if (!data) return { erro: "Interessado não encontrado." };
+  const { error } = await supabase
+    .from("interessados")
+    .update({ retorno_em: null, situacao: data.situacao === "novo" ? "conversa" : data.situacao })
+    .eq("id", interessadoId);
+  if (error) return { erro: "Não foi possível registrar. Tente de novo." };
   revalidatePath("/", "layout");
   return { erro: null };
 }

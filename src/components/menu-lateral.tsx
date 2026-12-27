@@ -38,6 +38,33 @@ const PRINCIPAL: Item[] = [
     icone: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 14l2 2 4-4",
     soComputador: true,
   },
+  {
+    href: "/alunos/galeria",
+    rotulo: "Galeria de formandos",
+    curto: "Galeria",
+    icone: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21",
+    soComputador: true,
+  },
+  {
+    href: "/interessados",
+    rotulo: "Interessados",
+    curto: "Interessados",
+    icone: "M15 19c0-3-2.5-5-6-5s-6 2-6 5M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6",
+  },
+  {
+    href: "/ex-alunos",
+    rotulo: "Ex-alunos",
+    curto: "Ex-alunos",
+    icone: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5",
+    soComputador: true,
+  },
+  {
+    href: "/indicacoes",
+    rotulo: "Indicações",
+    curto: "Indicações",
+    icone: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
+    soComputador: true,
+  },
 ];
 
 const SISTEMA: Item[] = [
@@ -56,6 +83,12 @@ const SISTEMA: Item[] = [
     soComputador: true,
   },
 ];
+
+/** Item ativo: o de endereço mais longo que combina (Galeria fica dentro de /alunos). */
+function hrefAtivo(pathname: string, itens: Item[]): string | null {
+  const combinam = itens.filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  return combinam.sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
+}
 
 const SAIR = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
 
@@ -94,7 +127,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
   }, [aberto]);
 
   function link({ href, rotulo, curto, icone, soComputador }: Item) {
-    const ativo = pathname === href || pathname.startsWith(`${href}/`);
+    const ativo = hrefAtivo(pathname, [...PRINCIPAL, ...SISTEMA]) === href;
     return (
       <Link
         key={href}
@@ -205,7 +238,9 @@ const CELULAR = [...PRINCIPAL, ...SISTEMA].filter((i) => !i.soComputador);
 
 // Celular: barra branca flutuante (afastada das bordas e da área de gesto), só com ícones; o item ativo sobe num círculo encaixado num recorte da barra.
 export function BarraCelular({ pathname }: { pathname: string }) {
-  const ativo = CELULAR.findIndex((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  const alvo = hrefAtivo(pathname, [...PRINCIPAL, ...SISTEMA]);
+  const exato = CELULAR.findIndex((i) => i.href === alvo);
+  const ativo = exato >= 0 ? exato : CELULAR.findIndex((i) => pathname.startsWith(`${i.href}/`));
   const x = `${((ativo < 0 ? 0 : ativo) + 0.5) * (100 / CELULAR.length)}%`;
   const recorte = "radial-gradient(circle at var(--entalhe) 0, transparent 37px, #000 38px)";
   const estilo = {

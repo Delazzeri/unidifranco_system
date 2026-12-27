@@ -82,7 +82,7 @@ async function Ficha({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }, { data: lembretes }, perfil] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }, { data: lembretes }, perfil, { data: indicados }] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -111,9 +111,25 @@ async function Ficha({
         .is("feito_em", null)
         .order("data"),
       obterPerfil(),
+      supabase.from("alunos").select("id").eq("indicado_por_id", id),
     ]);
 
   if (!aluno) notFound();
+  const { data: indicadoPor } = aluno.indicado_por_id
+    ? await supabase.from("alunos").select("id, nome").eq("id", aluno.indicado_por_id).maybeSingle()
+    : { data: null };
+  const nIndicou = indicados?.length ?? 0;
+  const linkIndicou = (classe: string) => (
+    <Link href={`/indicacoes#${aluno.id}`} className={classe}>
+      {nIndicou} {nIndicou === 1 ? "aluno" : "alunos"}
+    </Link>
+  );
+  const linkIndicadoPor = (classe: string) =>
+    indicadoPor && (
+      <Link href={`/alunos/${indicadoPor.id}`} className={classe}>
+        {indicadoPor.nome}
+      </Link>
+    );
 
   const nomes = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
   const entregues = new Map((documentos ?? []).filter((d) => d.status !== "pendente").map((d) => [d.tipo_id, d]));
@@ -238,6 +254,18 @@ async function Ficha({
             <Linha rotulo="Cidade" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""} · ${aluno.bairro ?? ""}` : null} />
             {aluno.cep && <Linha rotulo="CEP" valor={`${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}`} />}
             {aluno.email && <Linha rotulo="E-mail" valor={aluno.email} />}
+            {indicadoPor && (
+              <div className="flex flex-wrap justify-between gap-x-3">
+                <span className="text-suave">Indicado por</span>
+                {linkIndicadoPor("text-right font-bold text-azul hover:underline")}
+              </div>
+            )}
+            {nIndicou > 0 && (
+              <div className="flex flex-wrap justify-between gap-x-3">
+                <span className="text-suave">Indicou</span>
+                {linkIndicou("text-right font-bold text-azul hover:underline")}
+              </div>
+            )}
           </section>
             </>
         )}
@@ -559,6 +587,18 @@ async function Ficha({
           <Dado rotulo="Cidade" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""} · ${aluno.bairro ?? ""}` : "—"} />
           {aluno.cep && <Dado rotulo="CEP" valor={`${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}`} />}
           {aluno.email && <Dado rotulo="E-mail" valor={aluno.email} />}
+          {indicadoPor && (
+            <div className="rounded-xl bg-white/15 px-3 py-2.5">
+              <dt className="text-sm text-[#d8e9f6]">Indicado por</dt>
+              <dd className="font-semibold break-words">{linkIndicadoPor("hover:underline")}</dd>
+            </div>
+          )}
+          {nIndicou > 0 && (
+            <div className="rounded-xl bg-white/15 px-3 py-2.5">
+              <dt className="text-sm text-[#d8e9f6]">Indicou</dt>
+              <dd className="font-semibold">{linkIndicou("hover:underline")}</dd>
+            </div>
+          )}
         </dl>
       </aside>
     </div>

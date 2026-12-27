@@ -72,6 +72,7 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
   }
   if (ativos.has("novo_aluno")) avisos.push(...(await novosAlunos(supabase, usuarioId, hoje)));
   if (ativos.has("lembrete")) avisos.push(...(await lembretesDoDia(supabase, hoje)));
+  if (ativos.has("interessado")) avisos.push(...(await interessadosDoDia(supabase, hoje)));
   for (const i of itens) {
     if (!ativos.has(i.tipo)) continue;
     avisos.push(
@@ -161,6 +162,39 @@ async function lembretesDoDia(supabase: Cliente, hoje: string): Promise<Aviso[]>
       whatsapp: fone.length >= 10 && fone.length <= 11 ? `https://api.whatsapp.com/send?phone=55${fone}` : null,
     } satisfies Aviso;
   });
+}
+
+// Interessados com "falar de novo em" até hoje, ainda em aberto (novo ou em conversa).
+async function interessadosDoDia(supabase: Cliente, hoje: string): Promise<Aviso[]> {
+  const { data } = await supabase
+    .from("interessados")
+    .select("id, nome, telefone, retorno_em, curso:cursos(nome)")
+    .in("situacao", ["novo", "conversa"])
+    .lte("retorno_em", hoje)
+    .order("retorno_em");
+  return (data ?? []).flatMap((i) => {
+    if (!i.retorno_em) return [];
+    const fone = (i.telefone ?? "").replace(/\D/g, "");
+    const texto = `Olá, ${primeiroNomeDe(i.nome)}! Aqui é da UniDiFranco. Passando para saber se ainda tem interesse${i.curso ? ` no curso ${i.curso.nome}` : " em estudar com a gente"}. Posso te ajudar?`;
+    return [{
+      chave: `interessado-${i.id}`,
+      tipo: "interessado",
+      alunoId: null,
+      matriculaId: null,
+      nome: i.nome,
+      titulo: `Falar com ${i.nome}`,
+      detalhe: i.curso ? `Interessado em ${i.curso.nome}` : "Interessado",
+      desde: i.retorno_em,
+      atraso: diasDesde(i.retorno_em, hoje),
+      whatsapp: fone.length >= 10 ? `https://api.whatsapp.com/send?phone=55${fone}&text=${encodeURIComponent(texto)}` : null,
+      link: `/interessados?abrir=${i.id}`,
+    } satisfies Aviso];
+  });
+}
+
+function primeiroNomeDe(nome: string) {
+  const p = nome.trim().split(/\s+/)[0] ?? "";
+  return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
 }
 
 /** Aniversários que passaram do prazo sem ninguém marcar como feito (aparecem como "Não feito" em Registros). */

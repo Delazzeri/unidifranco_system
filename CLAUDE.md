@@ -354,6 +354,15 @@ PUSH_CRON_SEGREDO=
   lembretes (tabela `lembretes`, migration `lembretes`: equipe lê e marca feito, só o autor apaga enquanto aberto; tipo
   "lembrete" no sino, criado pelo "+" do sino ou na ficha; feitos em Registros); Galeria de formandos em `/alunos/galeria`
   (só fotos de quem tem termo; imagens servidas pelo servidor em `/alunos/galeria/arquivo/[id]`, conferindo RLS).
+- Menu (pedido de 27/12/2026): abaixo de Registros vêm Galeria de formandos, Interessados, Ex-alunos e Indicações. No celular só
+  Interessados entra na barra; Ex-alunos e Indicações têm atalho no topo de Interessados.
+- Etapa C feita (migration `interessados_ex_alunos_indicacoes`): `/interessados` (tabela `interessados`: equipe lê e altera,
+  situação novo/conversa/matriculou/desistiu, "falar de novo em" vira aviso `interessado` no sino com WhatsApp; Feito tira a data;
+  "Matricular" abre `/alunos/novo?interessado=` preenchido e, ao salvar, liga `aluno_id`); `/ex-alunos` (concluiu e não começou o
+  próximo nível; `ex_alunos_contatos` só inclusão, esconde 90 dias; "Virou interessado" cria interessado com `ex_aluno_id`);
+  `/indicacoes` (`alunos.indicado_por_id`, escolhido na lista em "Nome de quem indicou"; texto antigo listado à parte; ficha mostra
+  "Indicado por" e "Indicou N alunos"). Ranking de quem indicou fica na tela Indicações, não no Dashboard (Dashboard só com números,
+  sem nomes, decisão da Fase 5).
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

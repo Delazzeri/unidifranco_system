@@ -9,16 +9,22 @@ import { driveConfigurado } from "@/lib/google/drive";
 
 export const metadata: Metadata = { title: "Novo aluno" };
 
-export default function Page() {
+export default function Page(props: PageProps<"/alunos/novo">) {
   return (
     <Suspense fallback={<EsqueletoFormulario />}>
-      <Carregar />
+      <Carregar searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Carregar() {
+async function Carregar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const idInteressado = typeof sp.interessado === "string" && /^[0-9a-f-]{36}$/i.test(sp.interessado) ? sp.interessado : null;
   const supabase = await createClient();
+  // Vindo de Interessados ("Matricular"): nome, WhatsApp, curso e como conheceu já preenchidos.
+  const { data: interessado } = idInteressado
+    ? await supabase.from("interessados").select("id, nome, telefone, curso_id, origem_id, vendedor_id").eq("id", idInteressado).in("situacao", ["novo", "conversa"]).maybeSingle()
+    : { data: null };
   const ordem = { ascending: true } as const;
   const [cursos, polos, instituicoes, vendedores, origens, bairros, habilitacoes, tipos, exigencias] = await Promise.all([
     supabase.from("cursos").select("id, nome, modalidade").eq("ativo", true).order("nome", ordem),
@@ -45,6 +51,7 @@ async function Carregar() {
       tipos={tipos.data ?? []}
       exigencias={exigencias.filter((e) => e.ativo)}
       drivePronto={driveConfigurado()}
+      interessado={interessado}
       bairros={(bairros.data ?? []).flatMap((b) => (b.cidade && b.bairro ? [{ cidade: b.cidade, bairro: b.bairro }] : []))}
     />
   );

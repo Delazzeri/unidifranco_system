@@ -177,6 +177,18 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     return { erro: "Não foi possível salvar o cadastro. Tente de novo." };
   }
 
+  // As funções do banco não conhecem estes campos novos: grava logo depois (mesma sessão, RLS vale).
+  if (comoConheceu.indicado_por_id && comoConheceu.indicado_por_id !== novoId) {
+    await supabase.from("alunos").update({ indicado_por_id: comoConheceu.indicado_por_id }).eq("id", novoId);
+  }
+  const interessadoId = id(fd, "interessado_id");
+  if (interessadoId) {
+    await supabase
+      .from("interessados")
+      .update({ situacao: "matriculou", aluno_id: novoId, retorno_em: null, motivo: null })
+      .eq("id", interessadoId);
+  }
+
   const observacao = String(fd.get("observacao") ?? "").trim().slice(0, 2000);
   if (observacao) {
     // Na mesclagem a observação nova entra depois da antiga.

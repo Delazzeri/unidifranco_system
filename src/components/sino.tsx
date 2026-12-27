@@ -369,12 +369,12 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
                 <path d="M20 6 9 17l-5-5" />
               </svg>
             </button>
-            {a.alunoId && (
+            {(a.link || a.alunoId) && (
             <Link
-              href={`/alunos/${a.alunoId}`}
+              href={a.link ?? `/alunos/${a.alunoId}`}
               onClick={fechar}
-              aria-label={`Abrir a ficha de ${a.nome}`}
-              title="Abrir ficha"
+              aria-label={a.link ? `Abrir ${a.nome}` : `Abrir a ficha de ${a.nome}`}
+              title={a.link ? "Abrir" : "Abrir ficha"}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eceefb] text-marinho hover:bg-marinho hover:text-white"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

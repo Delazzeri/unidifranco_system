@@ -59,7 +59,7 @@ function mascaraTelefone(v: string) {
 // Os arquivos anexados não ficam no rascunho; a senha da plataforma também não.
 const CHAVE_RASCUNHO = "unidifranco:rascunho-cadastro";
 const RASCUNHO_VALIDADE = 7 * 86_400_000;
-const FORA_DO_RASCUNHO = new Set(["plataforma_senha", "mesclar_id"]);
+const FORA_DO_RASCUNHO = new Set(["plataforma_senha", "mesclar_id", "interessado_id", "indicado_por_id"]);
 // Campos que voltam pelo estado do React ou pela "chave" dos componentes, não pelo DOM.
 const RESTAURADOS_POR_ESTADO = new Set([
   "nome", "cpf", "telefone", "uf", "cidade", "cidade_ibge", "bairro", "cep", "curso_id", "habilitacao_id", "preco",
@@ -115,6 +115,7 @@ export function FormCadastro({
   tipos,
   exigencias,
   drivePronto,
+  interessado,
 }: {
   hoje: string;
   cursos: Curso[];
@@ -127,6 +128,8 @@ export function FormCadastro({
   tipos: Opcao[];
   exigencias: Exigencia[];
   drivePronto: boolean;
+  /** Vindo de Interessados: preenche o começo e, ao salvar, liga o interessado ao aluno. */
+  interessado?: { id: string; nome: string; telefone: string | null; curso_id: string | null; origem_id: string | null; vendedor_id: string | null } | null;
 }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -142,10 +145,10 @@ export function FormCadastro({
   const [buscandoMescla, setBuscandoMescla] = useState(false);
 
   // Dados do aluno
-  const [nome, setNome] = useState("");
+  const [nome, setNome] = useState(interessado?.nome ?? "");
   const [cpf, setCpf] = useState("");
   const [situacaoCpf, setSituacaoCpf] = useState<SituacaoCpf>("incompleto");
-  const [telefone, setTelefone] = useState("");
+  const [telefone, setTelefone] = useState(mascaraTelefone(interessado?.telefone ?? ""));
   const [uf, setUf] = useState("RS");
   const [municipios, setMunicipios] = useState<Municipio[]>([]);
   const [erroIbge, setErroIbge] = useState(false);
@@ -155,7 +158,7 @@ export function FormCadastro({
   const [avisoCep, setAvisoCep] = useState<string | null>(null);
 
   // Cursos e financeiro
-  const [quantidades, setQuantidades] = useState<Record<string, number>>({});
+  const [quantidades, setQuantidades] = useState<Record<string, number>>(interessado?.curso_id ? { [interessado.curso_id]: 1 } : {});
   const [precos, setPrecos] = useState<Record<string, string>>({});
   const [especificos, setEspecificos] = useState<Record<string, string>>({});
 
@@ -542,7 +545,13 @@ export function FormCadastro({
         </ol>
       </nav>
 
-      {rascunhoGuardado && (
+      {interessado && (
+        <p role="status" className="rounded-2xl border border-sucesso/30 bg-sucesso-claro p-4 text-[15px] text-tinta">
+          Matriculando <b>{interessado.nome}</b>, da lista de Interessados. Ao salvar, ele sai da lista como “Matriculou”.
+        </p>
+      )}
+
+      {rascunhoGuardado && !interessado && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-azul/30 bg-azul-claro p-4">
           <p className="text-[15px] text-tinta">
             Você tem um cadastro não terminado
@@ -602,6 +611,7 @@ export function FormCadastro({
           void salvar(new FormData(e.currentTarget));
         }}
         className="flex min-w-0 flex-1 flex-col gap-4">
+        {interessado && <input type="hidden" name="interessado_id" value={interessado.id} />}
         <div>
           <p className="text-suave">
             {mesclado ? "Novo curso para aluno já cadastrado" : "Novo aluno"} · etapa {etapa + 1} de {ETAPAS.length}
@@ -790,7 +800,9 @@ export function FormCadastro({
                     ? { origemId: mesclado.origem_id, detalheId: mesclado.origem_detalhe_id, indicacao: mesclado.origem_indicacao }
                     : restaurado
                       ? { origemId: valorRascunho("origem_id") || null, detalheId: valorRascunho("origem_detalhe_id") || null, indicacao: valorRascunho("origem_indicacao") || null }
-                      : undefined
+                      : interessado
+                        ? { origemId: interessado.origem_id }
+                        : undefined
                 }
                 classeRotulo={rotulo}
                 classeCampo={campo}
@@ -913,7 +925,7 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Vendedor
-              <select name="vendedor_id" className={campo} defaultValue="">
+              <select name="vendedor_id" className={campo} defaultValue={interessado?.vendedor_id ?? ""}>
                 <option value="">{vendedores.length ? "Não informado" : "Cadastre em Configurações"}</option>
                 {vendedores.map((p) => (
                   <option key={p.id} value={p.id}>

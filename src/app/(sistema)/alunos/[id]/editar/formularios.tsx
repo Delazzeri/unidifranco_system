@@ -99,7 +99,8 @@ export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Origem[] 
         </label>
         <CampoComoConheceu
           origens={origens}
-          inicial={{ origemId: aluno.origem_id, detalheId: aluno.origem_detalhe_id, indicacao: aluno.origem_indicacao }}
+          inicial={{ origemId: aluno.origem_id, detalheId: aluno.origem_detalhe_id, indicacao: aluno.origem_indicacao, indicadoPorId: aluno.indicado_por_id }}
+          alunoId={aluno.id}
           classeRotulo={rotulo}
           classeCampo={campo}
         />

@@ -84,6 +84,7 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
       cep: cep || null,
       genero,
       ...comoConheceu,
+      indicado_por_id: comoConheceu.indicado_por_id === alunoId ? null : comoConheceu.indicado_por_id,
       interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
     })
     .eq("id", alunoId);

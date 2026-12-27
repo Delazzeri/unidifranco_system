@@ -5,7 +5,7 @@ import { TIPOS, type TipoPendencia } from "@/lib/acompanhamento";
 
 export { ANIVERSARIO_DIAS_ABERTO, diasDesde, fazAniversario, ultimoAniversario } from "@/lib/aniversario";
 
-export type TipoAviso = "aniversario" | "novo_aluno" | "lembrete" | TipoPendencia;
+export type TipoAviso = "aniversario" | "novo_aluno" | "lembrete" | "interessado" | TipoPendencia;
 
 /** Dias que o aviso de novo aluno fica no sino (depois some sozinho, sem virar atrasado). */
 export const NOVO_ALUNO_DIAS_ABERTO = 3;
@@ -28,6 +28,12 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
     rotulo: "Lembrete",
     descricao: "Lembretes criados pela equipe (na ficha ou no sino), no dia marcado.",
     cor: "bg-[#fff1cc] text-[#7a4f00]",
+    padrao: true,
+  },
+  interessado: {
+    rotulo: "Falar com interessado",
+    descricao: "Chegou o dia de falar de novo com alguém da lista de Interessados.",
+    cor: "bg-[#e3f4ec] text-[#1d6b45]",
     padrao: true,
   },
   documentos: { ...TIPOS.documentos, descricao: "Faltam documentos exigidos para o curso.", padrao: true },
@@ -65,6 +71,8 @@ export type Aviso = {
   atraso: number;
   /** Link do WhatsApp com a mensagem pronta, ou null (sem telefone ou tipo sem mensagem). */
   whatsapp: string | null;
+  /** Para onde "Abrir" leva quando não há ficha de aluno (ex.: interessado). */
+  link?: string;
   /** Novo aluno: quem cadastrou (esse usuário não recebe o aviso). */
   autorId?: string;
 };

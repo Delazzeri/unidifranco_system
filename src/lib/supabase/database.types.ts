@@ -72,6 +72,7 @@ export type Database = {
           origem_detalhe_id: string | null
           origem_id: string | null
           origem_indicacao: string | null
+          indicado_por_id: string | null
           nome: string
           pasta_status: Database["public"]["Enums"]["pasta_status"]
           telefone: string | null
@@ -104,6 +105,7 @@ export type Database = {
           origem_detalhe_id?: string | null
           origem_id?: string | null
           origem_indicacao?: string | null
+          indicado_por_id?: string | null
           nome: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
@@ -135,6 +137,7 @@ export type Database = {
           origem_detalhe_id?: string | null
           origem_id?: string | null
           origem_indicacao?: string | null
+          indicado_por_id?: string | null
           nome?: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
@@ -153,6 +156,13 @@ export type Database = {
             columns: ["origem_id"]
             isOneToOne: false
             referencedRelation: "origens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alunos_indicado_por_id_fkey"
+            columns: ["indicado_por_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
             referencedColumns: ["id"]
           },]
       }
@@ -308,6 +318,42 @@ export type Database = {
           },
         ]
       }
+      ex_alunos_contatos: {
+        Row: {
+          id: number
+          aluno_id: string
+          contatado_por: string
+          contatado_em: string
+        }
+        Insert: {
+          id?: never
+          aluno_id: string
+          contatado_por?: string
+          contatado_em?: string
+        }
+        Update: {
+          id?: never
+          aluno_id?: string
+          contatado_por?: string
+          contatado_em?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ex_alunos_contatos_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ex_alunos_contatos_contatado_por_fkey"
+            columns: ["contatado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exigencia_cursos: {
         Row: { curso_id: string; exigencia_id: string; id: string }
         ComputedFields: never
@@ -443,6 +489,103 @@ export type Database = {
           nome?: string
         }
         Relationships: []
+      }
+      interessados: {
+        Row: {
+          id: string
+          nome: string
+          telefone: string | null
+          curso_id: string | null
+          origem_id: string | null
+          vendedor_id: string | null
+          observacao: string | null
+          retorno_em: string | null
+          situacao: "novo" | "conversa" | "matriculou" | "desistiu"
+          motivo: string | null
+          aluno_id: string | null
+          ex_aluno_id: string | null
+          criado_por: string | null
+          criado_em: string
+          atualizado_em: string
+        }
+        Insert: {
+          id?: string
+          nome: string
+          telefone?: string | null
+          curso_id?: string | null
+          origem_id?: string | null
+          vendedor_id?: string | null
+          observacao?: string | null
+          retorno_em?: string | null
+          situacao?: "novo" | "conversa" | "matriculou" | "desistiu"
+          motivo?: string | null
+          aluno_id?: string | null
+          ex_aluno_id?: string | null
+          criado_por?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Update: {
+          id?: string
+          nome?: string
+          telefone?: string | null
+          curso_id?: string | null
+          origem_id?: string | null
+          vendedor_id?: string | null
+          observacao?: string | null
+          retorno_em?: string | null
+          situacao?: "novo" | "conversa" | "matriculou" | "desistiu"
+          motivo?: string | null
+          aluno_id?: string | null
+          ex_aluno_id?: string | null
+          criado_por?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interessados_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_ex_aluno_id_fkey"
+            columns: ["ex_aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_curso_id_fkey"
+            columns: ["curso_id"]
+            isOneToOne: false
+            referencedRelation: "cursos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_origem_id_fkey"
+            columns: ["origem_id"]
+            isOneToOne: false
+            referencedRelation: "origens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_vendedor_id_fkey"
+            columns: ["vendedor_id"]
+            isOneToOne: false
+            referencedRelation: "vendedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lembretes: {
         Row: {
