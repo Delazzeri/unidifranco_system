@@ -30,7 +30,7 @@ async function Dados() {
   const perfil = await obterPerfil();
   const supabase = await createClient();
 
-  const [abertos, naoFeitos, { data: feitas }] = await Promise.all([
+  const [abertos, naoFeitos, { data: feitas }, { data: lembretesFeitos }] = await Promise.all([
     carregarAvisos(supabase, perfil.id, true),
     aniversariosNaoFeitos(supabase),
     supabase
@@ -38,6 +38,12 @@ async function Dados() {
       .select("chave, tipo, aluno_id, detalhe, whatsapp, feito_em, aviso_desde, aluno:alunos(nome), usuario:perfis(nome)")
       .order("feito_em", { ascending: false })
       .limit(1000),
+    supabase
+      .from("lembretes")
+      .select("id, texto, data, aluno_id, feito_em, aluno:alunos(nome), feito:perfis!lembretes_feito_por_fkey(nome), autor:perfis!lembretes_criado_por_fkey(nome)")
+      .not("feito_em", "is", null)
+      .order("feito_em", { ascending: false })
+      .limit(500),
   ]);
 
   const linhas: Linha[] = [
@@ -77,6 +83,17 @@ async function Dados() {
             },
           ]
         : [],
+    ),
+    ...(lembretesFeitos ?? []).map(
+      (l): Linha => ({
+        chave: `lembrete-${l.id}`,
+        tipo: "lembrete",
+        alunoId: l.aluno_id,
+        aluno: l.aluno?.nome ?? l.texto,
+        detalhe: l.aluno ? `${l.texto} · criado por ${l.autor?.nome ?? "—"}` : `Criado por ${l.autor?.nome ?? "—"}`,
+        desde: l.data,
+        situacao: { feito: true, em: l.feito_em ?? l.data, por: l.feito?.nome ?? "—", whatsapp: false },
+      }),
     ),
   ].sort((a, b) => b.desde.localeCompare(a.desde) || a.aluno.localeCompare(b.aluno, "pt-BR"));
 

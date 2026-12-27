@@ -55,6 +55,54 @@ function mascaraTelefone(v: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+// Rascunho do cadastro guardado no aparelho enquanto se preenche (some ao salvar, ao descartar ou em 7 dias).
+// Os arquivos anexados não ficam no rascunho; a senha da plataforma também não.
+const CHAVE_RASCUNHO = "unidifranco:rascunho-cadastro";
+const RASCUNHO_VALIDADE = 7 * 86_400_000;
+const FORA_DO_RASCUNHO = new Set(["plataforma_senha", "mesclar_id"]);
+// Campos que voltam pelo estado do React ou pela "chave" dos componentes, não pelo DOM.
+const RESTAURADOS_POR_ESTADO = new Set([
+  "nome", "cpf", "telefone", "uf", "cidade", "cidade_ibge", "bairro", "cep", "curso_id", "habilitacao_id", "preco",
+  "nascimento", "data_inicio", "liberacao_login", "prazo_min_conclusao", "prazo_max_conclusao",
+  "origem_id", "origem_detalhe_id", "origem_indicacao",
+  "pag_forma", "pag_valor", "pag_parcelas", "pag_vencimento", "pag_cobranca",
+]);
+
+type EstadoRascunho = {
+  nome: string;
+  cpf: string;
+  telefone: string;
+  uf: string;
+  cidade: string;
+  bairro: string;
+  cep: string;
+  quantidades: Record<string, number>;
+  precos: Record<string, string>;
+  especificos: Record<string, string>;
+};
+type Rascunho = { salvoEm: number; etapa: number; estado: EstadoRascunho; campos: [string, string][] };
+
+function lerRascunho(): Rascunho | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) ?? "null") as Rascunho | null;
+    if (!r || Date.now() - r.salvoEm > RASCUNHO_VALIDADE || !(r.estado.nome.trim() || r.estado.cpf)) {
+      localStorage.removeItem(CHAVE_RASCUNHO);
+      return null;
+    }
+    return r;
+  } catch {
+    return null;
+  }
+}
+
+function apagarRascunho() {
+  try {
+    localStorage.removeItem(CHAVE_RASCUNHO);
+  } catch {
+    // sem acesso ao armazenamento do navegador: nada a apagar
+  }
+}
+
 export function FormCadastro({
   hoje,
   cursos,
@@ -114,6 +162,91 @@ export function FormCadastro({
   // Documentos escolhidos agora (tipo → arquivo); vão para o Drive depois de salvar.
   const [anexos, setAnexos] = useState<Record<string, File[]>>({});
   const [escolhaExigencia, setEscolhaExigencia] = useState<Record<string, string>>({});
+
+  // Rascunho: o guardado aparece num aviso; ao continuar, os campos voltam (versao remonta os componentes).
+  const [rascunhoGuardado, setRascunhoGuardado] = useState<Rascunho | null>(null);
+  const [restaurado, setRestaurado] = useState<Rascunho | null>(null);
+  const [versao, setVersao] = useState(0);
+  const estadoRef = useRef<EstadoRascunho | null>(null);
+  const etapaRef = useRef(0);
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bloqueioRascunho = useRef(false);
+  useEffect(() => {
+    estadoRef.current = { nome, cpf, telefone, uf, cidade, bairro, cep, quantidades, precos, especificos };
+    etapaRef.current = etapa;
+    bloqueioRascunho.current = !!mesclado || !!concluido || salvando;
+  });
+  useEffect(() => {
+    const r = lerRascunho();
+    if (r) queueMicrotask(() => setRascunhoGuardado(r));
+  }, []);
+  const valorRascunho = (nomeCampo: string) => restaurado?.campos.find(([k]) => k === nomeCampo)?.[1];
+
+  function agendarRascunho() {
+    if (temporizador.current) clearTimeout(temporizador.current);
+    temporizador.current = setTimeout(() => {
+      const form = formRef.current;
+      const estado = estadoRef.current;
+      if (!form || !estado || bloqueioRascunho.current) return;
+      if (!estado.nome.trim() && !estado.cpf) return;
+      const campos = [...new FormData(form).entries()].filter(
+        (par): par is [string, string] => typeof par[1] === "string" && !FORA_DO_RASCUNHO.has(par[0]),
+      );
+      try {
+        localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify({ salvoEm: Date.now(), etapa: etapaRef.current, estado, campos } satisfies Rascunho));
+      } catch {
+        // armazenamento cheio ou bloqueado: segue sem rascunho
+      }
+      setRascunhoGuardado(null);
+    }, 700);
+  }
+
+  function continuarRascunho(r: Rascunho) {
+    const e = r.estado;
+    setNome(e.nome);
+    setCpf(e.cpf);
+    setTelefone(e.telefone);
+    if (e.uf !== uf) {
+      setMunicipios([]);
+      setUf(e.uf);
+    }
+    setCidade(e.cidade);
+    setBairro(e.bairro);
+    setCep(e.cep);
+    setQuantidades(e.quantidades);
+    setPrecos(e.precos);
+    setEspecificos(e.especificos);
+    setRestaurado(r);
+    setVersao((v) => v + 1);
+    setEtapa(Math.min(r.etapa, 3));
+    setRascunhoGuardado(null);
+  }
+
+  // Depois de remontar: devolve aos campos simples (e-mail, gênero, polo...) o que estava no rascunho.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!restaurado || !form) return;
+    for (const [k, v] of restaurado.campos) {
+      if (RESTAURADOS_POR_ESTADO.has(k)) continue;
+      const el = form.elements.namedItem(k);
+      if (el instanceof HTMLInputElement && el.type === "checkbox") el.checked = true;
+      else if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) el.value = v;
+    }
+  }, [versao, restaurado]);
+
+  const pagamentosRascunho = (() => {
+    if (!restaurado) return undefined;
+    const todos = (k: string) => restaurado.campos.filter(([c]) => c === k).map(([, v]) => v);
+    const formas = todos("pag_forma");
+    const [valores, parcelas, vencimentos, cobrancas] = ["pag_valor", "pag_parcelas", "pag_vencimento", "pag_cobranca"].map(todos);
+    return formas.map((forma, i) => ({
+      forma,
+      valor: formas.length > 1 ? (valores[i] ?? "") : "",
+      parcelas: Number(parcelas[i]) || 1,
+      vencimento: vencimentos[i] ?? "",
+      cobranca: cobrancas[i] ?? "",
+    }));
+  })();
 
   useEffect(() => {
     let ativo = true;
@@ -248,6 +381,7 @@ export function FormCadastro({
   // Abre a página carregando tudo do zero: a tela de cadastro não fica guardada com os dados
   // (o Next guarda o estado das páginas ao navegar) e nada fica preso em "Salvando…".
   function abrirFicha(alunoId: string) {
+    apagarRascunho();
     // Navegação completa de propósito (ver acima): router.push mantinha a tela presa.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/alunos/${alunoId}?novo=1`);
@@ -303,6 +437,7 @@ export function FormCadastro({
     }
     setEnvio(null);
     if (falhas.length) {
+      apagarRascunho();
       setConcluido({ alunoId: r.alunoId, falhas });
       return;
     }
@@ -407,8 +542,44 @@ export function FormCadastro({
         </ol>
       </nav>
 
+      {rascunhoGuardado && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-azul/30 bg-azul-claro p-4">
+          <p className="text-[15px] text-tinta">
+            Você tem um cadastro não terminado
+            {rascunhoGuardado.estado.nome.trim() && (
+              <>
+                {" "}
+                de <b>{rascunhoGuardado.estado.nome.trim()}</b>
+              </>
+            )}{" "}
+            <span className="text-suave">
+              ({new Date(rascunhoGuardado.salvoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+              ). Os arquivos precisam ser anexados de novo.
+            </span>
+          </p>
+          <span className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                apagarRascunho();
+                setRascunhoGuardado(null);
+              }}
+              className="rounded-lg px-3 py-2 font-semibold text-suave hover:bg-white"
+            >
+              Descartar
+            </button>
+            <button type="button" onClick={() => continuarRascunho(rascunhoGuardado)} className="rounded-lg bg-marinho px-4 py-2 font-semibold text-white hover:bg-azul">
+              Continuar
+            </button>
+          </span>
+        </div>
+      )}
+
       <form
         ref={formRef}
+        onInput={agendarRascunho}
+        onChange={agendarRascunho}
+        onClick={agendarRascunho}
         noValidate
         onSubmit={(e) => {
           // Envio manual: com action direto o React limpa os campos mesmo quando volta erro.
@@ -496,7 +667,7 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Data de nascimento *
-              <CampoData key={mesclado?.id ?? "novo"} name="nascimento" defaultValue={mesclado?.nascimento} required max={hoje} className={campo} />
+              <CampoData key={`${mesclado?.id ?? "novo"}-${versao}`} name="nascimento" defaultValue={mesclado?.nascimento ?? valorRascunho("nascimento")} required max={hoje} className={campo} />
             </label>
             <label className={rotulo}>
               <span className="inline-flex items-center gap-1.5"><IconeWhatsApp className="h-4 w-4" /> WhatsApp *</span>
@@ -612,12 +783,14 @@ export function FormCadastro({
                 </select>
               </label>
               <CampoComoConheceu
-                key={mesclado?.id ?? "novo"}
+                key={`${mesclado?.id ?? "novo"}-${versao}`}
                 origens={origens}
                 inicial={
                   mesclado
                     ? { origemId: mesclado.origem_id, detalheId: mesclado.origem_detalhe_id, indicacao: mesclado.origem_indicacao }
-                    : undefined
+                    : restaurado
+                      ? { origemId: valorRascunho("origem_id") || null, detalheId: valorRascunho("origem_detalhe_id") || null, indicacao: valorRascunho("origem_indicacao") || null }
+                      : undefined
                 }
                 classeRotulo={rotulo}
                 classeCampo={campo}
@@ -764,7 +937,7 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Data do contrato
-              <CampoData name="data_inicio" defaultValue={hoje} className={campo} />
+              <CampoData key={versao} name="data_inicio" defaultValue={valorRascunho("data_inicio") ?? hoje} className={campo} />
             </label>
             <label className={rotulo}>
               Acesso à plataforma (meses) *
@@ -772,15 +945,15 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Liberação do login
-              <CampoData name="liberacao_login" className={campo} />
+              <CampoData key={versao} name="liberacao_login" defaultValue={valorRascunho("liberacao_login")} className={campo} />
             </label>
             <label className={rotulo}>
               Prazo mínimo de conclusão
-              <CampoData name="prazo_min_conclusao" className={campo} />
+              <CampoData key={versao} name="prazo_min_conclusao" defaultValue={valorRascunho("prazo_min_conclusao")} className={campo} />
             </label>
             <label className={rotulo}>
               Prazo máximo de conclusão
-              <CampoData name="prazo_max_conclusao" className={campo} />
+              <CampoData key={versao} name="prazo_max_conclusao" defaultValue={valorRascunho("prazo_max_conclusao")} className={campo} />
             </label>
           </div>
           <label className="flex items-center gap-2">
@@ -847,7 +1020,7 @@ export function FormCadastro({
           </div>
 
           <div className="border-t border-[#eef1f6] pt-5">
-            <EditorPagamentos total={total} />
+            <EditorPagamentos key={versao} total={total} iniciais={pagamentosRascunho} />
           </div>
         </fieldset>
 

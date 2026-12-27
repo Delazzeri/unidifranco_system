@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { TIPOS_AVISO, type Aviso } from "@/lib/notificacoes";
-import { marcarFeito } from "@/app/(sistema)/notificacoes/actions";
+import { criarLembrete, marcarFeito } from "@/app/(sistema)/notificacoes/actions";
+import { CampoData } from "@/components/campo-data";
 import {
   IMAGEM_ANIVERSARIO,
   baixarImagem,
@@ -68,6 +69,7 @@ const ICONE_SINO = "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 
 export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: number; usuarioId: string }) {
   const [aberto, setAberto] = useState(false);
   const [expandido, setExpandido] = useState<string | null>(null);
+  const [criando, setCriando] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
 
   // null no servidor e antes de ler o navegador: sem balão até saber o que já foi visto.
@@ -145,7 +147,7 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
       </button>
 
       {aberto && (
-        <div className="fixed inset-x-3 top-[4.5rem] z-50 flex md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-[26rem] flex-col overflow-hidden rounded-2xl border border-borda bg-white shadow-[0_16px_40px_rgb(0_23_128/0.18)]">
+        <div className="fixed inset-x-3 top-[4.5rem] z-50 flex md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-[26rem] flex-col rounded-2xl border border-borda bg-white shadow-[0_16px_40px_rgb(0_23_128/0.18)]">
           <div className="flex items-center justify-between gap-2 border-b border-[#eef1f6] py-2 pr-2 pl-4">
             <div className="min-w-0">
               <h2 className="font-bold">Notificações</h2>
@@ -157,6 +159,18 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
               )}
             </div>
             <nav aria-label="Atalhos das notificações" className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setCriando((c) => !c)}
+                aria-label="Novo lembrete"
+                aria-expanded={criando}
+                title="Novo lembrete"
+                className={`${botaoIcone} ${criando ? "bg-fundo" : ""}`}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
               {ATALHOS.map((l) => (
                 <Link key={l.href} href={l.href} onClick={() => setAberto(false)} aria-label={l.rotulo} title={l.rotulo} className={botaoIcone}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -166,10 +180,11 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
               ))}
             </nav>
           </div>
+          {criando && <NovoLembrete aoTerminar={() => setCriando(false)} />}
           {avisos.length === 0 ? (
             <p className="px-4 py-6 text-center text-suave">Nada precisando de ação por enquanto.</p>
           ) : (
-            <ul className="max-h-[60dvh] overflow-y-auto">
+            <ul className="max-h-[60dvh] overflow-y-auto rounded-b-2xl">
               {avisos.map((a) => (
                 <ItemAviso
                   key={a.chave}
@@ -184,6 +199,54 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
         </div>
       )}
     </div>
+  );
+}
+
+// Lembrete sem aluno, criado pelo "+" do sino (com aluno, cria-se pela ficha).
+function NovoLembrete({ aoTerminar }: { aoTerminar: () => void }) {
+  const router = useRouter();
+  const [texto, setTexto] = useState("");
+  const [data, setData] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, iniciar] = useTransition();
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setErro(null);
+        iniciar(async () => {
+          const r = await criarLembrete({ texto, data, alunoId: null });
+          if (r.erro) return setErro(r.erro);
+          avisar("Lembrete criado");
+          aoTerminar();
+          router.refresh();
+        });
+      }}
+      className="flex flex-col gap-2 border-b border-[#eef1f6] bg-fundo/60 px-4 py-3"
+    >
+      <input
+        autoFocus
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        maxLength={300}
+        placeholder="Ex.: pagar a LA Educação"
+        aria-label="Lembrete"
+        className="h-10 rounded-lg border border-borda bg-white px-3 outline-none focus:border-azul"
+      />
+      <div className="flex items-center gap-2">
+        <div className="flex-1">
+          <CampoData name="lembrete_data" valor={data} aoMudar={setData} className="h-10 w-full rounded-lg border border-borda bg-white px-3 outline-none focus:border-azul" />
+        </div>
+        <button type="submit" disabled={salvando || !texto.trim() || !data} className="h-10 rounded-lg bg-marinho px-4 font-semibold text-white disabled:opacity-50">
+          {salvando ? "Criando…" : "Criar"}
+        </button>
+      </div>
+      {erro && (
+        <p role="alert" className="text-sm font-semibold text-perigo">
+          {erro}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -306,6 +369,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
                 <path d="M20 6 9 17l-5-5" />
               </svg>
             </button>
+            {a.alunoId && (
             <Link
               href={`/alunos/${a.alunoId}`}
               onClick={fechar}
@@ -317,6 +381,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
                 <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
               </svg>
             </Link>
+            )}
           </div>
           {erro && (
             <p role="alert" className="text-sm font-semibold text-perigo">

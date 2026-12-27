@@ -24,6 +24,8 @@ import {
 } from "@/lib/formatos";
 import { colunaFixa, painel, subMenuAtivo, subMenuItem, tituloPainel } from "@/components/estilos";
 import { LinhaDoTempo } from "./linha-do-tempo";
+import { LembretesAluno } from "./lembretes";
+import { obterPerfil } from "@/lib/auth/sessao";
 import { SenhaPlataforma } from "./senha-plataforma";
 import { ExcluirAluno } from "./excluir-aluno";
 import { DocumentosFixos, type DocumentoFixo } from "./documentos-fixos";
@@ -80,7 +82,7 @@ async function Ficha({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }, { data: lembretes }, perfil] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -102,6 +104,13 @@ async function Ficha({
       supabase.from("perfis").select("id, nome"),
       supabase.from("fotos_entrega").select("id, drive_file_id, nome_arquivo, enviado_em, tipo").eq("aluno_id", id).order("enviado_em"),
       supabase.from("pagamentos").select("id, forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", id).order("criado_em"),
+      supabase
+        .from("lembretes")
+        .select("id, texto, data, criado_por, autor:perfis!lembretes_criado_por_fkey(nome)")
+        .eq("aluno_id", id)
+        .is("feito_em", null)
+        .order("data"),
+      obterPerfil(),
     ]);
 
   if (!aluno) notFound();
@@ -208,6 +217,19 @@ async function Ficha({
             <h2 className={tituloPainel}>Observações</h2>
             <ObservacaoAluno alunoId={aluno.id} inicial={aluno.observacao ?? ""} />
           </section>
+            <section id="lembretes" className={`${painel} flex flex-col gap-3`}>
+              <h2 className={tituloPainel}>Lembretes</h2>
+              <LembretesAluno
+                alunoId={aluno.id}
+                lembretes={(lembretes ?? []).map((l) => ({
+                  id: l.id,
+                  texto: l.texto,
+                  data: l.data,
+                  autor: (l.autor?.nome ?? "—").split(" ")[0],
+                  meu: l.criado_por === perfil.id,
+                }))}
+              />
+            </section>
             <section className={`${painel} flex flex-col gap-2.5 lg:hidden`}>
             <h2 className={tituloPainel}>Dados pessoais</h2>
             <Linha rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
@@ -345,7 +367,7 @@ async function Ficha({
                           (e.tipos.length > 1 ? (
                             <AnexarEscolhendo alunoId={aluno.id} tipos={e.tipos.map((t) => ({ id: t, nome: nomeTipo.get(t) ?? "Documento" }))} />
                           ) : (
-                            <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={e.tipos[0]} rotulo={`Enviar ${e.nome}`} varios icone />
+                            <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={e.tipos[0]} rotulo={`Enviar ${e.nome}`} nome={nomeTipo.get(e.tipos[0]) ?? e.nome} varios icone />
                           ))}
                       </span>
                     )}
@@ -398,7 +420,7 @@ async function Ficha({
                               />
                             </span>
                           ))}
-                          {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" varios icone />}
+                          {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" nome={t.nome} varios icone />}
                         </span>
                       </li>
                     );
@@ -413,7 +435,7 @@ async function Ficha({
                   {docsOutros.map((t) => (
                     <li key={t.id} className="flex items-center justify-between gap-2 py-1.5 text-suave">
                       <span className="min-w-0 flex-1">{t.nome}</span>
-                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo={`Enviar ${t.nome}`} varios icone />}
+                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo={`Enviar ${t.nome}`} nome={t.nome} varios icone />}
                     </li>
                   ))}
                 </ul>

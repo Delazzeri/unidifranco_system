@@ -364,7 +364,15 @@ export type Database = {
           nome_arquivo?: string
           tipo?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fotos_entrega_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       habilitacoes: {
         Row: { ativo: boolean; curso_id: string; id: string; nome: string }
@@ -435,6 +443,61 @@ export type Database = {
           nome?: string
         }
         Relationships: []
+      }
+      lembretes: {
+        Row: {
+          aluno_id: string | null
+          criado_em: string
+          criado_por: string
+          data: string
+          feito_em: string | null
+          feito_por: string | null
+          id: string
+          texto: string
+        }
+        Insert: {
+          aluno_id?: string | null
+          criado_em?: string
+          criado_por?: string
+          data: string
+          feito_em?: string | null
+          feito_por?: string | null
+          id?: string
+          texto: string
+        }
+        Update: {
+          aluno_id?: string | null
+          criado_em?: string
+          criado_por?: string
+          data?: string
+          feito_em?: string | null
+          feito_por?: string | null
+          id?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lembretes_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lembretes_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lembretes_feito_por_fkey"
+            columns: ["feito_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       matriculas: {
         Row: {

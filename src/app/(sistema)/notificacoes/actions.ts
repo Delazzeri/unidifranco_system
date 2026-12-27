@@ -18,7 +18,7 @@ async function usuario() {
 export async function marcarFeito(t: {
   chave: string;
   tipo: string;
-  alunoId: string;
+  alunoId: string | null;
   matriculaId: string | null;
   titulo: string;
   detalhe: string;
@@ -27,7 +27,8 @@ export async function marcarFeito(t: {
 }): Promise<Resultado> {
   if (!/^[a-z_]+-[0-9a-f-]{36}(-\d{4})?$/i.test(t.chave)) return { erro: "Aviso inválido." };
   if (!tipoAvisoValido(t.tipo) || !t.chave.startsWith(`${t.tipo}-`)) return { erro: "Tipo inválido." };
-  if (!UUID.test(t.alunoId) || (t.matriculaId !== null && !UUID.test(t.matriculaId))) return { erro: "Aluno inválido." };
+  if (t.tipo === "lembrete") return concluirLembrete(t.chave.slice("lembrete-".length));
+  if (!t.alunoId || !UUID.test(t.alunoId) || (t.matriculaId !== null && !UUID.test(t.matriculaId))) return { erro: "Aluno inválido." };
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(t.desde) ? t.desde : null;
   const { supabase, id } = await usuario();
   if (!id) return { erro: "Sessão expirada. Entre de novo." };
@@ -46,6 +47,45 @@ export async function marcarFeito(t: {
   if (error && error.code !== "23505") return { erro: "Não foi possível registrar. Tente de novo." };
   revalidatePath("/", "layout");
   return { erro: null };
+}
+
+async function concluirLembrete(lembreteId: string): Promise<Resultado> {
+  if (!UUID.test(lembreteId)) return { erro: "Lembrete inválido." };
+  const { supabase, id } = await usuario();
+  if (!id) return { erro: "Sessão expirada. Entre de novo." };
+  const { error } = await supabase
+    .from("lembretes")
+    .update({ feito_em: new Date().toISOString(), feito_por: id })
+    .eq("id", lembreteId)
+    .is("feito_em", null);
+  if (error) return { erro: "Não foi possível registrar. Tente de novo." };
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
+
+/** Lembrete livre, com ou sem aluno; aparece no sino da equipe no dia marcado. */
+export async function criarLembrete(p: { texto: string; data: string; alunoId: string | null }): Promise<Resultado> {
+  const texto = p.texto.trim().slice(0, 300);
+  if (!texto) return { erro: "Escreva o lembrete." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.data)) return { erro: "Escolha a data." };
+  if (p.alunoId !== null && !UUID.test(p.alunoId)) return { erro: "Aluno inválido." };
+  const { supabase, id } = await usuario();
+  if (!id) return { erro: "Sessão expirada. Entre de novo." };
+  const { error } = await supabase.from("lembretes").insert({ texto, data: p.data, aluno_id: p.alunoId, criado_por: id });
+  if (error) return { erro: "Não foi possível criar o lembrete." };
+  revalidatePath("/", "layout");
+  return { erro: null, ok: "Lembrete criado" };
+}
+
+/** Só quem criou, e só enquanto não foi feito (a regra está também no banco). */
+export async function apagarLembrete(lembreteId: string): Promise<Resultado> {
+  if (!UUID.test(lembreteId)) return { erro: "Lembrete inválido." };
+  const { supabase, id } = await usuario();
+  if (!id) return { erro: "Sessão expirada. Entre de novo." };
+  const { data, error } = await supabase.from("lembretes").delete().eq("id", lembreteId).select("id");
+  if (error || !data?.length) return { erro: "Só quem criou pode apagar o lembrete." };
+  revalidatePath("/", "layout");
+  return { erro: null, ok: "Lembrete apagado" };
 }
 
 export async function salvarPreferencias(_: Resultado, fd: FormData): Promise<Resultado> {

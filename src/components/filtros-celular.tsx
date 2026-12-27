@@ -6,10 +6,11 @@ export type GrupoFiltro = { rotulo: string; atual: string; opcoes: { rotulo: str
 
 // No celular, os filtros do menu secundário viram caixas de seleção (sem rolagem lateral).
 // `atual` é o href da opção escolhida.
-export function FiltrosCelular({ grupos }: { grupos: GrupoFiltro[] }) {
+/** sempre: aparece também no computador (telas sem menu secundário, como a Galeria). */
+export function FiltrosCelular({ grupos, sempre }: { grupos: GrupoFiltro[]; sempre?: boolean }) {
   const router = useRouter();
   return (
-    <div data-tour="filtros-celular" className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-3 lg:hidden">
+    <div data-tour="filtros-celular" className={`grid grid-cols-2 gap-2 rounded-2xl bg-white p-3 ${sempre ? "max-w-xl" : "lg:hidden"}`}>
       {grupos.map((g) => (
         <label key={g.rotulo} className="flex min-w-0 flex-col gap-1 text-xs font-bold tracking-wider text-suave uppercase">
           {g.rotulo}

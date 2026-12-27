@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { STATUS_MATRICULA, formatarData, numeroMatricula, type StatusMatricula } from "@/lib/formatos";
 import { carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, primeiro, type AlunoDaLista, type Filtros } from "./lista";
 import { BotaoExportar } from "@/components/botao-exportar";
+import { Dica, Icone } from "@/components/dica";
 import {
   botaoPrimario,
   painel,
@@ -125,7 +126,16 @@ async function ListaAlunos({
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className={tituloPagina}>Alunos</h1>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-1">
+            <Dica texto="Galeria de formandos">
+              <Link
+                href="/alunos/galeria"
+                aria-label="Galeria de formandos"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-suave hover:bg-white hover:text-azul"
+              >
+                <Icone d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21" className="h-[18px] w-[18px]" />
+              </Link>
+            </Dica>
             <BotaoExportar href={exportar} />
             <Link href="/alunos/novo" className={botaoPrimario}>
               + Novo aluno

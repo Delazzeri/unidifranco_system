@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { removerArquivo, sincronizarDrive, type Destino } from "./drive-actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
+import { fotosParaPdf } from "@/lib/fotos-para-pdf";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { avisar } from "@/components/avisos-tela";
 
@@ -14,12 +15,15 @@ export function EnviarDrive({
   rotulo,
   varios,
   icone,
+  nome,
 }: {
   alunoId: string;
   destino: Destino;
   tipoId?: string;
   rotulo: string;
   varios?: boolean;
+  /** Nome do documento: liga a câmera (celular) e dá nome ao PDF das fotos. */
+  nome?: string;
   /** Mostra só o ícone de envio, com o rótulo no balão. */
   icone?: boolean;
 }) {
@@ -60,8 +64,9 @@ export function EnviarDrive({
         }}
       />
       {icone ? (
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1">
           {progresso && <span className="text-sm text-suave">{progresso}</span>}
+          {nome && destino === "documento" && tipoId && !progresso && <FotografarDocumento alunoId={alunoId} tipoId={tipoId} nome={nome} />}
           <Dica texto={rotulo}>
             <button
               type="button"
@@ -111,7 +116,7 @@ export function AnexarEscolhendo({ alunoId, tipos }: { alunoId: string; tipos: {
           </option>
         ))}
       </select>
-      <EnviarDrive key={tipoId} alunoId={alunoId} destino="documento" tipoId={tipoId} rotulo={`Enviar ${nome}`} varios icone />
+      <EnviarDrive key={tipoId} alunoId={alunoId} destino="documento" tipoId={tipoId} rotulo={`Enviar ${nome}`} nome={nome} varios icone />
     </span>
   );
 }
@@ -186,5 +191,138 @@ export function RemoverArquivo({ alunoId, origem, id, nome }: { alunoId: string;
         </span>
       )}
     </span>
+  );
+}
+
+// Celular: tira uma ou mais fotos (ex.: frente e verso), junta num PDF no aparelho e envia como um arquivo só.
+export function FotografarDocumento({ alunoId, tipoId, nome }: { alunoId: string; tipoId: string; nome: string }) {
+  const camera = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const [fotos, setFotos] = useState<{ arquivo: File; url: string }[]>([]);
+  const [aberto, setAberto] = useState(false);
+  const [progresso, setProgresso] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  function fechar() {
+    fotos.forEach((f) => URL.revokeObjectURL(f.url));
+    setFotos([]);
+    setAberto(false);
+    setErro(null);
+  }
+
+  async function enviar() {
+    setErro(null);
+    try {
+      setProgresso("montando o PDF…");
+      const pdf = await fotosParaPdf(
+        fotos.map((f) => f.arquivo),
+        nome,
+      );
+      const r = await enviarAoDrive({ alunoId, destino: "documento", tipoId, arquivo: pdf }, setProgresso);
+      if (!r.ok) {
+        setErro(r.erro);
+        return;
+      }
+      avisar(`${nome} enviado`);
+      fechar();
+      router.refresh();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível preparar as fotos.");
+    } finally {
+      setProgresso(null);
+    }
+  }
+
+  return (
+    <>
+      <input
+        ref={camera}
+        type="file"
+        hidden
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => {
+          const lista = Array.from(e.target.files ?? []);
+          if (lista.length) {
+            setFotos((f) => [...f, ...lista.map((arquivo) => ({ arquivo, url: URL.createObjectURL(arquivo) }))]);
+            setAberto(true);
+          }
+          e.target.value = "";
+        }}
+      />
+      <span className="hidden pointer-coarse:inline-flex">
+        <Dica texto="Fotografar">
+          <button type="button" onClick={() => camera.current?.click()} aria-label={`Fotografar ${nome}`} className={botaoIconeLista}>
+            <Icone d={ICONES.camera} />
+          </button>
+        </Dica>
+      </span>
+      {aberto && (
+        <div className="fixed inset-0 z-50 flex items-end bg-tinta/40" role="dialog" aria-label={`Fotografar ${nome}`}>
+          <div className="flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-left">
+            <div>
+              <p className="font-titulo text-lg font-semibold text-marinho">{nome}</p>
+              <p className="text-sm text-suave">
+                {fotos.length} foto{fotos.length === 1 ? "" : "s"} · vira um PDF só
+              </p>
+            </div>
+            <ul className="grid grid-cols-3 gap-2">
+              {fotos.map((f, i) => (
+                <li key={f.url} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={f.url} alt={`Foto ${i + 1}`} className="aspect-[3/4] w-full rounded-xl bg-fundo object-cover" />
+                  <button
+                    type="button"
+                    disabled={progresso !== null}
+                    onClick={() => {
+                      URL.revokeObjectURL(f.url);
+                      setFotos((lista) => lista.filter((x) => x.url !== f.url));
+                    }}
+                    aria-label={`Tirar a foto ${i + 1}`}
+                    className="absolute top-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-tinta/70 text-white"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  disabled={progresso !== null}
+                  onClick={() => camera.current?.click()}
+                  className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-borda text-sm font-semibold text-azul"
+                >
+                  <Icone d={ICONES.camera} />
+                  Outra foto
+                </button>
+              </li>
+            </ul>
+            {erro && (
+              <p role="alert" className="text-sm font-semibold text-perigo">
+                {erro}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={progresso !== null}
+                onClick={fechar}
+                className="h-12 flex-1 rounded-xl border border-borda font-semibold text-tinta disabled:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={progresso !== null || fotos.length === 0}
+                onClick={() => void enviar()}
+                className="h-12 flex-[2] rounded-xl bg-marinho font-semibold text-white disabled:opacity-60"
+              >
+                {progresso ? `Enviando ${progresso}` : "Pronto, enviar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

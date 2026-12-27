@@ -5,7 +5,7 @@ import { TIPOS, type TipoPendencia } from "@/lib/acompanhamento";
 
 export { ANIVERSARIO_DIAS_ABERTO, diasDesde, fazAniversario, ultimoAniversario } from "@/lib/aniversario";
 
-export type TipoAviso = "aniversario" | "novo_aluno" | TipoPendencia;
+export type TipoAviso = "aniversario" | "novo_aluno" | "lembrete" | TipoPendencia;
 
 /** Dias que o aviso de novo aluno fica no sino (depois some sozinho, sem virar atrasado). */
 export const NOVO_ALUNO_DIAS_ABERTO = 3;
@@ -23,6 +23,12 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
     cor: "bg-azul-claro text-azul",
     // Desligado para todos no início: os alunos antigos ainda estão sendo cadastrados.
     padrao: false,
+  },
+  lembrete: {
+    rotulo: "Lembrete",
+    descricao: "Lembretes criados pela equipe (na ficha ou no sino), no dia marcado.",
+    cor: "bg-[#fff1cc] text-[#7a4f00]",
+    padrao: true,
   },
   documentos: { ...TIPOS.documentos, descricao: "Faltam documentos exigidos para o curso.", padrao: true },
   liberar_login: { ...TIPOS.liberar_login, descricao: "Matriculado e o login na plataforma ainda não foi liberado.", padrao: true },
@@ -46,7 +52,8 @@ export function tipoAvisoValido(t: string): t is TipoAviso {
 export type Aviso = {
   chave: string;
   tipo: TipoAviso;
-  alunoId: string;
+  /** null = lembrete sem aluno. */
+  alunoId: string | null;
   matriculaId: string | null;
   nome: string;
   /** Resumo curto, usado no balão e no registro. Ex.: "Aniversário de João da Silva". */

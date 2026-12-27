@@ -71,6 +71,7 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
     }
   }
   if (ativos.has("novo_aluno")) avisos.push(...(await novosAlunos(supabase, usuarioId, hoje)));
+  if (ativos.has("lembrete")) avisos.push(...(await lembretesDoDia(supabase, hoje)));
   for (const i of itens) {
     if (!ativos.has(i.tipo)) continue;
     avisos.push(
@@ -133,6 +134,33 @@ async function novosAlunos(supabase: Cliente, usuarioId: string, hoje: string): 
     avisos.push({ ...aviso, autorId: c.usuario_id });
   }
   return avisos;
+}
+
+// Lembretes da equipe com data até hoje e ainda não feitos (passou do dia = atrasado).
+async function lembretesDoDia(supabase: Cliente, hoje: string): Promise<Aviso[]> {
+  const { data } = await supabase
+    .from("lembretes")
+    .select("id, texto, data, aluno_id, aluno:alunos(nome, telefone), autor:perfis!lembretes_criado_por_fkey(nome)")
+    .is("feito_em", null)
+    .lte("data", hoje)
+    .order("data");
+  return (data ?? []).map((l) => {
+    const autor = (l.autor?.nome ?? "alguém da equipe").split(" ")[0];
+    const fone = (l.aluno?.telefone ?? "").replace(/\D/g, "");
+    return {
+      chave: `lembrete-${l.id}`,
+      tipo: "lembrete",
+      alunoId: l.aluno_id,
+      matriculaId: null,
+      nome: l.aluno?.nome ?? l.texto,
+      titulo: `Lembrete: ${l.texto}`,
+      detalhe: l.aluno ? `${l.texto} · criado por ${autor}` : `Criado por ${autor}`,
+      desde: l.data,
+      atraso: diasDesde(l.data, hoje),
+      // Lembrete com aluno: abre a conversa (sem texto pronto).
+      whatsapp: fone.length >= 10 && fone.length <= 11 ? `https://api.whatsapp.com/send?phone=55${fone}` : null,
+    } satisfies Aviso;
+  });
 }
 
 /** Aniversários que passaram do prazo sem ninguém marcar como feito (aparecem como "Não feito" em Registros). */

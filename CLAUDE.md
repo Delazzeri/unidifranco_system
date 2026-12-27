@@ -349,6 +349,11 @@ PUSH_CRON_SEGREDO=
   esqueletos de carregamento (`src/components/esqueleto.tsx`); ficha em abas (`?aba=resumo|cursos|documentos|entrega|historico`;
   no celular um cabeçalho azul curto no topo); linha do tempo da matrícula em 6 etapas com o botão da etapa atual
   (`alunos/[id]/linha-do-tempo.tsx`, mesmas ações rápidas do Acompanhamento).
+- Etapa B feita: câmera no celular ao lado da seta de envio (fotos viram um PDF no aparelho, `src/lib/fotos-para-pdf.ts`);
+  rascunho do cadastro no aparelho (localStorage, 7 dias, sem arquivos nem senha da plataforma; aviso Continuar/Descartar);
+  lembretes (tabela `lembretes`, migration `lembretes`: equipe lê e marca feito, só o autor apaga enquanto aberto; tipo
+  "lembrete" no sino, criado pelo "+" do sino ou na ficha; feitos em Registros); Galeria de formandos em `/alunos/galeria`
+  (só fotos de quem tem termo; imagens servidas pelo servidor em `/alunos/galeria/arquivo/[id]`, conferindo RLS).
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

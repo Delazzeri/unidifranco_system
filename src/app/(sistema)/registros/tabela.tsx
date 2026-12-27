@@ -9,7 +9,7 @@ import { ANIVERSARIO_DIAS_ABERTO, LISTA_TIPOS_AVISO, TIPOS_AVISO, type TipoAviso
 export type Linha = {
   chave: string;
   tipo: TipoAviso;
-  alunoId: string;
+  alunoId: string | null;
   aluno: string;
   detalhe: string;
   /** Dia em que a notificação começou ("aaaa-mm-dd"). */
@@ -110,9 +110,13 @@ export function TabelaRegistros({ linhas }: { linhas: Linha[] }) {
                 <td className="px-3 py-2.5 whitespace-nowrap text-suave">{formatarData(l.desde)}</td>
                 <td className="px-3 py-2.5">{TIPOS_AVISO[l.tipo].rotulo}</td>
                 <td className="px-3 py-2.5">
-                  <Link href={`/alunos/${l.alunoId}`} className="font-semibold text-marinho hover:underline">
-                    {l.aluno}
-                  </Link>
+                  {l.alunoId ? (
+                    <Link href={`/alunos/${l.alunoId}`} className="font-semibold text-marinho hover:underline">
+                      {l.aluno}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{l.aluno}</span>
+                  )}
                 </td>
                 <td className="max-w-80 truncate px-3 py-2.5 text-suave" title={l.detalhe}>
                   {l.detalhe}

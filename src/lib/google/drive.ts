@@ -227,3 +227,23 @@ export async function listarArquivos(q: string): Promise<(ArquivoDrive & { creat
   const r = await chamar<{ files?: (ArquivoDrive & { createdTime?: string })[] }>(`${API}/files?${params}`);
   return r.files ?? [];
 }
+
+/**
+ * Miniatura (largura em px) ou o arquivo original, para a galeria. Lido pelo servidor com o token do app;
+ * o navegador nunca recebe link do Drive nem o token.
+ */
+export async function baixarImagem(id: string, largura?: number): Promise<{ corpo: ArrayBuffer; tipo: string; nome: string } | null> {
+  const token = await obterAccessToken();
+  const cab = { Authorization: `Bearer ${token}` };
+  const meta = await fetch(`${API}/files/${encodeURIComponent(id)}?fields=name,mimeType,thumbnailLink,trashed`, { headers: cab, cache: "no-store" });
+  if (!meta.ok) return null;
+  const m = (await meta.json()) as { name: string; mimeType: string; thumbnailLink?: string; trashed?: boolean };
+  if (m.trashed) return null;
+  if (largura && m.thumbnailLink) {
+    const r = await fetch(m.thumbnailLink.replace(/=s\d+$/, `=w${largura}`), { headers: cab, cache: "no-store" });
+    if (r.ok) return { corpo: await r.arrayBuffer(), tipo: r.headers.get("content-type") ?? "image/jpeg", nome: m.name };
+  }
+  const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media`, { headers: cab, cache: "no-store" });
+  if (!r.ok) return null;
+  return { corpo: await r.arrayBuffer(), tipo: m.mimeType, nome: m.name };
+}
