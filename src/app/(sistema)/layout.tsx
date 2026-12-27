@@ -78,7 +78,7 @@ async function AreaProtegida({ children }: { children: React.ReactNode }) {
       </header>
       <div className="flex flex-1 md:min-h-0 print:block">
         <MenuLateral nome={perfil.nome} foto={perfil.foto} />
-        <main className="relative min-w-0 flex-1 p-4 pb-32 md:overflow-y-auto md:p-6 print:overflow-visible print:p-0">{children}</main>
+        <main className="relative min-w-0 flex-1 p-4 pb-40 md:overflow-y-auto md:p-6 print:overflow-visible print:p-0">{children}</main>
       </div>
       <Tour nome={perfil.nome} primeiraVez={!perfil.tour_visto_em} />
     </div>

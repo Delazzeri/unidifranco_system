@@ -203,7 +203,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
 
 const CELULAR = [...PRINCIPAL, ...SISTEMA].filter((i) => !i.soComputador);
 
-// Celular: barra branca só com ícones; o item ativo sobe num círculo encaixado num recorte da barra.
+// Celular: barra branca flutuante (afastada das bordas e da área de gesto), só com ícones; o item ativo sobe num círculo encaixado num recorte da barra.
 export function BarraCelular({ pathname }: { pathname: string }) {
   const ativo = CELULAR.findIndex((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   const x = `${((ativo < 0 ? 0 : ativo) + 0.5) * (100 / CELULAR.length)}%`;
@@ -213,8 +213,8 @@ export function BarraCelular({ pathname }: { pathname: string }) {
   } as CSSProperties;
 
   return (
-    <nav aria-label="Seções" className="fixed inset-x-0 bottom-0 z-30 drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)] md:hidden print:hidden" style={{ "--entalhe": x, transition: "--entalhe 300ms ease" } as CSSProperties}>
-      <div className="rounded-t-[1.75rem] bg-white pb-[env(safe-area-inset-bottom)]" style={estilo}>
+    <nav aria-label="Seções" className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)] md:hidden print:hidden" style={{ "--entalhe": x, transition: "--entalhe 300ms ease" } as CSSProperties}>
+      <div className="rounded-[1.75rem] bg-white" style={estilo}>
         <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${CELULAR.length}, minmax(0, 1fr))` }}>
           {CELULAR.map((item, i) => (
             <Link
