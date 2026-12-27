@@ -283,15 +283,15 @@ async function Ficha({
             <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Exigidos para os cursos</h3>
             <ul className="flex flex-col divide-y divide-[#eef1f6]">
               {exigidos.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <span className="font-semibold">{e.nome}</span>
+                <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
+                  <span className="min-w-0 flex-1 font-semibold">{e.nome}</span>
                   {e.cumpridaPor ? (
-                    <span className="flex items-center gap-1.5 font-semibold text-sucesso">
+                    <span className="flex shrink-0 items-center gap-1.5 text-right font-semibold text-sucesso">
                       <Icone d={ICONES.certo} />
                       {nomeTipo.get(e.cumpridaPor)}
                     </span>
                   ) : (
-                    <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                    <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
                       <span className="font-semibold text-alerta">Pendente</span>
                       {drivePronto &&
                         (e.tipos.length > 1 ? (
@@ -321,9 +321,9 @@ async function Ficha({
                   const doc = entregues.get(t.id)!;
                   const arquivos = arquivosDoTipo.get(t.id) ?? [];
                   return (
-                    <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                      <span>{t.nome}</span>
-                      <span className="flex flex-wrap items-center justify-end gap-x-1 gap-y-1">
+                    <li key={t.id} className="flex items-center justify-between gap-2 py-2.5">
+                      <span className="min-w-0 flex-1">{t.nome}</span>
+                      <span className="flex max-w-[65%] shrink-0 flex-wrap items-center justify-end gap-x-1 gap-y-1">
                         <Dica texto={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"}>
                           <span tabIndex={0} aria-label={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso">
                             <Icone d={ICONES.certo} />
@@ -363,8 +363,8 @@ async function Ficha({
               <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>
               <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
                 {docsOutros.map((t) => (
-                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-suave">
-                    {t.nome}
+                  <li key={t.id} className="flex items-center justify-between gap-2 py-1.5 text-suave">
+                    <span className="min-w-0 flex-1">{t.nome}</span>
                     {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo={`Enviar ${t.nome}`} varios icone />}
                   </li>
                 ))}
