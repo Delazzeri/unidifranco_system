@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { registrarAcesso } from "@/lib/push-eventos";
 import { createClient } from "@/lib/supabase/server";
 
 export type EstadoLogin = { erro: string | null };
@@ -18,7 +20,7 @@ export async function entrar(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password: senha,
   });
@@ -26,6 +28,9 @@ export async function entrar(
   if (error) {
     return { erro: "E-mail ou senha inválidos." };
   }
+  // Registro do acesso e aviso nos aparelhos da conta, depois da resposta.
+  const usuarioId = data.user.id;
+  after(() => registrarAcesso(usuarioId, "senha"));
 
   // Troca de conta: descarta as telas guardadas no navegador da sessão anterior.
   revalidatePath("/", "layout");

@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      acessos: {
+        Row: {
+          aparelho: string | null
+          criado_em: string
+          id: number
+          ip: string | null
+          local: string | null
+          metodo: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aparelho?: string | null
+          criado_em?: string
+          id?: never
+          ip?: string | null
+          local?: string | null
+          metodo: string
+          usuario_id: string
+        }
+        Update: {
+          aparelho?: string | null
+          criado_em?: string
+          id?: never
+          ip?: string | null
+          local?: string | null
+          metodo?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       alunos: {
         Row: {
           atualizado_em: string
@@ -867,7 +898,7 @@ export type Database = {
       }
       excluir_aluno: {
         Args: { aluno: string; senha: string }
-        Returns: string
+        Returns: Json
       }
       cadastrar_aluno:
         | { Args: { aluno: Json; matricula: Json }; Returns: string }

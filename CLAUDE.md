@@ -305,6 +305,22 @@ PUSH_CRON_SEGREDO=
 - Backup chega à pasta `BACKUP` com todas as tabelas, sem a senha da plataforma em texto, e só as 12 últimas ficam.
 - `lint`, checagem de tipos e build passam.
 
+## Novo aluno e segurança (27/12/2026, a pedido do usuário)
+- Aviso "Novo aluno" (`novo_aluno` em `src/lib/notificacoes.ts`): desligado para todos no início (`padrao: false`; alunos
+  antigos ainda sendo cadastrados), cada um liga em /notificacoes. Vem do histórico (INSERT em alunos), fica 3 dias no sino,
+  nunca atrasado, e não aparece para quem cadastrou. Push na hora para os outros que ligaram (sem nome do aluno;
+  `src/lib/push-eventos.ts`). Mesclagem não avisa.
+- Acessos: cada login (senha ou Google; o vínculo do Google no Perfil não conta) grava `acessos` (aparelho, cidade, IP;
+  90 dias; cada um lê só os seus) e manda push "Novo acesso à sua conta" para os aparelhos da própria conta. Lista
+  "Últimos acessos" em /perfil.
+- Senha de exclusão: 5 erros em 15 minutos bloqueiam (`privado.tentativas_exclusao`); `excluir_aluno` agora devolve jsonb
+  (`ok`, `erro`, `restantes`, `pasta`).
+- Cabeçalhos de segurança em todas as páginas (`next.config.ts`: X-Frame-Options, nosniff, Referrer-Policy,
+  Permissions-Policy, CSP frame-ancestors/base-uri/form-action/object-src) e sem X-Powered-By.
+- `tocar_atualizado_em` sem EXECUTE para anon/authenticated. Migration `seguranca_acessos_novo_aluno`.
+- Verificado em 27/12/2026: npm audit sem vulnerabilidades; nenhuma chave no histórico do Git; advisors só com os itens
+  intencionais (`excluir_aluno`/`usuario_ativo` security definer, tabelas de `privado` sem policy, senha vazada só no Pro).
+
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).
@@ -318,6 +334,8 @@ PUSH_CRON_SEGREDO=
   Web do 99011-1111); no celular abre o Compartilhar com a imagem e o texto (conferir emojis 🥳 💙).
 - Fase 8: entrar com a conta de Frank ou Glores (ou uma conta nova) e ver o tour abrir sozinho; testar o "?" em cada
   tela e o "Ver o tour de novo" no perfil, no computador e no celular.
+- Novo aluno: ligar o aviso em Notificações numa conta, cadastrar aluno fictício pela outra e ver o sino e o push.
+- Acessos: sair e entrar de novo; conferir o push "Novo acesso" e a lista em Perfil.
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou
   Planilhas Google); no domingo, conferir a cópia automática.
 

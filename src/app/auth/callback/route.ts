@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
+import { registrarAcesso } from "@/lib/push-eventos";
 import { createClient } from "@/lib/supabase/server";
 
 // Aceita só caminhos internos (evita redirecionar para outro site).
@@ -16,8 +17,11 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // Login pelo Google (sem "next"); com "next" é o vínculo da conta no Perfil, não um acesso novo.
+      const usuarioId = data.user?.id;
+      if (!next && usuarioId) after(() => registrarAcesso(usuarioId, "google"));
       return NextResponse.redirect(`${origin}${next ?? "/alunos"}`);
     }
   }

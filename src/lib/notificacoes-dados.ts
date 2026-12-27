@@ -8,6 +8,7 @@ import { aniversarios } from "@/lib/aniversario";
 import {
   ANIVERSARIO_DIAS_ABERTO,
   LISTA_TIPOS_AVISO,
+  NOVO_ALUNO_DIAS_ABERTO,
   TIPOS_AVISO,
   diasDesde,
   montarAviso,
@@ -69,6 +70,7 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
       );
     }
   }
+  if (ativos.has("novo_aluno")) avisos.push(...(await novosAlunos(supabase, usuarioId, hoje)));
   for (const i of itens) {
     if (!ativos.has(i.tipo)) continue;
     avisos.push(
@@ -94,6 +96,43 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
   return avisos
     .filter((a) => !ja.has(a.chave))
     .sort((a, b) => Number(b.atraso > 0) - Number(a.atraso > 0) || (a.atraso > 0 ? b.desde.localeCompare(a.desde) : 0));
+}
+
+// Alunos cadastrados nos últimos dias, com quem cadastrou (pelo histórico). Não aparece para o próprio autor
+// (usuarioId vazio = todos, usado pelo resumo das 9h, que filtra por autorId).
+async function novosAlunos(supabase: Cliente, usuarioId: string, hoje: string): Promise<Aviso[]> {
+  const desde = new Date(Date.now() - (NOVO_ALUNO_DIAS_ABERTO + 1) * 864e5).toISOString();
+  const [{ data: criados }, { data: perfis }] = await Promise.all([
+    supabase
+      .from("historico")
+      .select("aluno_id, usuario_id, criado_em, aluno:alunos(nome, telefone)")
+      .eq("tabela", "alunos")
+      .eq("acao", "INSERT")
+      .gte("criado_em", desde),
+    supabase.from("perfis").select("id, nome"),
+  ]);
+  const nomes = new Map((perfis ?? []).map((p) => [p.id, p.nome]));
+  const avisos: Aviso[] = [];
+  for (const c of criados ?? []) {
+    if (!c.aluno || !c.usuario_id || c.usuario_id === usuarioId) continue;
+    const dia = new Date(c.criado_em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    if (diasDesde(dia, hoje) > NOVO_ALUNO_DIAS_ABERTO) continue;
+    const hora = new Date(c.criado_em).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+    const aviso = montarAviso({
+      chave: `novo_aluno:${c.aluno_id}`,
+      tipo: "novo_aluno",
+      alunoId: c.aluno_id,
+      matriculaId: null,
+      nome: c.aluno.nome,
+      curso: "",
+      detalhe: `Cadastrado por ${(nomes.get(c.usuario_id) ?? "alguém da equipe").split(" ")[0]} em ${formatarData(dia).slice(0, 5)} às ${hora}`,
+      desde: dia,
+      atraso: 0, // some sozinho depois de alguns dias; nunca fica "atrasado"
+      telefone: null,
+    });
+    avisos.push({ ...aviso, autorId: c.usuario_id });
+  }
+  return avisos;
 }
 
 /** Aniversários que passaram do prazo sem ninguém marcar como feito (aparecem como "Não feito" em Registros). */

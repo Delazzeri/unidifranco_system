@@ -37,15 +37,22 @@ export async function excluirAluno(_: EstadoExclusao, fd: FormData): Promise<Est
   if (fd.get("confirmo") !== "on") return { erro: "Marque a confirmação." };
 
   const supabase = await createClient();
-  const { data: pasta, error } = await supabase.rpc("excluir_aluno", { aluno: alunoId, senha });
+  const { data, error } = await supabase.rpc("excluir_aluno", { aluno: alunoId, senha });
   if (error) {
-    if (error.code === "28P01") return { erro: "Senha incorreta." };
     if (error.code === "P0002" && error.message.includes("senha")) {
       return { erro: "A senha de exclusão ainda não foi definida no banco." };
     }
     if (error.code === "42501") return { erro: "Sua conta não tem permissão." };
     return { erro: "Não foi possível excluir. Tente de novo." };
   }
+  // Senha errada é anotada no banco: 5 erros em 15 minutos bloqueiam novas tentativas.
+  const r = (data ?? {}) as { ok?: boolean; erro?: string; restantes?: number; pasta?: string | null };
+  if (r.erro === "bloqueado") return { erro: "Muitas tentativas com a senha errada. Espere 15 minutos." };
+  if (!r.ok) {
+    const n = r.restantes ?? 0;
+    return { erro: n > 0 ? `Senha incorreta. Restam ${n} ${n === 1 ? "tentativa" : "tentativas"}.` : "Senha incorreta. Espere 15 minutos para tentar de novo." };
+  }
+  const pasta = r.pasta ?? null;
 
   let aviso: string | undefined;
   if (pasta) {

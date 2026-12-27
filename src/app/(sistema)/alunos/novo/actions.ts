@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { obterPerfil } from "@/lib/auth/sessao";
+import { avisarNovoAluno } from "@/lib/push-eventos";
 import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
 import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
@@ -181,6 +184,12 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   // mostra o botão para tentar de novo (pasta_status = erro).
   await garantirPastaAluno(supabase, novoId);
   sincronizarDepois(supabase, novoId, nomeAntigo !== null && nomeAntigo !== nome);
+
+  if (!mesclarId) {
+    // Push "Novo aluno" para os outros da equipe que ligaram o aviso (depois da resposta).
+    const autor = await obterPerfil();
+    after(() => avisarNovoAluno(autor.id, autor.nome));
+  }
 
   revalidatePath("/", "layout");
   // A tela envia os documentos escolhidos para a pasta do aluno e depois abre a ficha.

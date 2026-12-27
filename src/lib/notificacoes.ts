@@ -5,7 +5,10 @@ import { TIPOS, type TipoPendencia } from "@/lib/acompanhamento";
 
 export { ANIVERSARIO_DIAS_ABERTO, diasDesde, fazAniversario, ultimoAniversario } from "@/lib/aniversario";
 
-export type TipoAviso = "aniversario" | TipoPendencia;
+export type TipoAviso = "aniversario" | "novo_aluno" | TipoPendencia;
+
+/** Dias que o aviso de novo aluno fica no sino (depois some sozinho, sem virar atrasado). */
+export const NOVO_ALUNO_DIAS_ABERTO = 3;
 
 export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string; cor: string; padrao: boolean }> = {
   aniversario: {
@@ -13,6 +16,13 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
     descricao: "Aluno faz aniversário hoje (com botão para mandar os parabéns pelo WhatsApp).",
     cor: "bg-[#f0eaf8] text-[#5b2a8c]",
     padrao: true,
+  },
+  novo_aluno: {
+    rotulo: "Novo aluno",
+    descricao: "Alguém da equipe cadastrou um aluno (aviso no sino e no aparelho; quem cadastrou não recebe).",
+    cor: "bg-azul-claro text-azul",
+    // Desligado para todos no início: os alunos antigos ainda estão sendo cadastrados.
+    padrao: false,
   },
   documentos: { ...TIPOS.documentos, descricao: "Faltam documentos exigidos para o curso.", padrao: true },
   liberar_login: { ...TIPOS.liberar_login, descricao: "Matriculado e o login na plataforma ainda não foi liberado.", padrao: true },
@@ -48,6 +58,8 @@ export type Aviso = {
   atraso: number;
   /** Link do WhatsApp com a mensagem pronta, ou null (sem telefone ou tipo sem mensagem). */
   whatsapp: string | null;
+  /** Novo aluno: quem cadastrou (esse usuário não recebe o aviso). */
+  autorId?: string;
 };
 
 function primeiroNome(nome: string) {
