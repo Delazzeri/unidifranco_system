@@ -26,7 +26,7 @@ export function Barras({ linhas, limite = 8, vazio = "Sem dados no período." }:
           key={l.nome}
           onMouseEnter={() => setDestaque(l.nome)}
           onMouseLeave={() => setDestaque(null)}
-          className={`grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-3 rounded-lg px-1 py-0.5 sm:grid-cols-[minmax(0,12rem)_1fr] ${destaque === l.nome ? "bg-fundo" : ""}`}
+          className={`relative grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-3 rounded-lg px-1 py-0.5 sm:grid-cols-[minmax(0,12rem)_1fr] ${destaque === l.nome ? "bg-fundo" : ""}`}
         >
           <span className="truncate text-sm" title={l.nome}>
             {l.nome}
@@ -39,9 +39,14 @@ export function Barras({ linhas, limite = 8, vazio = "Sem dados no período." }:
             />
             <span className="-mr-20 ml-2 text-sm font-semibold whitespace-nowrap tabular-nums text-tinta">
               {l.rotulo}
-              {l.extra && destaque === l.nome && <span className="ml-1.5 font-normal text-suave">{l.extra}</span>}
             </span>
           </span>
+          {/* Quantidade em balão dentro da caixa (não estica a linha nem cria rolagem lateral) */}
+          {l.extra && destaque === l.nome && (
+            <span role="tooltip" className="pointer-events-none absolute right-1 bottom-full z-10 mb-1 rounded-md bg-tinta px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow">
+              {l.extra}
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -102,7 +107,7 @@ export function Colunas({
                 style={{ height: `${(m.valor / max) * 100}%`, minHeight: m.valor > 0 ? 3 : 0 }}
               >
                 {rotular && m.valor > 0 && (
-                  <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded bg-white/90 px-1 text-xs font-semibold whitespace-nowrap tabular-nums text-tinta">
+                  <span className={`absolute bottom-full mb-1 rounded bg-white/90 ${i === 0 ? "left-0" : i === ultimo ? "right-0" : "left-1/2 -translate-x-1/2"} px-1 text-xs font-semibold whitespace-nowrap tabular-nums text-tinta`}>
                     {fmt(m.valor)}
                   </span>
                 )}

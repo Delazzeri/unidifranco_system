@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado } from "@/lib/google/drive";
-import { BotaoConferido, BotaoSincronizar, EnviarDrive } from "./enviar-drive";
+import { AnexarEscolhendo, BotaoSincronizar, EnviarDrive } from "./enviar-drive";
+import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { ObservacaoAluno } from "./observacao";
 import {
   PROVAS,
@@ -278,21 +279,18 @@ async function Ficha({
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <span className="font-semibold">{e.nome}</span>
                   {e.cumpridaPor ? (
-                    <span className="font-semibold text-sucesso">Entregue: {nomeTipo.get(e.cumpridaPor)}</span>
+                    <span className="flex items-center gap-1.5 font-semibold text-sucesso">
+                      <Icone d={ICONES.certo} />
+                      {nomeTipo.get(e.cumpridaPor)}
+                    </span>
                   ) : (
-                    <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                    <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
                       <span className="font-semibold text-alerta">Pendente</span>
-                      {drivePronto && e.tipos.length > 1 && <span className="text-sm text-suave">anexe um destes:</span>}
                       {drivePronto &&
-                        e.tipos.map((t) => (
-                          <EnviarDrive
-                            key={t}
-                            alunoId={aluno.id}
-                            destino="documento"
-                            tipoId={t}
-                            rotulo={e.tipos.length > 1 ? (nomeTipo.get(t) ?? "Anexar") : "Anexar"}
-                            varios
-                          />
+                        (e.tipos.length > 1 ? (
+                          <AnexarEscolhendo alunoId={aluno.id} tipos={e.tipos.map((t) => ({ id: t, nome: nomeTipo.get(t) ?? "Documento" }))} />
+                        ) : (
+                          <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={e.tipos[0]} rotulo={`Enviar ${e.nome}`} varios icone />
                         ))}
                     </span>
                   )}
@@ -318,21 +316,26 @@ async function Ficha({
                   return (
                     <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                       <span>{t.nome}</span>
-                      <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                        <span className="font-semibold text-sucesso">Entregue {doc.enviado_em ? `em ${formatarData(doc.enviado_em)}` : ""}</span>
+                      <span className="flex flex-wrap items-center justify-end gap-x-1 gap-y-1">
+                        <Dica texto={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"}>
+                          <span tabIndex={0} aria-label={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso">
+                            <Icone d={ICONES.certo} />
+                          </span>
+                        </Dica>
                         {arquivos.map((a, i) => (
-                          <a
-                            key={a.id}
-                            href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-azul hover:underline"
-                          >
-                            {arquivos.length > 1 ? `Ver ${i + 1}` : "Ver"}
-                          </a>
+                          <Dica key={a.id} texto={arquivos.length > 1 ? `Ver arquivo ${i + 1}` : "Ver arquivo"}>
+                            <a
+                              href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Ver ${t.nome}${arquivos.length > 1 ? ` (arquivo ${i + 1})` : ""}`}
+                              className={botaoIconeLista}
+                            >
+                              <Icone d={ICONES.olho} />
+                            </a>
+                          </Dica>
                         ))}
-                        <BotaoConferido alunoId={aluno.id} tipoId={t.id} conferido={doc.status === "conferido"} />
-                        {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="+ Arquivo" varios />}
+                        {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" varios icone />}
                       </span>
                     </li>
                   );
@@ -345,12 +348,9 @@ async function Ficha({
               <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>
               <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
                 {docsOutros.map((t) => (
-                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-suave">
+                  <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-suave">
                     {t.nome}
-                    <span className="flex items-center gap-3">
-                      Não entregue
-                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Anexar" varios />}
-                    </span>
+                    {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo={`Enviar ${t.nome}`} varios icone />}
                   </li>
                 ))}
               </ul>
@@ -468,7 +468,24 @@ async function Ficha({
         {fixos.length > 0 && <DocumentosFixos alunoId={aluno.id} itens={fixos} drivePronto={drivePronto} />}
         <dl className="mt-1 flex w-full flex-col gap-2 text-left">
           <Dado rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
-          <Dado rotulo="WhatsApp" valor={formatarTelefone(aluno.telefone)} />
+          <Dado
+            rotulo="WhatsApp"
+            valor={formatarTelefone(aluno.telefone)}
+            acao={
+              whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Abrir conversa com ${aluno.nome} no WhatsApp`}
+                  title="Abrir conversa no WhatsApp"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-azul transition-transform hover:scale-110"
+                >
+                  <Icone d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
+                </a>
+              )
+            }
+          />
           <Dado rotulo="Nascimento" valor={formatarData(aluno.nascimento)} />
           <Dado rotulo="Cidade" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""} · ${aluno.bairro ?? ""}` : "—"} />
           {aluno.cep && <Dado rotulo="CEP" valor={`${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}`} />}
@@ -488,11 +505,14 @@ function Linha({ rotulo, valor, forte }: { rotulo: string; valor: string | null 
   );
 }
 
-function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
+function Dado({ rotulo, valor, acao }: { rotulo: string; valor: string; acao?: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-white/15 px-3 py-2.5">
-      <dt className="text-sm text-[#d8e9f6]">{rotulo}</dt>
-      <dd className="font-semibold break-words">{valor}</dd>
+    <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5">
+      <div className="min-w-0 flex-1">
+        <dt className="text-sm text-[#d8e9f6]">{rotulo}</dt>
+        <dd className="font-semibold break-words">{valor}</dd>
+      </div>
+      {acao}
     </div>
   );
 }

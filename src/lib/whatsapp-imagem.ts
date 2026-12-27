@@ -29,7 +29,7 @@ export function baixarImagem(url: string, nome: string) {
   a.remove();
 }
 
-// Celular: "Compartilhar" do sistema com a imagem anexada e o texto (a pessoa escolhe WhatsApp e o aluno).
+// Celular e computador: "Compartilhar" do sistema com a imagem anexada e o texto (a pessoa escolhe WhatsApp e o aluno).
 // O arquivo é preparado antes do toque, porque o navegador só deixa compartilhar logo após o clique.
 let arquivoPronto: Promise<File | null> | null = null;
 
@@ -44,11 +44,13 @@ export function prepararImagem(url: string, nome: string): Promise<File | null> 
   return arquivoPronto;
 }
 
-/** Celular com compartilhamento de arquivo (no computador segue o copiar e colar). */
+/**
+ * Navegador que compartilha arquivo: celular e também computador (Chrome/Edge no Windows e Safari no Mac abrem o
+ * "Compartilhar" do sistema, onde aparece o WhatsApp instalado). Sem isso (ex.: Firefox), segue o copiar e colar.
+ */
 export function podeCompartilharImagem(arquivo: File | null): arquivo is File {
   return (
     !!arquivo &&
-    window.matchMedia("(pointer: coarse)").matches &&
     typeof navigator.canShare === "function" &&
     navigator.canShare({ files: [arquivo] })
   );

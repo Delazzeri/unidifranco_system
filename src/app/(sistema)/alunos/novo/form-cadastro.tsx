@@ -1,5 +1,6 @@
 "use client";
 
+import { CampoComoConheceu, type Origem } from "@/components/campo-como-conheceu";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -71,7 +72,7 @@ export function FormCadastro({
   polos: Opcao[];
   instituicoes: Opcao[];
   vendedores: Opcao[];
-  origens: Opcao[];
+  origens: Origem[];
   bairros: { cidade: string; bairro: string }[];
   habilitacoes: Habilitacao[];
   tipos: Opcao[];
@@ -217,7 +218,6 @@ export function FormCadastro({
     por("nascimento", d.nascimento);
     por("email", d.email);
     por("genero", d.genero);
-    por("origem_id", d.origem_id);
     por("interesse_outro_curso", d.interesse_outro_curso);
     setMesclado(d);
   }
@@ -611,19 +611,17 @@ export function FormCadastro({
                   <option>Outro</option>
                 </select>
               </label>
-              <label className={rotulo}>
-                Como conheceu a escola *
-                <select name="origem_id" required className={campo} defaultValue="">
-                  <option value="" disabled>
-                    {origens.length ? "Escolha" : "Cadastre em Configurações"}
-                  </option>
-                  {origens.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.nome}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <CampoComoConheceu
+                key={mesclado?.id ?? "novo"}
+                origens={origens}
+                inicial={
+                  mesclado
+                    ? { origemId: mesclado.origem_id, detalheId: mesclado.origem_detalhe_id, indicacao: mesclado.origem_indicacao }
+                    : undefined
+                }
+                classeRotulo={rotulo}
+                classeCampo={campo}
+              />
               <label className={rotulo}>
                 Interesse em outro curso
                 <input name="interesse_outro_curso" maxLength={150} className={campo} />

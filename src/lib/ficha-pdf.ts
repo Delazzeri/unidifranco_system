@@ -1,5 +1,6 @@
 import "server-only";
 
+import { textoComoConheceu } from "@/lib/como-conheceu";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
@@ -8,7 +9,6 @@ import {
   STATUS_MATRICULA,
   formatarCPF,
   formatarData,
-  formatarDataHora,
   formatarMoeda,
   formatarTelefone,
   nomeDoCurso,
@@ -23,7 +23,7 @@ type Cliente = SupabaseClient<Database>;
 export async function carregarDadosFicha(supabase: Cliente, alunoId: string) {
   const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }, exigencias] =
     await Promise.all([
-      supabase.from("alunos").select("*, origem:origens(nome)").eq("id", alunoId).maybeSingle(),
+      supabase.from("alunos").select("*, origem:origens!alunos_origem_id_fkey(nome), detalhe:origens!alunos_origem_detalhe_fkey(nome)").eq("id", alunoId).maybeSingle(),
       supabase
         .from("matriculas")
         .select(
@@ -153,7 +153,7 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
     ["Bairro", a.bairro],
     ["CEP", a.cep ? `${a.cep.slice(0, 5)}-${a.cep.slice(5)}` : null],
     ["Gênero", a.genero],
-    ["Como conheceu", a.origem?.nome ?? a.como_conheceu],
+    ["Como conheceu", textoComoConheceu(a)],
   ]);
 
   d.matriculas.forEach((m, i) => {
@@ -243,7 +243,7 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
   texto("UniDiFranco", margem + largura - meia / 2 - normal.widthOfTextAtSize("UniDiFranco", 8) / 2, y - 10, normal, 8);
 
   for (const p of pdf.getPages()) {
-    p.drawText(limpar(`UniDiFranco · unidifranco@gmail.com · Gerado em ${formatarDataHora(new Date().toISOString())}`), {
+    p.drawText(limpar("Instagram @unidifranco · www.unidifranco.com.br · facebook.com/unidifranco"), {
       x: margem,
       y: 16,
       size: 7,

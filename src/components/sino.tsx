@@ -208,7 +208,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
     setUsouWhats(true);
     if (!comImagem) return; // segue o link normal
     e.preventDefault();
-    // Celular: compartilhar com a imagem já anexada; a pessoa escolhe WhatsApp e o aluno.
+    // Celular e computador: "Compartilhar" com a imagem já anexada; a pessoa escolhe WhatsApp e o aluno.
     const texto = new URL(a.whatsapp).searchParams.get("text") ?? "";
     if (podeCompartilharImagem(arquivo.current)) {
       const r = await compartilharImagem(arquivo.current, texto);

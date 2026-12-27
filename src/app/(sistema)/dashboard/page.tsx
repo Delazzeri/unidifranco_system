@@ -28,6 +28,7 @@ type Dados = {
   por_polo: { nome: string; n: number; total: number }[];
   por_forma: { forma: string; n: number; total: number }[];
   como_conheceu: { nome: string; n: number }[];
+  origem_detalhe?: { nome: string; n: number }[];
   por_cidade: { nome: string; n: number }[];
   por_idade: { nome: string; n: number }[];
   por_genero: { nome: string; n: number }[];
@@ -173,6 +174,9 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
       <Grupo titulo="Perfil e origem dos alunos">
         <Cartao titulo="Como conheceu a escola">
           <Barras linhas={contagem(d.como_conheceu)} />
+        </Cartao>
+        <Cartao titulo="Como conheceu: qual rede, placa...">
+          <Barras linhas={contagem(d.origem_detalhe ?? [])} vazio="Nenhuma opção informada no período." />
         </Cartao>
         <Cartao titulo="Cidades">
           <Barras linhas={contagem(d.por_cidade)} />

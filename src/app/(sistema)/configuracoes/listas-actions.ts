@@ -37,6 +37,10 @@ export async function adicionarItem(_: Resultado, formData: FormData): Promise<R
     const cursoId = String(formData.get("curso_id") ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(cursoId)) return { erro: "Escolha o curso." };
     ({ error } = await supabase.from("habilitacoes").insert({ nome, curso_id: cursoId }));
+  } else if (lista === "origens") {
+    // Com tópico escolhido, é uma opção dentro dele (ex.: Rede social → Instagram); sem, é um tópico.
+    const paiId = String(formData.get("curso_id") ?? "");
+    ({ error } = await supabase.from("origens").insert({ nome, pai_id: /^[0-9a-f-]{36}$/i.test(paiId) ? paiId : null }));
   } else if (lista === "tipos_documento") {
     // Obrigatoriedade vem das exigências; a coluna antiga fica sempre falsa.
     ({ error } = await supabase.from("tipos_documento").insert({ nome, obrigatorio: false }));
@@ -88,7 +92,13 @@ function listarAlunos(alunos: Aluno[], total: number): string {
 async function usoDoItem(supabase: Awaited<ReturnType<typeof createClient>>, lista: Lista, id: string): Promise<string | null> {
   const MAX = 5;
   if (lista === "origens") {
-    const { data, count } = await supabase.from("alunos").select("nome, matricula_numero", { count: "exact" }).eq("origem_id", id).limit(MAX);
+    const { count: filhos } = await supabase.from("origens").select("id", { count: "exact", head: true }).eq("pai_id", id);
+    if (filhos) return `tem ${filhos} ${filhos === 1 ? "opção" : "opções"} dentro (exclua-as antes)`;
+    const { data, count } = await supabase
+      .from("alunos")
+      .select("nome, matricula_numero", { count: "exact" })
+      .or(`origem_id.eq.${id},origem_detalhe_id.eq.${id}`)
+      .limit(MAX);
     return count ? `está vinculada ${count === 1 ? "ao aluno" : "aos alunos"} ${listarAlunos(data ?? [], count)}` : null;
   }
   if (lista === "tipos_documento") {
@@ -122,7 +132,7 @@ export async function excluirItem(lista: string, id: string): Promise<Resultado>
   }
 
   const uso = await usoDoItem(supabase, lista, id);
-  if (uso) return { erro: `Não dá para excluir: ${ROTULO[lista].toLowerCase()} “${item.nome}” ${uso}. Troque nessas fichas antes.` };
+  if (uso) return { erro: `Não dá para excluir: ${ROTULO[lista].toLowerCase()} “${item.nome}” ${uso}.${uso.startsWith("tem ") ? "" : " Troque nessas fichas antes."}` };
 
   const { error } = await supabase.from(lista).delete().eq("id", id);
   if (error) {

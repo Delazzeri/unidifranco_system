@@ -321,6 +321,21 @@ PUSH_CRON_SEGREDO=
 - Verificado em 27/12/2026: npm audit sem vulnerabilidades; nenhuma chave no histórico do Git; advisors só com os itens
   intencionais (`excluir_aluno`/`usuario_ativo` security definer, tabelas de `privado` sem policy, senha vazada só no Pro).
 
+## Ajustes de 27/12/2026 (a pedido do usuário)
+- Como conheceu em dois níveis (migration `origens_subtopicos`): tópico obrigatório (`origens.pai_id` nulo: Rede social,
+  Placas, Indicação, Já foi aluno, Sem informação) e opção opcional dentro dele (`alunos.origem_detalhe_id`, FK composta
+  garante o mesmo tópico; um nível só, por trigger). Tópico com `pede_nome` (Indicação) abre "Nome de quem indicou"
+  (`alunos.origem_indicacao`). Configurações: tópicos na lista e "Opções de cada tópico" em abas. Dashboard ganhou o ranking
+  das opções (migration `dashboard_origem_detalhe`). Embed de origens a partir de alunos precisa do nome da FK.
+  "Panfleto ou cartaz" saiu (sem uso). Campo em `src/components/campo-como-conheceu.tsx`, leitura em `src/lib/como-conheceu.ts`.
+- Ficha, documentos: sem "Conferido" (a coluna `status = conferido` fica sem uso); ações só com ícone e balão (olho = ver,
+  seta = enviar arquivo, certinho verde = entregue com a data no balão; `src/components/dica.tsx`).
+- Coluna azul da ficha: ícone de conversa ao lado do WhatsApp abre o chat do aluno (sem texto).
+- Rodapé da ficha impressa e do ficha.pdf: Instagram @unidifranco · www.unidifranco.com.br · facebook.com/unidifranco.
+- Aniversário no computador também usa o "Compartilhar" (Chrome/Edge no Windows, Safari no Mac; o WhatsApp instalado
+  aparece na lista). Sem suporte (ex.: Firefox), continua copiar e colar.
+- Dashboard: quantidade ao passar o mouse vira balão dentro do cartão (não cria rolagem lateral).
+
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).
@@ -334,6 +349,7 @@ PUSH_CRON_SEGREDO=
   Web do 99011-1111); no celular abre o Compartilhar com a imagem e o texto (conferir emojis 🥳 💙).
 - Fase 8: entrar com a conta de Frank ou Glores (ou uma conta nova) e ver o tour abrir sozinho; testar o "?" em cada
   tela e o "Ver o tour de novo" no perfil, no computador e no celular.
+- Aniversário no computador: botão verde → Compartilhar do Windows → WhatsApp → aluno; conferir imagem e texto.
 - Novo aluno: ligar o aviso em Notificações numa conta, cadastrar aluno fictício pela outra e ver o sino e o push.
 - Acessos: sair e entrar de novo; conferir o push "Novo acesso" e a lista em Perfil.
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou

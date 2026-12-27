@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OrigensOpcoes } from "./origens-opcoes";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { tituloPagina } from "@/components/estilos";
@@ -59,7 +60,7 @@ async function Listas() {
   const [polos, vendedores, origens, instituicoes, tipos, cursos, exigencias, habilitacoes] = await Promise.all([
     supabase.from("polos").select("id, nome, ativo").order("nome", ordem),
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
-    supabase.from("origens").select("id, nome, ativo").order("nome", ordem),
+    supabase.from("origens").select("id, nome, ativo, pai_id").order("nome", ordem),
     supabase.from("instituicoes_certificadoras").select("id, nome, ativo").order("nome", ordem),
     supabase.from("tipos_documento").select("id, nome").is("curso_id", null).order("nome", ordem),
     supabase.from("cursos").select("id, nome").eq("ativo", true).order("nome", ordem),
@@ -87,10 +88,10 @@ async function Listas() {
       />
       <ListaEditavel
         lista="origens"
-        rotuloNovo="Nova opção"
+        rotuloNovo="Novo tópico"
         titulo="Como conheceu a escola"
-        descricao="Opções do cadastro; aparecem no dashboard."
-        itens={origens.data ?? []}
+        descricao="Tópicos do cadastro (obrigatório); as opções de cada um ficam abaixo."
+        itens={(origens.data ?? []).filter((o) => !o.pai_id)}
       />
       <ListaEditavel
         lista="instituicoes_certificadoras"
@@ -100,6 +101,7 @@ async function Listas() {
         itens={instituicoes.data ?? []}
       />
       </div>
+      <OrigensOpcoes origens={origens.data ?? []} />
       <CursosEspecificos cursos={cursos.data ?? []} habilitacoes={habilitacoes.data ?? []} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <DocumentosConfig tipos={tipos.data ?? []} />

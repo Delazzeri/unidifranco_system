@@ -10,6 +10,7 @@ import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Json } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 import { garantirPastaAluno, sincronizarDepois } from "@/lib/drive-aluno";
+import { lerComoConheceu } from "@/lib/como-conheceu";
 
 export type EstadoCadastro = { erro: string | null; alunoId?: string };
 
@@ -68,9 +69,8 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const meses = Number(fd.get("periodo_plataforma_meses"));
   if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição mediadora." };
   const genero = texto(fd, "genero", 50);
-  const origemId = id(fd, "origem_id");
   if (!genero) return { erro: "Informe o gênero." };
-  if (!origemId) return { erro: "Informe como o aluno conheceu a escola." };
+  if (!fd.get("origem_id")) return { erro: "Informe como o aluno conheceu a escola." };
   if (!provas) return { erro: "Escolha como serão as provas." };
   if (!Number.isInteger(meses) || meses < 1 || meses > 120) {
     return { erro: "Informe o período de acesso à plataforma em meses." };
@@ -96,6 +96,10 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     senhaCifrada = cifrarSenha(senha.slice(0, 200));
   }
 
+  const comoConheceu = await lerComoConheceu(await createClient(), fd);
+
+  if ("erro" in comoConheceu) return { erro: comoConheceu.erro };
+
   const aluno = {
     nome,
     cpf,
@@ -109,7 +113,7 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     cep: cep || null,
     pagamento_observacao: texto(fd, "pagamento_observacao", 500),
     genero,
-    origem_id: origemId,
+    ...comoConheceu,
     interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
   };
 
@@ -223,6 +227,8 @@ export type DadosMesclar = {
   cep: string | null;
   genero: string | null;
   origem_id: string | null;
+  origem_detalhe_id: string | null;
+  origem_indicacao: string | null;
   interesse_outro_curso: string | null;
   cursos: string[];
   documentosEntregues: string[];
@@ -235,7 +241,7 @@ export async function dadosParaMesclar(alunoId: string): Promise<DadosMesclar | 
   const [{ data: a }, { data: ms }, { data: docs }] = await Promise.all([
     supabase
       .from("alunos")
-      .select("id, nome, matricula_numero, nascimento, telefone, email, uf, cidade, bairro, cep, genero, origem_id, interesse_outro_curso")
+      .select("id, nome, matricula_numero, nascimento, telefone, email, uf, cidade, bairro, cep, genero, origem_id, origem_detalhe_id, origem_indicacao, interesse_outro_curso")
       .eq("id", alunoId)
       .maybeSingle(),
     supabase.from("matriculas").select("cursos(nome), habilitacoes(nome)").eq("aluno_id", alunoId).order("data_inicio"),

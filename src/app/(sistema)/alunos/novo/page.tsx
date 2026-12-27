@@ -24,7 +24,7 @@ async function Carregar() {
     supabase.from("polos").select("id, nome").eq("ativo", true).order("nome", ordem),
     supabase.from("instituicoes_certificadoras").select("id, nome").eq("ativo", true).order("nome", ordem),
     supabase.from("vendedores").select("id, nome").eq("ativo", true).order("nome", ordem),
-    supabase.from("origens").select("id, nome").eq("ativo", true).order("nome", ordem),
+    supabase.from("origens").select("id, nome, pai_id, pede_nome").eq("ativo", true).order("nome", ordem),
     // Bairros já usados, para sugerir (o IBGE não tem lista de bairros).
     supabase.from("alunos").select("cidade, bairro").not("bairro", "is", null).limit(2000),
     supabase.from("habilitacoes").select("id, curso_id, nome").eq("ativo", true).order("nome", ordem),

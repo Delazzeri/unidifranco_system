@@ -1,5 +1,6 @@
 "use client";
 
+import { CampoComoConheceu, type Origem } from "@/components/campo-como-conheceu";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { startTransition, useActionState, useState } from "react";
 import { salvarAluno, salvarMatricula, salvarPagamentos, type EstadoEdicao } from "./actions";
@@ -34,7 +35,7 @@ function Retorno({ estado, salvando }: { estado: EstadoEdicao; salvando: boolean
   return null;
 }
 
-export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Opcao[] }) {
+export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Origem[] }) {
   const [estado, acao, salvando] = useActionState(salvarAluno, inicial);
   const [cpf, setCpf] = useState(formatarCPF(aluno.cpf));
   return (
@@ -94,21 +95,12 @@ export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Opcao[] }
             <option>Outro</option>
           </select>
         </label>
-        <label className={rotulo}>
-          Como conheceu a escola *
-          <select name="origem_id" required defaultValue={aluno.origem_id ?? ""} className={campo}>
-            <option value="" disabled>
-              {aluno.como_conheceu ? `Antes: ${aluno.como_conheceu} (escolha)` : "Escolha"}
-            </option>
-            {origens
-              .filter((o) => o.ativo || o.id === aluno.origem_id)
-              .map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.nome}
-                </option>
-              ))}
-          </select>
-        </label>
+        <CampoComoConheceu
+          origens={origens}
+          inicial={{ origemId: aluno.origem_id, detalheId: aluno.origem_detalhe_id, indicacao: aluno.origem_indicacao }}
+          classeRotulo={rotulo}
+          classeCampo={campo}
+        />
         <label className={rotulo}>
           Interesse em outro curso
           <input name="interesse_outro_curso" maxLength={150} defaultValue={aluno.interesse_outro_curso ?? ""} className={campo} />

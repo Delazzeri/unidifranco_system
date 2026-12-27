@@ -1,0 +1,35 @@
+// Balão ao passar o mouse (ou focar com o teclado). Fica alinhado à direita do ícone e só existe
+// na tela enquanto aparece, para não criar rolagem lateral.
+export function Dica({ texto, children, lado = "direita" }: { texto: string; children: React.ReactNode; lado?: "direita" | "centro" }) {
+  return (
+    <span className="group/dica relative inline-flex">
+      {children}
+      <span
+        role="tooltip"
+        className={`pointer-events-none absolute bottom-full z-30 mb-1.5 hidden rounded-md bg-tinta px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow group-focus-within/dica:block group-hover/dica:block ${
+          lado === "direita" ? "right-0" : "left-1/2 -translate-x-1/2"
+        }`}
+      >
+        {texto}
+      </span>
+    </span>
+  );
+}
+
+export const ICONES = {
+  olho: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  enviar: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
+  certo: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3",
+};
+
+export function Icone({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** Classe dos botões de ícone das listas (olho, enviar). */
+export const botaoIconeLista =
+  "flex h-9 w-9 items-center justify-center rounded-full text-azul hover:bg-azul-claro focus-visible:outline-2 focus-visible:outline-azul disabled:text-suave";

@@ -2,8 +2,9 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { marcarConferido, sincronizarDrive, type Destino } from "./drive-actions";
+import { sincronizarDrive, type Destino } from "./drive-actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
+import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 
 export function EnviarDrive({
   alunoId,
@@ -11,12 +12,15 @@ export function EnviarDrive({
   tipoId,
   rotulo,
   varios,
+  icone,
 }: {
   alunoId: string;
   destino: Destino;
   tipoId?: string;
   rotulo: string;
   varios?: boolean;
+  /** Mostra só o ícone de envio, com o rótulo no balão. */
+  icone?: boolean;
 }) {
   const entrada = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -51,14 +55,31 @@ export function EnviarDrive({
           if (lista.length) void enviar(lista);
         }}
       />
-      <button
-        type="button"
-        disabled={progresso !== null}
-        onClick={() => entrada.current?.click()}
-        className="rounded-lg px-2.5 py-1.5 font-semibold text-azul hover:bg-azul-claro disabled:text-suave"
-      >
-        {progresso ? `Enviando ${progresso}` : rotulo}
-      </button>
+      {icone ? (
+        <span className="inline-flex items-center gap-1.5">
+          {progresso && <span className="text-sm text-suave">{progresso}</span>}
+          <Dica texto={rotulo}>
+            <button
+              type="button"
+              disabled={progresso !== null}
+              onClick={() => entrada.current?.click()}
+              aria-label={rotulo}
+              className={`${botaoIconeLista} ${progresso ? "animate-pulse" : ""}`}
+            >
+              <Icone d={ICONES.enviar} />
+            </button>
+          </Dica>
+        </span>
+      ) : (
+        <button
+          type="button"
+          disabled={progresso !== null}
+          onClick={() => entrada.current?.click()}
+          className="rounded-lg px-2.5 py-1.5 font-semibold text-azul hover:bg-azul-claro disabled:text-suave"
+        >
+          {progresso ? `Enviando ${progresso}` : rotulo}
+        </button>
+      )}
       {erro && (
         <span role="alert" className="max-w-xs text-right text-sm font-semibold text-perigo">
           {erro}
@@ -68,24 +89,26 @@ export function EnviarDrive({
   );
 }
 
-export function BotaoConferido({ alunoId, tipoId, conferido }: { alunoId: string; tipoId: string; conferido: boolean }) {
-  const [pendente, iniciar] = useTransition();
+// Exigência que aceita mais de um documento (ex.: CPF, RG ou CNH): escolhe qual e envia pelo ícone.
+export function AnexarEscolhendo({ alunoId, tipos }: { alunoId: string; tipos: { id: string; nome: string }[] }) {
+  const [tipoId, setTipoId] = useState(tipos[0]?.id ?? "");
+  const nome = tipos.find((t) => t.id === tipoId)?.nome ?? "documento";
   return (
-    <label className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-suave">
-      <input
-        type="checkbox"
-        defaultChecked={conferido}
-        disabled={pendente}
-        onChange={(e) => {
-          const marcado = e.target.checked;
-          iniciar(async () => {
-            await marcarConferido(alunoId, tipoId, marcado);
-          });
-        }}
-        className="h-4 w-4 accent-azul"
-      />
-      Conferido
-    </label>
+    <span className="inline-flex items-center gap-1.5">
+      <select
+        aria-label="Qual documento"
+        value={tipoId}
+        onChange={(e) => setTipoId(e.target.value)}
+        className="h-9 rounded-lg border border-borda bg-white px-2 text-sm"
+      >
+        {tipos.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.nome}
+          </option>
+        ))}
+      </select>
+      <EnviarDrive key={tipoId} alunoId={alunoId} destino="documento" tipoId={tipoId} rotulo={`Enviar ${nome}`} varios icone />
+    </span>
   );
 }
 

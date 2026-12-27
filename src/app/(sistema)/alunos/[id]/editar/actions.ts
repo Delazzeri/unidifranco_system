@@ -6,6 +6,7 @@ import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
 import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Database } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
+import { lerComoConheceu } from "@/lib/como-conheceu";
 import { sincronizarDepois } from "@/lib/drive-aluno";
 
 export type EstadoEdicao = { erro: string | null; ok?: boolean };
@@ -56,11 +57,11 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
   if (telefone.length < 10 || telefone.length > 11) return { erro: "Informe o WhatsApp com DDD." };
   if (!uf || !cidade || !bairro) return { erro: "Informe estado, cidade e bairro." };
   const genero = texto(fd, "genero", 50);
-  const origemId = id(fd, "origem_id");
   if (!genero) return { erro: "Informe o gênero." };
-  if (!origemId) return { erro: "Informe como o aluno conheceu a escola." };
 
   const supabase = await createClient();
+  const comoConheceu = await lerComoConheceu(supabase, fd);
+  if ("erro" in comoConheceu) return { erro: comoConheceu.erro };
   const { data: atual } = await supabase
     .from("alunos")
     .select("nome")
@@ -82,7 +83,7 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
       bairro,
       cep: cep || null,
       genero,
-      origem_id: origemId,
+      ...comoConheceu,
       interesse_outro_curso: texto(fd, "interesse_outro_curso", 150),
     })
     .eq("id", alunoId);

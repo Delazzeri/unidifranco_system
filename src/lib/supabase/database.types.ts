@@ -69,7 +69,9 @@ export type Database = {
           interesse_outro_curso: string | null
           matricula_numero: number
           nascimento: string
+          origem_detalhe_id: string | null
           origem_id: string | null
+          origem_indicacao: string | null
           nome: string
           pasta_status: Database["public"]["Enums"]["pasta_status"]
           telefone: string | null
@@ -99,7 +101,9 @@ export type Database = {
           interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento: string
-          origem_id: string | null
+          origem_detalhe_id?: string | null
+          origem_id?: string | null
+          origem_indicacao?: string | null
           nome: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
@@ -128,13 +132,22 @@ export type Database = {
           interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento?: string
+          origem_detalhe_id?: string | null
           origem_id?: string | null
+          origem_indicacao?: string | null
           nome?: string
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
           uf?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "alunos_origem_detalhe_fkey"
+            columns: ["origem_detalhe_id", "origem_id"]
+            isOneToOne: false
+            referencedRelation: "origens"
+            referencedColumns: ["id", "pai_id"]
+          },
           {
             foreignKeyName: "alunos_origem_id_fkey"
             columns: ["origem_id"]
@@ -578,16 +591,22 @@ export type Database = {
           ativo: boolean
           id: string
           nome: string
+          pai_id: string | null
+          pede_nome: boolean
         }
         Insert: {
           ativo?: boolean
           id?: string
           nome: string
+          pai_id?: string | null
+          pede_nome?: boolean
         }
         Update: {
           ativo?: boolean
           id?: string
           nome?: string
+          pai_id?: string | null
+          pede_nome?: boolean
         }
         Relationships: []
       }

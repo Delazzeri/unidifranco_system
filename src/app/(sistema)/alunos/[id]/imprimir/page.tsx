@@ -1,4 +1,5 @@
 import { nomeDoCurso } from "@/lib/formatos";
+import { textoComoConheceu } from "@/lib/como-conheceu";
 import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
 import Image from "next/image";
@@ -11,7 +12,6 @@ import {
   STATUS_MATRICULA,
   formatarCPF,
   formatarData,
-  formatarDataHora,
   formatarMoeda,
   formatarTelefone,
   numeroMatricula,
@@ -39,7 +39,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
 
   const supabase = await createClient();
   const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, { data: pagamentos }, exigencias] = await Promise.all([
-    supabase.from("alunos").select("*, origem:origens(nome)").eq("id", id).maybeSingle(),
+    supabase.from("alunos").select("*, origem:origens!alunos_origem_id_fkey(nome), detalhe:origens!alunos_origem_detalhe_fkey(nome)").eq("id", id).maybeSingle(),
     supabase
       .from("matriculas")
       .select("*, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)")
@@ -86,7 +86,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
             <Campo rotulo="Bairro" valor={aluno.bairro} />
             <Campo rotulo="CEP" valor={aluno.cep ? `${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}` : null} />
             <Campo rotulo="Gênero" valor={aluno.genero} />
-            <Campo rotulo="Como conheceu" valor={aluno.origem?.nome ?? aluno.como_conheceu} />
+            <Campo rotulo="Como conheceu" valor={textoComoConheceu(aluno)} />
           </Grade>
         </Secao>
 
@@ -164,9 +164,10 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
           <div className="border-t border-black pt-1">UniDiFranco</div>
         </div>
 
-        <footer className="mt-4 flex justify-between border-t border-borda pt-1.5 text-[9px] text-suave">
-          <span>UniDiFranco · unidifranco@gmail.com</span>
-          <span>Impresso em {formatarDataHora(new Date().toISOString())}</span>
+        <footer className="mt-4 flex justify-between border-t border-borda pt-1.5 text-[10px] text-suave">
+          <span>Instagram @unidifranco</span>
+          <span>www.unidifranco.com.br</span>
+          <span>facebook.com/unidifranco</span>
         </footer>
       </article>
     </div>

@@ -140,21 +140,6 @@ export async function concluirFoto(alunoId: string, arquivoId: string, tipo: Ent
   return { ok: true };
 }
 
-/** Conferido = alguém olhou os arquivos do documento e está tudo certo (vale para todos os arquivos dele). */
-export async function marcarConferido(alunoId: string, tipoId: string, conferido: boolean): Promise<Resposta> {
-  if (!UUID.test(alunoId) || !UUID.test(tipoId)) return { ok: false, erro: "Dados inválidos." };
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("documentos")
-    .update({ status: conferido ? "conferido" : "enviado" })
-    .eq("tipo_id", tipoId)
-    .eq("aluno_id", alunoId)
-    .neq("status", "pendente");
-  if (error) return { ok: false, erro: "Não foi possível salvar." };
-  revalidatePath(`/alunos/${alunoId}`);
-  return { ok: true };
-}
-
 /** Cria a pasta (se faltar) e regrava o ficha.pdf. Usado pelo botão da ficha. */
 export async function sincronizarDrive(alunoId: string): Promise<Resposta> {
   if (!UUID.test(alunoId)) return { ok: false, erro: "Aluno inválido." };
