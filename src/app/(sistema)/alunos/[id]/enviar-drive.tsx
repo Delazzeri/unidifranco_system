@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { removerArquivo, sincronizarDrive, type Destino } from "./drive-actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
+import { avisar } from "@/components/avisos-tela";
 
 export function EnviarDrive({
   alunoId,
@@ -29,6 +30,7 @@ export function EnviarDrive({
 
   async function enviar(arquivos: File[]) {
     setErro(null);
+    let enviados = 0;
     for (const [i, arquivo] of arquivos.entries()) {
       const prefixo = arquivos.length > 1 ? `${i + 1}/${arquivos.length} · ` : "";
       const r = await enviarAoDrive({ alunoId, destino, tipoId, arquivo }, (etapa) => setProgresso(`${prefixo}${etapa}`));
@@ -36,7 +38,9 @@ export function EnviarDrive({
         setErro(`${arquivo.name}: ${r.erro}`);
         break;
       }
+      enviados++;
     }
+    if (enviados) avisar(enviados > 1 ? `${enviados} arquivos enviados` : "Arquivo enviado");
     setProgresso(null);
     if (entrada.current) entrada.current.value = "";
     router.refresh();
@@ -121,7 +125,8 @@ export function BotaoSincronizar({ alunoId, rotulo, icone }: { alunoId: string; 
         const sincronizar = () =>
           iniciar(async () => {
             const r = await sincronizarDrive(alunoId);
-            setResultado(r.ok ? { ok: true, texto: "Pasta e ficha.pdf atualizadas no Drive." } : { ok: false, texto: r.erro });
+            if (r.ok) avisar("Pasta e ficha.pdf atualizadas");
+            setResultado(r.ok ? null : { ok: false, texto: r.erro });
           });
         return icone ? (
           <Dica texto={pendente ? "Atualizando…" : rotulo} lado="esquerda">
@@ -167,6 +172,7 @@ export function RemoverArquivo({ alunoId, origem, id, nome }: { alunoId: string;
             iniciar(async () => {
               const r = await removerArquivo(alunoId, origem, id);
               if (!r.ok) setErro(r.erro);
+              else avisar("Arquivo tirado");
             });
           }}
           className={`${botaoIconeLista} text-suave hover:bg-perigo-claro hover:text-perigo ${pendente ? "animate-pulse" : ""}`}

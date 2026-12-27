@@ -49,3 +49,8 @@ body {
   inherits: true;
   initial-value: 12.5%;
 }
+
+@keyframes aviso-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}

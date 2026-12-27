@@ -343,6 +343,13 @@ PUSH_CRON_SEGREDO=
 - Lixeira ao lado de cada arquivo (documentos e entrega do certificado): apaga a linha (delete liberado em `documentos` e
   `fotos_entrega`, migration `remover_arquivo_enviado`; fica em atividades) e manda o arquivo para a lixeira do Drive.
 
+## Melhorias escolhidas em 27/12/2026 (ordem: A 15, 18, 14, 13 · B 10, 11, 7, 8 · C 1, 2, 3 · D 12)
+- Interessados (C1) não entram nos números de matrícula: são contatos em outra aba. Lembretes (B7) visíveis para a equipe.
+- Etapa A feita: Acompanhamento com uma linha por aluno; aviso curto "Salvo" (`src/components/avisos-tela.tsx`, `avisar()`) e
+  esqueletos de carregamento (`src/components/esqueleto.tsx`); ficha em abas (`?aba=resumo|cursos|documentos|entrega|historico`;
+  no celular um cabeçalho azul curto no topo); linha do tempo da matrícula em 6 etapas com o botão da etapa atual
+  (`alunos/[id]/linha-do-tempo.tsx`, mesmas ações rápidas do Acompanhamento).
+
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).

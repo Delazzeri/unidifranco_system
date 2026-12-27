@@ -1,3 +1,4 @@
+import { EsqueletoPaineis } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import { OrigensOpcoes } from "./origens-opcoes";
 import { Suspense } from "react";
@@ -28,7 +29,7 @@ export default function Page() {
               rotulo: "Registro de atividades",
               icone: "registro",
               conteudo: (
-                <Suspense fallback={<p className="p-5 text-suave">Carregando…</p>}>
+                <Suspense fallback={<div className="p-5"><EsqueletoPaineis n={1} /></div>}>
                   <Atividades />
                 </Suspense>
               ),
@@ -38,7 +39,7 @@ export default function Page() {
               rotulo: "Backup",
               icone: "backup",
               conteudo: (
-                <Suspense fallback={<p className="p-5 text-suave">Carregando…</p>}>
+                <Suspense fallback={<div className="p-5"><EsqueletoPaineis n={1} /></div>}>
                   <Backup />
                 </Suspense>
               ),
@@ -47,7 +48,7 @@ export default function Page() {
           ]}
         />
       </div>
-      <Suspense fallback={<p className="text-suave">Carregando listas…</p>}>
+      <Suspense fallback={<EsqueletoPaineis />}>
         <Listas />
       </Suspense>
     </div>

@@ -1,3 +1,4 @@
+import { EsqueletoPaineis } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 // Fase 5: só números agregados, calculados no banco por `painel_dashboard`.
 export default function Page(props: PageProps<"/dashboard">) {
   return (
-    <Suspense fallback={<p className="text-suave">Carregando números…</p>}>
+    <Suspense fallback={<EsqueletoPaineis />}>
       <Dashboard searchParams={props.searchParams} />
     </Suspense>
   );

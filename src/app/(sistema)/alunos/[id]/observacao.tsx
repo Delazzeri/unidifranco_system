@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/avisos-tela";
 import { useState, useTransition } from "react";
 import { salvarObservacao } from "./actions";
 import { campo } from "@/components/estilos";
@@ -43,7 +44,8 @@ export function ObservacaoAluno({ alunoId, inicial }: { alunoId: string; inicial
               if (r.erro) setRetorno({ ok: false, texto: r.erro });
               else {
                 setSalvo(texto);
-                setRetorno({ ok: true, texto: "Observação salva." });
+                setRetorno(null);
+                avisar("Observação salva");
               }
             })
           }

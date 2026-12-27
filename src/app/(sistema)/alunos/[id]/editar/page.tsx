@@ -1,3 +1,4 @@
+import { EsqueletoFormulario } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Editar aluno" };
 
 export default function Page(props: PageProps<"/alunos/[id]/editar">) {
   return (
-    <Suspense fallback={<p className="text-suave">Carregando…</p>}>
+    <Suspense fallback={<EsqueletoFormulario />}>
       <Editar params={props.params} />
     </Suspense>
   );

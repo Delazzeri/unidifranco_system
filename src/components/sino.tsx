@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/avisos-tela";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
@@ -243,7 +244,10 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
         whatsapp: usouWhats,
       });
       if (r.erro) setErro(r.erro);
-      else router.refresh();
+      else {
+        avisar("Feito");
+        router.refresh();
+      }
     });
   }
 

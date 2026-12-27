@@ -139,7 +139,7 @@ const TELAS: Record<string, Passo[]> = {
     {
       alvo: 'nav[aria-label="Seções da ficha"]',
       titulo: "A ficha do aluno",
-      texto: "Toque num nome desta lista para ir direto àquela parte da ficha.",
+      texto: "A ficha é dividida em partes: Resumo, Cursos, Documentos, Entrega e Histórico. Toque numa delas para ver só aquela parte.",
     },
     {
       alvo: '[aria-label="Ações"]',
@@ -147,9 +147,14 @@ const TELAS: Record<string, Passo[]> = {
       texto: "Daqui você edita os dados, muda a situação do curso, chama o aluno no WhatsApp e imprime a ficha.",
     },
     {
-      alvo: "#documentos",
+      alvo: "[data-tour=\"aba-documentos\"]",
       titulo: "Documentos",
-      texto: "Toque em Anexar para guardar o documento que o aluno mandou. Ele vai para a pasta do aluno no Google Drive.",
+      texto: "Aqui ficam os documentos do aluno. Toque na seta para enviar o arquivo que o aluno mandou: ele vai para a pasta do aluno no Google Drive. O número em amarelo mostra quantos faltam.",
+    },
+    {
+      alvo: "#andamento",
+      titulo: "Andamento do curso",
+      texto: "Cada bolinha é uma etapa. Verde já foi feita, azul é onde o aluno está agora. O botão embaixo da etapa azul resolve com a data de hoje.",
     },
     {
       alvo: "#observacoes",

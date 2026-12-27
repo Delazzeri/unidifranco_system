@@ -1,3 +1,4 @@
+import { EsqueletoFicha } from "@/components/esqueleto";
 import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
@@ -13,7 +14,6 @@ import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { ObservacaoAluno } from "./observacao";
 import {
   PROVAS,
-  STATUS_MATRICULA,
   formatarCPF,
   formatarData,
   formatarDataHora,
@@ -22,7 +22,8 @@ import {
   numeroMatricula,
   somenteDigitos,
 } from "@/lib/formatos";
-import { colunaFixa, painel, selo, subMenuItem, tituloPainel } from "@/components/estilos";
+import { colunaFixa, painel, subMenuAtivo, subMenuItem, tituloPainel } from "@/components/estilos";
+import { LinhaDoTempo } from "./linha-do-tempo";
 import { SenhaPlataforma } from "./senha-plataforma";
 import { ExcluirAluno } from "./excluir-aluno";
 import { DocumentosFixos, type DocumentoFixo } from "./documentos-fixos";
@@ -30,9 +31,17 @@ import { carregarExigencias, exigenciasDoAluno } from "@/lib/exigencias";
 
 export const metadata: Metadata = { title: "Ficha do aluno" };
 
+const ABAS = [
+  { id: "resumo", rotulo: "Resumo" },
+  { id: "cursos", rotulo: "Cursos" },
+  { id: "documentos", rotulo: "Documentos" },
+  { id: "entrega", rotulo: "Entrega" },
+  { id: "historico", rotulo: "Histórico" },
+] as const;
+
 export default function Page(props: PageProps<"/alunos/[id]">) {
   return (
-    <Suspense fallback={<p className="text-suave">Carregando ficha…</p>}>
+    <Suspense fallback={<EsqueletoFicha />}>
       <Ficha params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
@@ -66,7 +75,8 @@ async function Ficha({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const { novo } = await searchParams;
+  const { novo, aba: abaPedida } = await searchParams;
+  const aba = ABAS.find((a) => a.id === abaPedida)?.id ?? "resumo";
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
@@ -120,18 +130,51 @@ async function Ficha({
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <nav aria-label="Seções da ficha" className={`flex gap-1 overflow-x-auto rounded-2xl bg-white p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
-        <Link href="/alunos" className={`${subMenuItem} shrink-0 font-semibold text-azul`}>
+      {/* Celular: cabeçalho curto no topo (no computador a coluna azul faz esse papel) */}
+      <section className="flex flex-col gap-3 rounded-2xl bg-azul p-4 text-white lg:hidden">
+        <div className="flex items-center gap-3">
+          <span className="flex aspect-square h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/20 font-titulo text-xl font-semibold">
+            {iniciais(aluno.nome)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-titulo text-lg leading-tight font-semibold">{aluno.nome}</h1>
+            <p className="text-sm text-[#d8e9f6]">Matrícula {numeroMatricula(aluno.matricula_numero)}</p>
+          </div>
+          {whatsapp && (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Abrir conversa com ${aluno.nome} no WhatsApp`}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-azul"
+            >
+              <Icone d="M7.9 20A9 9 0 1 0 4 16.1L2 22z" />
+            </a>
+          )}
+        </div>
+        {pendentes.length > 0 && <AvisoPendentes id={id} n={pendentes.length} />}
+        {fixos.length > 0 && <DocumentosFixos alunoId={aluno.id} itens={fixos} drivePronto={drivePronto} />}
+      </section>
+
+      <nav aria-label="Seções da ficha" className={`flex gap-1 overflow-x-auto rounded-2xl bg-white p-2 lg:p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
+        <Link href="/alunos" className={`${subMenuItem} shrink-0 font-semibold text-azul max-lg:hidden`}>
           ← Todos os alunos
         </Link>
-        <a href="#andamento" className={`${subMenuItem} shrink-0`}>Andamento</a>
-        <a href="#observacoes" className={`${subMenuItem} shrink-0`}>Observações</a>
-        <a href="#cursos" className={`${subMenuItem} shrink-0`}>Cursos e contrato</a>
-        <a href="#documentos" className={`${subMenuItem} shrink-0`}>
-          Documentos {pendentes.length > 0 && <span className="font-bold text-alerta">{pendentes.length}</span>}
-        </a>
-        <a href="#entrega" className={`${subMenuItem} shrink-0`}>Entrega do certificado</a>
-        <a href="#financeiro" className={`${subMenuItem} shrink-0`}>Financeiro</a>
+        {ABAS.map((a) => (
+          <Link
+            key={a.id}
+            href={a.id === "resumo" ? `/alunos/${id}` : `/alunos/${id}?aba=${a.id}`}
+            scroll={false}
+            data-tour={`aba-${a.id}`}
+            aria-current={aba === a.id ? "page" : undefined}
+            className={`${subMenuItem} shrink-0 gap-2 ${aba === a.id ? subMenuAtivo : ""}`}
+          >
+            {a.rotulo}
+            {a.id === "documentos" && pendentes.length > 0 && (
+              <span className="rounded-full bg-alerta-claro px-2 text-sm font-bold text-alerta">{pendentes.length}</span>
+            )}
+          </Link>
+        ))}
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col gap-5">
@@ -141,341 +184,326 @@ async function Ficha({
           </p>
         )}
 
-        <section id="andamento" className={`${painel} flex scroll-mt-20 flex-col gap-5`}>
-          <h2 className={tituloPainel}>Andamento</h2>
-          {(matriculas ?? []).map((m) => {
-            const etapas = [
-              { nome: "Matrícula", data: m.data_inicio, feito: true },
-              { nome: "Login liberado", data: m.liberacao_login, feito: !!m.liberacao_login },
-              { nome: "Em curso", data: null, feito: m.status !== "matriculado" },
-              { nome: "Concluído", data: m.data_conclusao, feito: !!m.data_conclusao },
-              { nome: "Certificado", data: m.data_retirada_certificado ?? m.certificado_chegou_em, feito: m.status === "certificado_retirado" },
-            ];
-            const atual = etapas.findIndex((e) => !e.feito);
-            return (
-              <div key={m.id} className="flex flex-col gap-3">
-                <p className="flex flex-wrap items-center gap-2 font-semibold">
-                  {nomeDoCurso(m)}
-                  <span className={`${selo} ${STATUS_MATRICULA[m.status].classe}`}>{STATUS_MATRICULA[m.status].rotulo}</span>
-                </p>
-                <ol className="flex items-start overflow-x-auto">
-                  {etapas.map((e, i) => (
-                    <li key={e.nome} className="flex min-w-24 flex-1 items-start">
-                      <span className="flex flex-1 flex-col items-center gap-1.5 text-center text-sm">
-                        <span
-                          className={`flex h-9 w-9 items-center justify-center rounded-full font-bold ${
-                            e.feito ? "bg-sucesso text-white" : i === atual ? "bg-azul text-white ring-4 ring-azul-claro" : "bg-fundo text-suave"
-                          }`}
-                        >
-                          {e.feito ? "✓" : i + 1}
-                        </span>
-                        <b className={e.feito || i === atual ? "" : "text-suave"}>{e.nome}</b>
-                        {e.data && <span className="text-suave">{formatarData(e.data)}</span>}
-                        {e.nome === "Em curso" && m.prazo_max_conclusao && <span className="text-suave">até {formatarData(m.prazo_max_conclusao)}</span>}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            );
-          })}
-        </section>
+        {aba === "resumo" && (
+          <>
+          <section id="andamento" className={`${painel} flex scroll-mt-20 flex-col gap-6`}>
+            <h2 className={tituloPainel}>Andamento</h2>
+            {(matriculas ?? []).map((m) => (
+              <LinhaDoTempo key={m.id} m={m} curso={nomeDoCurso(m)} aluno={aluno.nome} />
+            ))}
+          </section>
+            <section className={`${painel} flex flex-wrap justify-around gap-4`} aria-label="Ações">
+            <Acao href={`/alunos/${id}/editar`} interno cor="bg-alerta-claro text-alerta" rotulo="Editar e situação" icone="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+            <Acao href={whatsapp} cor="" rotulo="WhatsApp" icone="" imagem={<IconeWhatsApp className="h-13 w-13" />} />
+            <Acao
+              href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
+              cor="bg-azul-claro text-azul"
+              rotulo="Pasta no Drive"
+              aviso={drivePronto ? (aluno.pasta_status === "erro" ? "Erro ao criar a pasta" : "Pasta ainda não criada") : "Drive não configurado"}
+              icone="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+            />
+            <Acao href={`/alunos/${id}/imprimir`} interno cor="bg-[#eceefb] text-marinho" rotulo="Imprimir / PDF" icone="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
+          </section>
+            <section id="observacoes" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
+            <h2 className={tituloPainel}>Observações</h2>
+            <ObservacaoAluno alunoId={aluno.id} inicial={aluno.observacao ?? ""} />
+          </section>
+            <section className={`${painel} flex flex-col gap-2.5 lg:hidden`}>
+            <h2 className={tituloPainel}>Dados pessoais</h2>
+            <Linha rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
+            <Linha rotulo="WhatsApp" valor={formatarTelefone(aluno.telefone)} />
+            <Linha rotulo="Nascimento" valor={formatarData(aluno.nascimento)} />
+            <Linha rotulo="Cidade" valor={aluno.cidade ? `${aluno.cidade}/${aluno.uf ?? ""} · ${aluno.bairro ?? ""}` : null} />
+            {aluno.cep && <Linha rotulo="CEP" valor={`${aluno.cep.slice(0, 5)}-${aluno.cep.slice(5)}`} />}
+            {aluno.email && <Linha rotulo="E-mail" valor={aluno.email} />}
+          </section>
+            </>
+        )}
 
-        <section className={`${painel} flex flex-wrap justify-around gap-4`} aria-label="Ações">
-          <Acao href={`/alunos/${id}/editar`} interno cor="bg-alerta-claro text-alerta" rotulo="Editar e situação" icone="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-          <Acao href={whatsapp} cor="" rotulo="WhatsApp" icone="" imagem={<IconeWhatsApp className="h-13 w-13" />} />
-          <Acao
-            href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
-            cor="bg-azul-claro text-azul"
-            rotulo="Pasta no Drive"
-            aviso={drivePronto ? (aluno.pasta_status === "erro" ? "Erro ao criar a pasta" : "Pasta ainda não criada") : "Drive não configurado"}
-            icone="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
-          />
-          <Acao href={`/alunos/${id}/imprimir`} interno cor="bg-[#eceefb] text-marinho" rotulo="Imprimir / PDF" icone="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 14h8M8 18h5" />
-        </section>
-
-        <section id="observacoes" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
-          <h2 className={tituloPainel}>Observações</h2>
-          <ObservacaoAluno alunoId={aluno.id} inicial={aluno.observacao ?? ""} />
-        </section>
-
-        <section id="cursos" className={`grid scroll-mt-20 gap-5 ${(matriculas ?? []).length > 1 ? "xl:grid-cols-2" : ""}`}>
-          {(matriculas ?? []).map((m) => (
-            <div key={m.id} className={`${painel} flex flex-col gap-2.5`}>
-              <h2 className={tituloPainel}>
-                {nomeDoCurso(m)} <span className="font-normal text-suave">· {m.curso?.modalidade}</span>
-              </h2>
-              <Linha rotulo="Polo" valor={m.polo?.nome} />
-              <Linha rotulo="Mediadora" valor={m.instituicao?.nome} />
-              <Linha rotulo="Certificadora" valor={m.instituicao_certificadora} />
-              <Linha rotulo="Vendedor" valor={m.vendedor?.nome} />
-              <Linha rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
-              <Linha rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
-              <Linha rotulo="Contrato" valor={formatarData(m.data_inicio)} />
-              <Linha rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
-              <Linha rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
-              <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
-              {(m.plataforma_email || m.plataforma_senha_cifrada) && (
-                <div className="mt-2 flex flex-col gap-2 rounded-xl bg-fundo p-3">
-                  <b className="text-sm">Login na plataforma</b>
-                  <Linha rotulo="E-mail" valor={m.plataforma_email} />
-                  {m.plataforma_senha_cifrada && (
-                    <div className="flex flex-wrap justify-between gap-2">
-                      <span className="text-suave">Senha</span>
-                      <SenhaPlataforma matriculaId={m.id} />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-        </section>
-
-        <section id="documentos" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className={tituloPainel}>Documentos</h2>
-            {pendentes.length > 0 && <span className="font-semibold text-alerta">{pendentes.length} pendente{pendentes.length > 1 ? "s" : ""}</span>}
-          </div>
-          {!drivePronto ? (
-            <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
-              O Google Drive não está configurado neste servidor; anexar arquivos fica indisponível.
-            </p>
-          ) : !aluno.drive_folder_id || aluno.pasta_status === "erro" ? (
-            <div className="flex flex-col gap-1 rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
-              <span>
-                {aluno.pasta_status === "erro"
-                  ? "Não foi possível criar a pasta do aluno no Drive."
-                  : "A pasta do aluno no Drive ainda não foi criada."}{" "}
-                Ela também é criada sozinha no primeiro anexo.
-              </span>
-              <BotaoSincronizar alunoId={aluno.id} rotulo="Criar pasta e ficha.pdf agora" />
-            </div>
-          ) : (
-            <div className="-ml-2 flex flex-wrap items-start gap-1 text-sm">
-              <Dica texto="Abrir pasta no Drive" lado="esquerda">
-                <a
-                  href={`https://drive.google.com/drive/folders/${aluno.drive_folder_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Abrir pasta no Drive"
-                  className={botaoIconeLista}
-                >
-                  <IconeDrive />
-                </a>
-              </Dica>
-              {aluno.ficha_drive_id && (
-                <Dica texto="Ver ficha.pdf" lado="esquerda">
-                  <a
-                    href={`https://drive.google.com/file/d/${aluno.ficha_drive_id}/view`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Ver ficha.pdf"
-                    className={botaoIconeLista}
-                  >
-                    <Icone d={ICONES.pdf} />
-                  </a>
-                </Dica>
-              )}
-              <BotaoSincronizar alunoId={aluno.id} rotulo={aluno.ficha_drive_id ? "Atualizar ficha.pdf" : "Gerar ficha.pdf"} icone />
-            </div>
-          )}
-          <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Exigidos para os cursos</h3>
-            <ul className="flex flex-col divide-y divide-[#eef1f6]">
-              {exigidos.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
-                  <span className="min-w-0 flex-1 font-semibold">{e.nome}</span>
-                  {e.cumpridaPor ? (
-                    <span className="flex shrink-0 items-center gap-1.5 text-right font-semibold text-sucesso">
-                      <Icone d={ICONES.certo} />
-                      {nomeTipo.get(e.cumpridaPor)}
-                    </span>
-                  ) : (
-                    <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
-                      <span className="font-semibold text-alerta">Pendente</span>
-                      {drivePronto &&
-                        (e.tipos.length > 1 ? (
-                          <AnexarEscolhendo alunoId={aluno.id} tipos={e.tipos.map((t) => ({ id: t, nome: nomeTipo.get(t) ?? "Documento" }))} />
-                        ) : (
-                          <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={e.tipos[0]} rotulo={`Enviar ${e.nome}`} varios icone />
-                        ))}
-                    </span>
-                  )}
-                </li>
-              ))}
-              {exigidos.length === 0 && (
-                <li className="py-2 text-suave">
-                  Nenhum documento exigido para os cursos deste aluno.{" "}
-                  <Link href="/configuracoes" className="font-semibold text-azul hover:underline">
-                    Definir em Configurações
-                  </Link>
-                </li>
-              )}
-            </ul>
-          </div>
-          {docsEntregues.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Entregues ({docsEntregues.length})</h3>
-              <ul className="flex flex-col divide-y divide-[#eef1f6]">
-                {docsEntregues.map((t) => {
-                  const doc = entregues.get(t.id)!;
-                  const arquivos = arquivosDoTipo.get(t.id) ?? [];
-                  return (
-                    <li key={t.id} className="flex items-center justify-between gap-2 py-2.5">
-                      <span className="min-w-0 flex-1">{t.nome}</span>
-                      <span className="flex max-w-[65%] shrink-0 flex-wrap items-center justify-end gap-x-1 gap-y-1">
-                        <Dica texto={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"}>
-                          <span tabIndex={0} aria-label={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso">
-                            <Icone d={ICONES.certo} />
-                          </span>
-                        </Dica>
-                        {arquivos.map((a, i) => (
-                          <span key={a.id} className={`inline-flex items-center ${arquivos.length > 1 ? "rounded-full bg-fundo" : ""}`}>
-                            <Dica texto={arquivos.length > 1 ? `Ver arquivo ${i + 1}` : "Ver arquivo"}>
-                              <a
-                                href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`Ver ${t.nome}${arquivos.length > 1 ? ` (arquivo ${i + 1})` : ""}`}
-                                className={botaoIconeLista}
-                              >
-                                <Icone d={ICONES.olho} />
-                              </a>
-                            </Dica>
-                            <RemoverArquivo
-                              alunoId={aluno.id}
-                              origem="documento"
-                              id={a.id}
-                              nome={arquivos.length > 1 ? `${t.nome} (arquivo ${i + 1})` : t.nome}
-                            />
-                          </span>
-                        ))}
-                        {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" varios icone />}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-          {docsOutros.length > 0 && (
-            <details>
-              <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>
-              <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
-                {docsOutros.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between gap-2 py-1.5 text-suave">
-                    <span className="min-w-0 flex-1">{t.nome}</span>
-                    {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo={`Enviar ${t.nome}`} varios icone />}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </section>
-
-        <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-4`}>
-          <h2 className={tituloPainel}>Entrega do certificado</h2>
-          {!drivePronto && (
-            <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
-              Os arquivos são guardados na pasta do aluno no Google Drive, que não está configurado neste servidor.
-            </p>
-          )}
-          {(
-            [
-              { tipo: "foto", titulo: "Fotos com o certificado", botao: "Enviar fotos" },
-              { tipo: "certificado", titulo: "Certificado", botao: "Enviar certificado" },
-              { tipo: "termo", titulo: "Termo de autorização de imagem", botao: "Enviar termo" },
-            ] as const
-          ).map((g) => {
-            const lista = (fotos ?? []).filter((f) => f.tipo === g.tipo);
-            return (
-              <div key={g.tipo} className="flex flex-col gap-2 border-t border-[#eef1f6] pt-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold">
-                    {g.titulo} {lista.length > 0 && <span className="font-normal text-suave">({lista.length})</span>}
-                  </h3>
-                  {drivePronto && <EnviarDrive alunoId={aluno.id} destino={g.tipo} rotulo={g.botao} varios icone />}
-                </div>
-                {lista.length === 0 ? (
-                  // Só avisa quando importa: fotos sem o termo não podem ir para as redes.
-                  g.tipo === "termo" &&
-                  (fotos ?? []).some((f) => f.tipo === "foto") && (
-                    <p className="text-sm font-semibold text-alerta">Sem termo: não divulgar as fotos nas redes sociais.</p>
-                  )
-                ) : (
-                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {lista.map((f) => (
-                      <li key={f.id} className="relative">
-                        <a
-                          href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 pr-11 hover:bg-azul-claro"
-                        >
-                          <span className="truncate font-semibold">{f.nome_arquivo}</span>
-                          <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
-                        </a>
-                        <span className="absolute top-1 right-1">
-                          <RemoverArquivo alunoId={aluno.id} origem="entrega" id={f.id} nome={f.nome_arquivo} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+        {aba === "cursos" && (
+          <>
+          <section id="cursos" className={`grid scroll-mt-20 gap-5 ${(matriculas ?? []).length > 1 ? "xl:grid-cols-2" : ""}`}>
+            {(matriculas ?? []).map((m) => (
+              <div key={m.id} className={`${painel} flex flex-col gap-2.5`}>
+                <h2 className={tituloPainel}>
+                  {nomeDoCurso(m)} <span className="font-normal text-suave">· {m.curso?.modalidade}</span>
+                </h2>
+                <Linha rotulo="Polo" valor={m.polo?.nome} />
+                <Linha rotulo="Mediadora" valor={m.instituicao?.nome} />
+                <Linha rotulo="Certificadora" valor={m.instituicao_certificadora} />
+                <Linha rotulo="Vendedor" valor={m.vendedor?.nome} />
+                <Linha rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
+                <Linha rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
+                <Linha rotulo="Contrato" valor={formatarData(m.data_inicio)} />
+                <Linha rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
+                <Linha rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
+                <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+                {(m.plataforma_email || m.plataforma_senha_cifrada) && (
+                  <div className="mt-2 flex flex-col gap-2 rounded-xl bg-fundo p-3">
+                    <b className="text-sm">Login na plataforma</b>
+                    <Linha rotulo="E-mail" valor={m.plataforma_email} />
+                    {m.plataforma_senha_cifrada && (
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <span className="text-suave">Senha</span>
+                        <SenhaPlataforma matriculaId={m.id} />
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            );
-          })}
-        </section>
+            ))}
+          </section>
+            <section id="financeiro" className={`${painel} flex scroll-mt-20 flex-col gap-2.5`}>
+            <h2 className={tituloPainel}>Financeiro</h2>
+            {(matriculas ?? []).map((m) => (
+              <Linha key={m.id} rotulo={nomeDoCurso(m)} valor={formatarMoeda(m.preco)} />
+            ))}
+            <Linha rotulo="Total" valor={formatarMoeda(total)} forte />
+            <h3 className="mt-2 font-semibold text-suave">{(pagamentos ?? []).length > 1 ? "Pagamentos" : "Pagamento"}</h3>
+            {(pagamentos ?? []).length === 0 && <p className="text-suave">Forma de pagamento não informada.</p>}
+            {(pagamentos ?? []).map((p) => (
+              <div key={p.id} className="flex flex-col gap-0.5">
+                <p className="font-semibold">{descreverPagamento(p)}</p>
+                {p.forma === "boleto" && (p.primeiro_vencimento || p.cobranca) && (
+                  <p className="text-sm text-suave">
+                    {p.primeiro_vencimento && `1º vencimento ${formatarData(p.primeiro_vencimento)}`}
+                    {p.primeiro_vencimento && p.cobranca && " · "}
+                    {p.cobranca && `Cobrança: ${p.cobranca}`}
+                  </p>
+                )}
+              </div>
+            ))}
+            {aluno.pagamento_observacao && <Linha rotulo="Observações" valor={aluno.pagamento_observacao} />}
+          </section>
+            </>
+        )}
 
-        <section id="financeiro" className={`${painel} flex scroll-mt-20 flex-col gap-2.5`}>
-          <h2 className={tituloPainel}>Financeiro</h2>
-          {(matriculas ?? []).map((m) => (
-            <Linha key={m.id} rotulo={nomeDoCurso(m)} valor={formatarMoeda(m.preco)} />
-          ))}
-          <Linha rotulo="Total" valor={formatarMoeda(total)} forte />
-          <h3 className="mt-2 font-semibold text-suave">{(pagamentos ?? []).length > 1 ? "Pagamentos" : "Pagamento"}</h3>
-          {(pagamentos ?? []).length === 0 && <p className="text-suave">Forma de pagamento não informada.</p>}
-          {(pagamentos ?? []).map((p) => (
-            <div key={p.id} className="flex flex-col gap-0.5">
-              <p className="font-semibold">{descreverPagamento(p)}</p>
-              {p.forma === "boleto" && (p.primeiro_vencimento || p.cobranca) && (
-                <p className="text-sm text-suave">
-                  {p.primeiro_vencimento && `1º vencimento ${formatarData(p.primeiro_vencimento)}`}
-                  {p.primeiro_vencimento && p.cobranca && " · "}
-                  {p.cobranca && `Cobrança: ${p.cobranca}`}
-                </p>
-              )}
+        {aba === "documentos" && (
+          <section id="documentos" className={`${painel} flex scroll-mt-20 flex-col gap-3`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className={tituloPainel}>Documentos</h2>
+              {pendentes.length > 0 && <span className="font-semibold text-alerta">{pendentes.length} pendente{pendentes.length > 1 ? "s" : ""}</span>}
             </div>
-          ))}
-          {aluno.pagamento_observacao && <Linha rotulo="Observações" valor={aluno.pagamento_observacao} />}
-        </section>
+            {!drivePronto ? (
+              <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
+                O Google Drive não está configurado neste servidor; anexar arquivos fica indisponível.
+              </p>
+            ) : !aluno.drive_folder_id || aluno.pasta_status === "erro" ? (
+              <div className="flex flex-col gap-1 rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
+                <span>
+                  {aluno.pasta_status === "erro"
+                    ? "Não foi possível criar a pasta do aluno no Drive."
+                    : "A pasta do aluno no Drive ainda não foi criada."}{" "}
+                  Ela também é criada sozinha no primeiro anexo.
+                </span>
+                <BotaoSincronizar alunoId={aluno.id} rotulo="Criar pasta e ficha.pdf agora" />
+              </div>
+            ) : (
+              <div className="-ml-2 flex flex-wrap items-start gap-1 text-sm">
+                <Dica texto="Abrir pasta no Drive" lado="esquerda">
+                  <a
+                    href={`https://drive.google.com/drive/folders/${aluno.drive_folder_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Abrir pasta no Drive"
+                    className={botaoIconeLista}
+                  >
+                    <IconeDrive />
+                  </a>
+                </Dica>
+                {aluno.ficha_drive_id && (
+                  <Dica texto="Ver ficha.pdf" lado="esquerda">
+                    <a
+                      href={`https://drive.google.com/file/d/${aluno.ficha_drive_id}/view`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Ver ficha.pdf"
+                      className={botaoIconeLista}
+                    >
+                      <Icone d={ICONES.pdf} />
+                    </a>
+                  </Dica>
+                )}
+                <BotaoSincronizar alunoId={aluno.id} rotulo={aluno.ficha_drive_id ? "Atualizar ficha.pdf" : "Gerar ficha.pdf"} icone />
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Exigidos para os cursos</h3>
+              <ul className="flex flex-col divide-y divide-[#eef1f6]">
+                {exigidos.map((e) => (
+                  <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
+                    <span className="min-w-0 flex-1 font-semibold">{e.nome}</span>
+                    {e.cumpridaPor ? (
+                      <span className="flex shrink-0 items-center gap-1.5 text-right font-semibold text-sucesso">
+                        <Icone d={ICONES.certo} />
+                        {nomeTipo.get(e.cumpridaPor)}
+                      </span>
+                    ) : (
+                      <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                        <span className="font-semibold text-alerta">Pendente</span>
+                        {drivePronto &&
+                          (e.tipos.length > 1 ? (
+                            <AnexarEscolhendo alunoId={aluno.id} tipos={e.tipos.map((t) => ({ id: t, nome: nomeTipo.get(t) ?? "Documento" }))} />
+                          ) : (
+                            <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={e.tipos[0]} rotulo={`Enviar ${e.nome}`} varios icone />
+                          ))}
+                      </span>
+                    )}
+                  </li>
+                ))}
+                {exigidos.length === 0 && (
+                  <li className="py-2 text-suave">
+                    Nenhum documento exigido para os cursos deste aluno.{" "}
+                    <Link href="/configuracoes" className="font-semibold text-azul hover:underline">
+                      Definir em Configurações
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </div>
+            {docsEntregues.length > 0 && (
+              <div className="flex flex-col gap-1">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Entregues ({docsEntregues.length})</h3>
+                <ul className="flex flex-col divide-y divide-[#eef1f6]">
+                  {docsEntregues.map((t) => {
+                    const doc = entregues.get(t.id)!;
+                    const arquivos = arquivosDoTipo.get(t.id) ?? [];
+                    return (
+                      <li key={t.id} className="flex items-center justify-between gap-2 py-2.5">
+                        <span className="min-w-0 flex-1">{t.nome}</span>
+                        <span className="flex max-w-[65%] shrink-0 flex-wrap items-center justify-end gap-x-1 gap-y-1">
+                          <Dica texto={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"}>
+                            <span tabIndex={0} aria-label={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso">
+                              <Icone d={ICONES.certo} />
+                            </span>
+                          </Dica>
+                          {arquivos.map((a, i) => (
+                            <span key={a.id} className={`inline-flex items-center ${arquivos.length > 1 ? "rounded-full bg-fundo" : ""}`}>
+                              <Dica texto={arquivos.length > 1 ? `Ver arquivo ${i + 1}` : "Ver arquivo"}>
+                                <a
+                                  href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Ver ${t.nome}${arquivos.length > 1 ? ` (arquivo ${i + 1})` : ""}`}
+                                  className={botaoIconeLista}
+                                >
+                                  <Icone d={ICONES.olho} />
+                                </a>
+                              </Dica>
+                              <RemoverArquivo
+                                alunoId={aluno.id}
+                                origem="documento"
+                                id={a.id}
+                                nome={arquivos.length > 1 ? `${t.nome} (arquivo ${i + 1})` : t.nome}
+                              />
+                            </span>
+                          ))}
+                          {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" varios icone />}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            {docsOutros.length > 0 && (
+              <details>
+                <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>
+                <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
+                  {docsOutros.map((t) => (
+                    <li key={t.id} className="flex items-center justify-between gap-2 py-1.5 text-suave">
+                      <span className="min-w-0 flex-1">{t.nome}</span>
+                      {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo={`Enviar ${t.nome}`} varios icone />}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
+          )}
 
-
-        <details id="historico" className="group rounded-2xl px-1 text-sm text-suave">
-          <summary className="cursor-pointer select-none py-1 font-semibold hover:text-tinta">
-            Registro de alterações ({(historico ?? []).length})
-          </summary>
-          <ol className="mt-2 flex flex-col divide-y divide-[#eef1f6] rounded-2xl bg-white px-4">
-            {(historico ?? []).map((h) => {
-              const campos = h.acao === "UPDATE" ? camposAlterados(h.antes, h.depois) : [];
+        {aba === "entrega" && (
+          <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-4`}>
+            <h2 className={tituloPainel}>Entrega do certificado</h2>
+            {!drivePronto && (
+              <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
+                Os arquivos são guardados na pasta do aluno no Google Drive, que não está configurado neste servidor.
+              </p>
+            )}
+            {(
+              [
+                { tipo: "foto", titulo: "Fotos com o certificado", botao: "Enviar fotos" },
+                { tipo: "certificado", titulo: "Certificado", botao: "Enviar certificado" },
+                { tipo: "termo", titulo: "Termo de autorização de imagem", botao: "Enviar termo" },
+              ] as const
+            ).map((g) => {
+              const lista = (fotos ?? []).filter((f) => f.tipo === g.tipo);
               return (
-                <li key={h.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
-                  <span>
-                    <b>{h.usuario_id ? (nomes.get(h.usuario_id) ?? "Usuário removido") : "Sistema"}</b>{" "}
-                    {h.acao === "INSERT" ? "cadastrou" : "alterou"} {TABELAS[h.tabela] ?? h.tabela}
-                    {campos.length > 0 && <span className="text-suave"> ({campos.join(", ")})</span>}
-                  </span>
-                  <span className="text-sm text-suave">{formatarDataHora(h.criado_em)}</span>
-                </li>
+                <div key={g.tipo} className="flex flex-col gap-2 border-t border-[#eef1f6] pt-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-semibold">
+                      {g.titulo} {lista.length > 0 && <span className="font-normal text-suave">({lista.length})</span>}
+                    </h3>
+                    {drivePronto && <EnviarDrive alunoId={aluno.id} destino={g.tipo} rotulo={g.botao} varios icone />}
+                  </div>
+                  {lista.length === 0 ? (
+                    // Só avisa quando importa: fotos sem o termo não podem ir para as redes.
+                    g.tipo === "termo" &&
+                    (fotos ?? []).some((f) => f.tipo === "foto") && (
+                      <p className="text-sm font-semibold text-alerta">Sem termo: não divulgar as fotos nas redes sociais.</p>
+                    )
+                  ) : (
+                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                      {lista.map((f) => (
+                        <li key={f.id} className="relative">
+                          <a
+                            href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 pr-11 hover:bg-azul-claro"
+                          >
+                            <span className="truncate font-semibold">{f.nome_arquivo}</span>
+                            <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
+                          </a>
+                          <span className="absolute top-1 right-1">
+                            <RemoverArquivo alunoId={aluno.id} origem="entrega" id={f.id} nome={f.nome_arquivo} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               );
             })}
-          </ol>
-        </details>
+          </section>
+          )}
 
-        <ExcluirAluno alunoId={aluno.id} nome={aluno.nome} />
+        {aba === "historico" && (
+          <>
+          <section id="historico" className={`${painel} flex flex-col gap-2`}>
+            <h2 className={tituloPainel}>Registro de alterações</h2>
+            <ol className="flex flex-col divide-y divide-[#eef1f6] text-[15px]">
+              {(historico ?? []).map((h) => {
+                const campos = h.acao === "UPDATE" ? camposAlterados(h.antes, h.depois) : [];
+                return (
+                  <li key={h.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+                    <span>
+                      <b>{h.usuario_id ? (nomes.get(h.usuario_id) ?? "Usuário removido") : "Sistema"}</b>{" "}
+                      {h.acao === "INSERT" ? "cadastrou" : "alterou"} {TABELAS[h.tabela] ?? h.tabela}
+                      {campos.length > 0 && <span className="text-suave"> ({campos.join(", ")})</span>}
+                    </span>
+                    <span className="text-sm text-suave">{formatarDataHora(h.criado_em)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+            <ExcluirAluno alunoId={aluno.id} nome={aluno.nome} />
+            </>
+        )}
       </div>
 
-      <aside className={`flex flex-col items-center gap-3 rounded-2xl bg-azul p-6 text-center text-white ${colunaFixa} lg:w-72 lg:shrink-0`}>
+      <aside className={`flex flex-col items-center gap-3 rounded-2xl bg-azul p-6 text-center text-white max-lg:hidden ${colunaFixa} lg:w-72 lg:shrink-0`}>
         <span className="flex aspect-square h-24 w-24 shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-white/20 font-titulo text-3xl font-semibold">
           {iniciais(aluno.nome)}
         </span>
@@ -483,6 +511,7 @@ async function Ficha({
           <h1 className="font-titulo text-xl font-semibold">{aluno.nome}</h1>
           <p className="text-[#d8e9f6]">Matrícula {numeroMatricula(aluno.matricula_numero)}</p>
         </div>
+        {pendentes.length > 0 && <AvisoPendentes id={id} n={pendentes.length} />}
         {fixos.length > 0 && <DocumentosFixos alunoId={aluno.id} itens={fixos} drivePronto={drivePronto} />}
         <dl className="mt-1 flex w-full flex-col gap-2 text-left">
           <Dado rotulo="CPF" valor={formatarCPF(aluno.cpf)} />
@@ -511,6 +540,21 @@ async function Ficha({
         </dl>
       </aside>
     </div>
+  );
+}
+
+function AvisoPendentes({ id, n }: { id: string; n: number }) {
+  return (
+    <Link
+      href={`/alunos/${id}?aba=documentos`}
+      scroll={false}
+      className="flex items-center justify-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/25"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-[#ffd479]" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      </svg>
+      {n} documento{n > 1 ? "s" : ""} pendente{n > 1 ? "s" : ""}
+    </Link>
   );
 }
 

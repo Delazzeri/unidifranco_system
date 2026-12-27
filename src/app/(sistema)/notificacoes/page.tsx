@@ -1,3 +1,4 @@
+import { EsqueletoFormulario } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { obterPerfil } from "@/lib/auth/sessao";
@@ -16,7 +17,7 @@ export default function Page() {
         <h1 className={tituloPagina}>Notificações</h1>
         <p className="text-suave">Escolha o que aparece somente no sino de notificação da sua conta.</p>
       </div>
-      <Suspense fallback={<p className="text-suave">Carregando…</p>}>
+      <Suspense fallback={<EsqueletoFormulario />}>
         <Conteudo />
       </Suspense>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAvisoAoSalvar } from "@/components/avisos-tela";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -11,8 +12,8 @@ import { salvarFoto, salvarNome, trocarEmail, trocarSenha, type Resultado } from
 const inicial: Resultado = { erro: null };
 
 function Mensagem({ r }: { r: Resultado }) {
+  useAvisoAoSalvar(r, r.ok, r.ok ?? "");
   if (r.erro) return <p role="alert" className="text-sm font-semibold text-perigo">{r.erro}</p>;
-  if (r.ok) return <p role="status" className="text-sm font-semibold text-sucesso">{r.ok}</p>;
   return null;
 }
 

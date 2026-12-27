@@ -1,3 +1,4 @@
+import { EsqueletoFormulario } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Novo aluno" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="text-suave">Carregando…</p>}>
+    <Suspense fallback={<EsqueletoFormulario />}>
       <Carregar />
     </Suspense>
   );

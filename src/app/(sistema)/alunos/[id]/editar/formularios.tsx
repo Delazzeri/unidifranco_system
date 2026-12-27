@@ -1,5 +1,6 @@
 "use client";
 
+import { useAvisoAoSalvar } from "@/components/avisos-tela";
 import { CampoComoConheceu, type Origem } from "@/components/campo-como-conheceu";
 import { CampoData } from "@/components/campo-data";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
@@ -30,9 +31,9 @@ function enviar(acao: (fd: FormData) => void) {
 }
 
 function Retorno({ estado, salvando }: { estado: EstadoEdicao; salvando: boolean }) {
+  useAvisoAoSalvar(estado, estado.ok, "Alterações salvas");
   if (salvando) return null;
   if (estado.erro) return <p role="alert" className="rounded-lg bg-perigo-claro p-2.5 font-semibold text-perigo">{estado.erro}</p>;
-  if (estado.ok) return <p role="status" className="rounded-lg bg-sucesso-claro p-2.5 font-semibold text-sucesso">Alterações salvas.</p>;
   return null;
 }
 

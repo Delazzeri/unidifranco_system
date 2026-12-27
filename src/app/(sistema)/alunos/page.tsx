@@ -1,3 +1,4 @@
+import { EsqueletoLista } from "@/components/esqueleto";
 import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export const metadata: Metadata = { title: "Alunos" };
 
 export default function Page(props: PageProps<"/alunos">) {
   return (
-    <Suspense fallback={<p className="text-suave">Carregando alunos…</p>}>
+    <Suspense fallback={<EsqueletoLista />}>
       <ListaAlunos searchParams={props.searchParams} />
     </Suspense>
   );

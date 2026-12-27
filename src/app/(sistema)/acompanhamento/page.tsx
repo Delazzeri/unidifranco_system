@@ -1,3 +1,4 @@
+import { EsqueletoLista } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Acompanhamento" };
 
 export default function Page(props: PageProps<"/acompanhamento">) {
   return (
-    <Suspense fallback={<p className="text-suave">Carregando acompanhamento…</p>}>
+    <Suspense fallback={<EsqueletoLista resumo={false} />}>
       <Acompanhamento searchParams={props.searchParams} />
     </Suspense>
   );
@@ -47,6 +48,21 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
     const s = p.toString();
     return s ? `/acompanhamento?${s}` : "/acompanhamento";
   };
+
+  // Uma linha por aluno (na ordem do mais urgente), com as pendências dele embaixo.
+  const porAluno = new Map<string, typeof itens>();
+  for (const i of itens) porAluno.set(i.matricula.aluno_id, [...(porAluno.get(i.matricula.aluno_id) ?? []), i]);
+  const grupos = [...porAluno.entries()].map(([alunoId, lista]) => {
+    const cursos = [...new Set(lista.map((i) => i.matricula.curso))];
+    const polosDoAluno = [...new Set(lista.map((i) => i.matricula.polo).filter(Boolean))];
+    return {
+      alunoId,
+      nome: lista[0].matricula.aluno_nome,
+      itens: lista,
+      variosCursos: cursos.length > 1,
+      contexto: [cursos.join(", "), ...polosDoAluno].join(" · "),
+    };
+  });
 
   const alunosComPendencia = new Set(doPolo.map((i) => i.matricula.aluno_id)).size;
   const urgentes = doPolo.filter((i) => i.tipo === "prazo_vencido" || i.tipo === "prazo_perto").length;
@@ -110,28 +126,28 @@ async function Acompanhamento({ searchParams }: { searchParams: Promise<Record<s
             <p className="p-6 text-center text-suave">{todos.length === 0 ? "Nada pendente. Tudo em dia!" : "Nada neste filtro."}</p>
           ) : (
             <ul className="flex flex-col divide-y divide-[#eef1f6]">
-              {itens.map((i) => (
-                <li key={i.chave} className="flex flex-wrap items-center justify-between gap-3 px-3 py-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className={`${selo} ${TIPOS[i.tipo].cor}`}>{TIPOS[i.tipo].rotulo}</span>
-                      <Link href={`/alunos/${i.matricula.aluno_id}`} className="font-semibold text-marinho hover:underline">
-                        {i.matricula.aluno_nome}
-                      </Link>
-                      <span className="text-sm text-suave">
-                        {i.matricula.curso}
-                        {i.matricula.polo ? ` · ${i.matricula.polo}` : ""}
-                      </span>
-                    </span>
-                    <span className="text-[15px]">{i.detalhe}</span>
-                  </div>
-                  {i.acao ? (
-                    <BotaoAcao matriculaId={i.matricula.id} acao={i.acao} aluno={i.matricula.aluno_nome} />
-                  ) : (
-                    <Link href={`/alunos/${i.matricula.aluno_id}`} className="text-sm font-semibold text-azul hover:underline">
-                      Abrir ficha
+              {grupos.map((g) => (
+                <li key={g.alunoId} className="flex flex-col gap-2 px-3 py-3">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <Link href={`/alunos/${g.alunoId}`} className="font-semibold text-marinho hover:underline">
+                      {g.nome}
                     </Link>
-                  )}
+                    <span className="text-sm text-suave">{g.contexto}</span>
+                  </span>
+                  <ul className="flex flex-col gap-1.5">
+                    {g.itens.map((i) => (
+                      <li key={i.chave} className="flex items-center justify-between gap-3">
+                        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className={`${selo} ${TIPOS[i.tipo].cor}`}>{TIPOS[i.tipo].rotulo}</span>
+                          <span className="text-[15px] text-[#33405f]">
+                            {i.detalhe}
+                            {g.variosCursos && <span className="text-suave"> · {i.matricula.curso}</span>}
+                          </span>
+                        </span>
+                        {i.acao && <BotaoAcao matriculaId={i.matricula.id} acao={i.acao} aluno={i.matricula.aluno_nome} />}
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </ul>

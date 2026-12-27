@@ -1,3 +1,4 @@
+import { EsqueletoLista } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ export default function Page() {
         <h1 className={tituloPagina}>Registros</h1>
         <p className="text-suave">Todas as notificações, da mais nova para a mais antiga, e a situação de cada uma.</p>
       </div>
-      <Suspense fallback={<p className="text-suave">Carregando…</p>}>
+      <Suspense fallback={<EsqueletoLista resumo={false} />}>
         <Dados />
       </Suspense>
     </div>

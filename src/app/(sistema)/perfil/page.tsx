@@ -1,3 +1,4 @@
+import { EsqueletoFormulario } from "@/components/esqueleto";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { obterPerfil } from "@/lib/auth/sessao";
@@ -14,7 +15,7 @@ export default function Page() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       <h1 className={tituloPagina}>Meu perfil</h1>
-      <Suspense fallback={<p className="text-suave">Carregando…</p>}>
+      <Suspense fallback={<EsqueletoFormulario />}>
         <Conteudo />
       </Suspense>
     </div>

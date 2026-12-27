@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/avisos-tela";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { enviarAoDrive } from "@/lib/drive-cliente";
@@ -59,6 +60,7 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
         setErro(r.erro);
         break;
       }
+      if (n === arquivos.length - 1) avisar(`${INFO[item.papel].rotulo} enviado`);
     }
     setProgresso(null);
     router.refresh();

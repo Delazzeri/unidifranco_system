@@ -1,5 +1,6 @@
 "use client";
 
+import { useAvisoAoSalvar } from "@/components/avisos-tela";
 import { useActionState } from "react";
 import { LISTA_TIPOS_AVISO, TIPOS_AVISO, type TipoAviso } from "@/lib/notificacoes";
 import { botaoPrimario, painel } from "@/components/estilos";
@@ -9,6 +10,7 @@ const inicial: Resultado = { erro: null };
 
 export function FormPreferencias({ ativos }: { ativos: TipoAviso[] }) {
   const [r, acao, salvando] = useActionState(salvarPreferencias, inicial);
+  useAvisoAoSalvar(r, r.ok, r.ok ?? "");
   const marcados = new Set(ativos);
 
   return (
@@ -36,7 +38,7 @@ export function FormPreferencias({ ativos }: { ativos: TipoAviso[] }) {
           {salvando ? "Salvando…" : "Salvar preferências"}
         </button>
         {r.erro && <p role="alert" className="text-sm font-semibold text-perigo">{r.erro}</p>}
-        {r.ok && <p role="status" className="text-sm font-semibold text-sucesso">{r.ok}</p>}
+
       </div>
     </form>
   );
