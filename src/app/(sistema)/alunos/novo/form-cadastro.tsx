@@ -5,8 +5,9 @@ import { CampoData } from "@/components/campo-data";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { buscarAlunoPorCpf, cadastrarAluno, dadosParaMesclar, type DadosMesclar } from "./actions";
-import { enviarAoDrive } from "@/lib/drive-cliente";
+import { enviarEmSegundoPlano } from "@/components/envios-fundo";
 import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
 import { EditorPagamentos } from "@/components/editor-pagamentos";
@@ -15,6 +16,7 @@ import {
   PROVAS,
   UFS,
   formatarMoeda,
+  hojeISO,
   lerMoeda,
   numeroMatricula,
   somenteDigitos,
@@ -103,7 +105,17 @@ function apagarRascunho() {
   }
 }
 
-export function FormCadastro({
+type PropsCadastro = Parameters<typeof FormCadastroInterno>[0];
+
+// Depois de salvar a tela abre a ficha sem recarregar (para o envio dos documentos seguir em segundo plano). O Next guarda
+// as telas visitadas: trocar a chave monta o formulário de novo, vazio, para o próximo cadastro.
+export function FormCadastro(props: Omit<PropsCadastro, "aoSalvar">) {
+  const [versaoForm, setVersaoForm] = useState(0);
+  return <FormCadastroInterno key={versaoForm} {...props} aoSalvar={() => setVersaoForm((v) => v + 1)} />;
+}
+
+function FormCadastroInterno({
+  aoSalvar,
   hoje,
   cursos,
   polos,
@@ -128,13 +140,13 @@ export function FormCadastro({
   tipos: Opcao[];
   exigencias: Exigencia[];
   drivePronto: boolean;
+  aoSalvar: () => void;
   /** Vindo de Interessados: preenche o começo e, ao salvar, liga o interessado ao aluno. */
   interessado?: { id: string; nome: string; telefone: string | null; curso_id: string | null; origem_id: string | null; vendedor_id: string | null } | null;
 }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [envio, setEnvio] = useState<string | null>(null);
-  const [concluido, setConcluido] = useState<{ alunoId: string; falhas: string[] } | null>(null);
+  const router = useRouter();
   const [etapa, setEtapa] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const etapasRef = useRef<(HTMLFieldSetElement | null)[]>([]);
@@ -177,7 +189,7 @@ export function FormCadastro({
   useEffect(() => {
     estadoRef.current = { nome, cpf, telefone, uf, cidade, bairro, cep, quantidades, precos, especificos };
     etapaRef.current = etapa;
-    bloqueioRascunho.current = !!mesclado || !!concluido || salvando;
+    bloqueioRascunho.current = !!mesclado || salvando;
   });
   useEffect(() => {
     const r = lerRascunho();
@@ -426,32 +438,20 @@ export function FormCadastro({
       setSalvando(false);
       return;
     }
-    const lista = Object.entries(anexos).flatMap(([tipoId, arquivos]) => arquivos.map((arquivo) => [tipoId, arquivo] as const));
-    const falhas: string[] = [];
-    for (const [k, [tipoId, arquivo]] of lista.entries()) {
-      try {
-        const res = await enviarAoDrive({ alunoId: r.alunoId, destino: "documento", tipoId, arquivo }, (passo) =>
-          setEnvio(`Enviando documento ${k + 1} de ${lista.length} · ${passo}`),
-        );
-        if (!res.ok) falhas.push(`${nomeTipo(tipoId)}: ${res.erro}`);
-      } catch {
-        falhas.push(`${nomeTipo(tipoId)}: falha no envio`);
-      }
-    }
-    setEnvio(null);
-    if (falhas.length) {
-      apagarRascunho();
-      setConcluido({ alunoId: r.alunoId, falhas });
-      return;
-    }
-    abrirFicha(r.alunoId);
+    // Documentos vão ao Drive em segundo plano (cartão no canto); a ficha abre na hora.
+    const lista = Object.entries(anexos).flatMap(([tipoId, arquivos]) =>
+      arquivos.map((arquivo) => ({ tipoId, nomeTipo: nomeTipo(tipoId), arquivo })),
+    );
+    enviarEmSegundoPlano(r.alunoId, nome.trim() || "Aluno", lista);
+    apagarRascunho();
+    router.push(`/alunos/${r.alunoId}?novo=1`);
+    aoSalvar();
   }
 
   // Ao sair da tela no meio do salvamento, volta ao normal (o rascunho continua preenchido).
   useLayoutEffect(() => {
     return () => {
       setSalvando(false);
-      setEnvio(null);
     };
   }, []);
 
@@ -498,23 +498,6 @@ export function FormCadastro({
   function avancar() {
     setAviso(null);
     if (etapaValida(etapa)) setEtapa((e) => Math.min(e + 1, ETAPAS.length - 1));
-  }
-
-  if (concluido) {
-    return (
-      <section className={`${painel} flex max-w-2xl flex-col gap-3`}>
-        <h1 className={tituloPagina}>Cadastro salvo</h1>
-        <p>Alguns documentos não foram enviados ao Drive e ficaram pendentes. Anexe-os pela ficha do aluno:</p>
-        <ul className="list-disc pl-5 text-perigo">
-          {concluido.falhas.map((f) => (
-            <li key={f}>{f}</li>
-          ))}
-        </ul>
-        <Link href={`/alunos/${concluido.alunoId}?novo=1`} className={`${botaoPrimario} self-start`}>
-          Abrir a ficha do aluno
-        </Link>
-      </section>
-    );
   }
 
   return (
@@ -957,7 +940,7 @@ export function FormCadastro({
             </label>
             <label className={rotulo}>
               Liberação do login
-              <CampoData key={versao} name="liberacao_login" defaultValue={valorRascunho("liberacao_login")} className={campo} />
+              <CampoData key={versao} name="liberacao_login" max={hojeISO()} defaultValue={valorRascunho("liberacao_login")} className={campo} />
             </label>
             <label className={rotulo}>
               Prazo mínimo de conclusão
@@ -1188,7 +1171,7 @@ export function FormCadastro({
             </button>
           ) : (
             <button key="salvar" type="submit" data-salvar="sim" disabled={salvando} className={botaoPrimario}>
-              {envio ?? (salvando ? "Salvando…" : mesclado ? "Salvar novo curso" : "Salvar cadastro")}
+              {salvando ? "Salvando…" : mesclado ? "Salvar novo curso" : "Salvar cadastro"}
             </button>
           )}
         </div>

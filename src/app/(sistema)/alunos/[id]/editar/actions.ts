@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
-import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
+import { cpfValido, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Database } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 import { lerComoConheceu } from "@/lib/como-conheceu";
@@ -97,7 +97,8 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
 
 export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<EstadoEdicao> {
   const matriculaId = id(fd, "matricula_id");
-  const status = opcao(fd, "status", Constants.public.Enums.matricula_status);
+  // Situação não se escolhe: só Trancado ou Cancelado. Fora isso, ela sai das datas de cada etapa (veja abaixo).
+  const especial = opcao(fd, "situacao_especial", ["normal", "trancado", "cancelado"] as const);
   const conclusao = data(fd, "data_conclusao");
   const retirada = data(fd, "data_retirada_certificado");
   const solicitado = data(fd, "certificado_solicitado_em");
@@ -107,17 +108,24 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   const prazoMin = data(fd, "prazo_min_conclusao");
   const prazoMax = data(fd, "prazo_max_conclusao");
 
-  if (!matriculaId || !status) return { erro: "Matrícula inválida." };
+  const liberacao = data(fd, "liberacao_login");
+  if (!matriculaId || !especial) return { erro: "Matrícula inválida." };
   if (!inicio) return { erro: "Informe a data do contrato." };
-  if ((status === "concluido" || status === "certificado_retirado") && !conclusao) {
-    return { erro: "Para marcar como concluído, informe a data de conclusão." };
+  // Etapas só depois de acontecerem: nenhuma data de etapa no futuro.
+  const hoje = hojeISO();
+  const futuras = (
+    [
+      [liberacao, "liberação do login"],
+      [conclusao, "conclusão"],
+      [solicitado, "certificado solicitado"],
+      [chegou, "certificado chegou"],
+      [retirada, "certificado retirado"],
+    ] as const
+  ).filter(([d]) => d && d > hoje);
+  if (futuras.length) {
+    return { erro: `A data de ${futuras.map(([, n]) => n).join(", ")} não pode ser depois de hoje. Preencha no dia em que acontecer.` };
   }
-  if (status === "certificado_retirado" && !retirada) {
-    return { erro: "Informe a data em que o certificado foi retirado." };
-  }
-  if (status !== "certificado_retirado" && retirada) {
-    return { erro: "Data de retirada preenchida: mude a situação para “Certificado retirado” ou apague a data." };
-  }
+  if (retirada && !conclusao) return { erro: "Para informar a retirada do certificado, informe também a conclusão." };
   if (conclusao && conclusao < inicio) return { erro: "A conclusão não pode ser antes do contrato." };
   if (retirada && conclusao && retirada < conclusao) return { erro: "A retirada não pode ser antes da conclusão." };
   if (solicitado && chegou && chegou < solicitado) return { erro: "O certificado não pode chegar antes de ser solicitado." };
@@ -126,6 +134,17 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     return { erro: "Período da plataforma: de 1 a 120 meses." };
   }
 
+  // Situação pelas datas: retirada → Certificado retirado; conclusão → Concluído; login liberado → Em curso.
+  const status =
+    especial !== "normal"
+      ? especial
+      : retirada
+        ? "certificado_retirado"
+        : conclusao
+          ? "concluido"
+          : liberacao
+            ? "em_curso"
+            : "matriculado";
   const dados: Database["public"]["Tables"]["matriculas"]["Update"] = {
     status,
     data_inicio: inicio,
@@ -140,7 +159,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     ...(fd.has("habilitacao_id") ? { habilitacao_id: id(fd, "habilitacao_id") } : {}),
     provas: opcao(fd, "provas", Constants.public.Enums.modalidade_prova),
     nivelamento: fd.get("nivelamento") === "on",
-    liberacao_login: data(fd, "liberacao_login"),
+    liberacao_login: liberacao,
     periodo_plataforma_meses: meses,
     prazo_min_conclusao: prazoMin,
     prazo_max_conclusao: prazoMax,

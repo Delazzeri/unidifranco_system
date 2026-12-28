@@ -146,7 +146,7 @@ async function Ficha({
   const docsEntregues = (tipos ?? []).filter((t) => entregues.has(t.id));
   const docsOutros = (tipos ?? []).filter((t) => !entregues.has(t.id));
   const drivePronto = driveConfigurado();
-  const fixos: DocumentoFixo[] = (["contrato", "reserva_vaga"] as const).flatMap((papel) => {
+  const fixos: DocumentoFixo[] = (["contrato"] as const).flatMap((papel) => {
     const t = (tipos ?? []).find((x) => x.papel === papel);
     return t ? [{ tipoId: t.id, papel, entregue: entregues.has(t.id) }] : [];
   });

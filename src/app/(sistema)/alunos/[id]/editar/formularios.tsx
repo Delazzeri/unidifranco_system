@@ -10,7 +10,7 @@ import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagam
 import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
 import { CampoSenha } from "@/components/campo-senha";
-import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone } from "@/lib/formatos";
+import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone, hojeISO } from "@/lib/formatos";
 import { botaoPrimario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -151,8 +151,10 @@ export function FormMatricula({
 }) {
   const [estado, acao, salvando] = useActionState(salvarMatricula, inicial);
   const opcoesCurso = habilitacoes.filter((h) => h.ativo || h.id === m.habilitacao_id);
-  const [status, setStatus] = useState(m.status);
-  const precisaConclusao = status === "concluido" || status === "certificado_retirado";
+  const [especial, setEspecial] = useState<"normal" | "trancado" | "cancelado">(
+    m.status === "trancado" || m.status === "cancelado" ? m.status : "normal",
+  );
+  const hoje = hojeISO();
 
   return (
     <form onSubmit={enviar(acao)} className={`${painel} flex flex-col gap-5`}>
@@ -176,45 +178,59 @@ export function FormMatricula({
 
       <fieldset className="flex flex-col gap-3 rounded-xl bg-fundo p-4">
         <legend className="sr-only">Situação</legend>
-        <span className="font-bold">Situação</span>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Situação da matrícula">
-          {(Object.keys(STATUS_MATRICULA) as (keyof typeof STATUS_MATRICULA)[]).map((s) => (
+        <p>
+          <span className="font-bold">Situação: </span>
+          {STATUS_MATRICULA[m.status].rotulo}
+        </p>
+        <p className="text-sm text-suave">
+          A situação muda sozinha pelas datas: liberação do login → Em curso; conclusão → Concluído; certificado retirado →
+          Certificado retirado. Cada data só pode ser preenchida no dia em que acontecer (nunca depois de hoje).
+        </p>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Trancar ou cancelar a matrícula">
+          {(
+            [
+              ["normal", "Segue as datas"],
+              ["trancado", "Trancado"],
+              ["cancelado", "Cancelado"],
+            ] as const
+          ).map(([v, r]) => (
             <label
-              key={s}
+              key={v}
               className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-semibold ${
-                status === s ? "border-marinho bg-marinho text-white" : "border-[#cfd7e4] bg-white"
+                especial === v ? "border-marinho bg-marinho text-white" : "border-[#cfd7e4] bg-white"
               }`}
             >
-              <input type="radio" name="status" value={s} checked={status === s} onChange={() => setStatus(s)} className="sr-only" />
-              {STATUS_MATRICULA[s].rotulo}
+              <input type="radio" name="situacao_especial" value={v} checked={especial === v} onChange={() => setEspecial(v)} className="sr-only" />
+              {r}
             </label>
           ))}
         </div>
-        {status === "cancelado" && (
+        {especial === "trancado" && (
+          <p className="text-sm text-alerta">Trancado: o curso fica parado. Para voltar, escolha “Segue as datas”.</p>
+        )}
+        {especial === "cancelado" && (
           <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado.</p>
         )}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label className={rotulo}>
-            Conclusão {precisaConclusao && "*"}
-            <CampoData name="data_conclusao" required={precisaConclusao} defaultValue={m.data_conclusao ?? ""} className={campo} />
+            Liberação do login
+            <CampoData name="liberacao_login" max={hoje} defaultValue={m.liberacao_login ?? ""} className={campo} />
+          </label>
+          <label className={rotulo}>
+            Conclusão
+            <CampoData name="data_conclusao" max={hoje} defaultValue={m.data_conclusao ?? ""} className={campo} />
           </label>
           <label className={rotulo}>
             Certificado solicitado
-            <CampoData name="certificado_solicitado_em" defaultValue={m.certificado_solicitado_em ?? ""} className={campo} />
+            <CampoData name="certificado_solicitado_em" max={hoje} defaultValue={m.certificado_solicitado_em ?? ""} className={campo} />
           </label>
           <label className={rotulo}>
             Certificado chegou
-            <CampoData name="certificado_chegou_em" defaultValue={m.certificado_chegou_em ?? ""} className={campo} />
+            <CampoData name="certificado_chegou_em" max={hoje} defaultValue={m.certificado_chegou_em ?? ""} className={campo} />
           </label>
           <label className={rotulo}>
-            Certificado retirado {status === "certificado_retirado" && "*"}
-            <CampoData
-              name="data_retirada_certificado"
-              required={status === "certificado_retirado"}
-              disabled={status !== "certificado_retirado"}
-              defaultValue={m.data_retirada_certificado ?? ""}
-              className={campo}
-            />
+            Certificado retirado
+            <CampoData name="data_retirada_certificado" max={hoje} defaultValue={m.data_retirada_certificado ?? ""} className={campo} />
           </label>
         </div>
       </fieldset>
@@ -251,10 +267,6 @@ export function FormMatricula({
         <label className={rotulo}>
           Acesso à plataforma (meses)
           <input name="periodo_plataforma_meses" type="number" min={1} max={120} defaultValue={m.periodo_plataforma_meses ?? ""} className={campo} />
-        </label>
-        <label className={rotulo}>
-          Liberação do login
-          <CampoData name="liberacao_login" defaultValue={m.liberacao_login ?? ""} className={campo} />
         </label>
         <label className={rotulo}>
           Prazo mínimo

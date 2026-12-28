@@ -7,7 +7,7 @@ import { enviarAoDrive } from "@/lib/drive-cliente";
 
 export type DocumentoFixo = {
   tipoId: string;
-  papel: "contrato" | "reserva_vaga";
+  papel: "contrato";
   entregue: boolean;
 };
 
@@ -17,18 +17,13 @@ const INFO = {
     obrigatorio: true,
     icone: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h3M14 18l1.5 1.5L19 16",
   },
-  reserva_vaga: {
-    rotulo: "Reserva de vaga",
-    obrigatorio: false,
-    icone: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16l2 2 4-4",
-  },
 } as const;
 
-// Ícones de contrato e reserva de vaga na coluna azul da ficha: verde = anexado,
-// vermelho = obrigatório faltando, cinza = opcional faltando. Tocar anexa direto na pasta do Drive.
+// Contrato no cartão azul da ficha, numa linha como os outros dados: ícone verde = anexado, vermelho = faltando.
+// Tocar anexa direto na pasta do Drive (aceita mais de um arquivo). A reserva de vaga fica só na aba Documentos.
 export function DocumentosFixos({ alunoId, itens, drivePronto }: { alunoId: string; itens: DocumentoFixo[]; drivePronto: boolean }) {
   return (
-    <div className="flex justify-center gap-6">
+    <div className="flex w-full flex-col gap-2">
       {itens.map((i) => (
         <IconeDocumento key={i.tipoId} alunoId={alunoId} item={i} drivePronto={drivePronto} />
       ))}
@@ -42,12 +37,8 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
   const [progresso, setProgresso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const info = INFO[item.papel];
-  const estado = item.entregue ? "anexado" : info.obrigatorio ? "pendente" : "não anexado";
-  const cor = item.entregue
-    ? "bg-sucesso text-white"
-    : info.obrigatorio
-      ? "bg-perigo text-white"
-      : "bg-[#dfe4ec] text-[#7d8799]";
+  const estado = item.entregue ? "anexado" : "falta anexar";
+  const cor = item.entregue ? "bg-sucesso" : info.obrigatorio ? "bg-perigo" : "bg-white/30";
 
   async function enviar(arquivos: File[]) {
     setErro(null);
@@ -67,7 +58,7 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
   }
 
   return (
-    <div className="flex w-24 flex-col items-center gap-1.5 text-center">
+    <div className="flex flex-col gap-1.5 text-left">
       <input
         ref={entrada}
         type="file"
@@ -86,13 +77,23 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
         onClick={() => entrada.current?.click()}
         aria-label={`${info.rotulo}: ${estado}. Anexar arquivo`}
         title={drivePronto ? `${info.rotulo}: ${estado}. Toque para anexar.` : "Google Drive não configurado"}
-        className={`flex h-14 w-14 items-center justify-center rounded-full ring-2 ring-white/70 transition-transform hover:scale-105 disabled:opacity-70 ${cor} ${progresso ? "animate-pulse" : ""}`}
+        className="group flex w-full items-center gap-3 rounded-xl bg-white/15 px-3 py-2.5 text-left text-white transition-colors hover:bg-white/25 disabled:opacity-70"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d={info.icone} />
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${cor} ${progresso ? "animate-pulse" : ""}`}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d={info.icone} />
+          </svg>
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block font-semibold">{info.rotulo}</span>
+          <span className="block text-sm text-[#d8e9f6]">
+            {progresso ? `Enviando ${progresso}` : item.entregue ? "Anexado" : "Falta anexar"}
+          </span>
+        </span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 opacity-80 group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
         </svg>
       </button>
-      <span className="text-sm leading-tight font-semibold">{progresso ? `Enviando ${progresso}` : info.rotulo}</span>
       {erro && (
         <span role="alert" className="rounded-md bg-white px-2 py-1 text-xs font-semibold text-perigo">
           {erro}

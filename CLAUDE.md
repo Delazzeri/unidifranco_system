@@ -376,6 +376,12 @@ PUSH_CRON_SEGREDO=
   "Relatório PDF" com escolha do mês gera na hora (`/dashboard/relatorio?mes=aaaa-mm`, sessão do usuário, RLS vale).
 - Ajustes de 28/12/2026: ícone do app com o chapéu maior; abas da ficha em 5 colunas no celular ("Docs"); valor das colunas do Dashboard centralizado na barra. Lista de alunos com "Ordenar por" (matrícula mais nova/antiga, nome A-Z/Z-A,
   polo, situação, prazo máximo; `?ordem=`, vale também para o Excel).
+- Ajustes de 29/12/2026: no cartão azul da ficha só o Contrato, numa linha como os outros dados (ícone verde anexado / vermelho
+  faltando, toque anexa); Reserva de vaga fica só na aba Documentos. Situação da matrícula não se escolhe (pedido
+  de 29/12/2026): na edição só "Segue as datas", "Trancado" ou "Cancelado"; fora isso sai das datas (liberação do login → em
+  curso, conclusão → concluído, retirada → certificado retirado). Datas de etapa nunca depois de hoje (cadastro e edição).
+  Cadastro: ao salvar abre a ficha na hora e os documentos vão ao Drive em segundo plano (`src/components/envios-fundo.tsx`,
+  montado no layout; cartão com andamento e falhas; o navegador pergunta antes de fechar a aba no meio do envio).
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

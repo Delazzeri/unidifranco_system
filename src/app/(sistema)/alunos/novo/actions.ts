@@ -6,7 +6,7 @@ import { obterPerfil } from "@/lib/auth/sessao";
 import { avisarNovoAluno } from "@/lib/push-eventos";
 import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
-import { cpfValido, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
+import { cpfValido, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Json } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 import { garantirPastaAluno, sincronizarDepois } from "@/lib/drive-aluno";
@@ -131,6 +131,10 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     plataforma_email: texto(fd, "plataforma_email", 150),
     plataforma_senha_cifrada: senhaCifrada,
   };
+  // A situação sai das datas: login só com data já chegada (futura não, preencha no dia).
+  if (comum.liberacao_login && comum.liberacao_login > hojeISO()) {
+    return { erro: "A liberação do login não pode ser depois de hoje. Deixe em branco e preencha no dia em que liberar." };
+  }
   const matriculas = cursos.map((curso_id, i) => ({
     ...comum,
     curso_id,
@@ -175,6 +179,18 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     if (error?.code === "P0002") return { erro: "O CPF não é o do aluno escolhido para mesclar." };
     if (error?.code === "23503") return { erro: "O curso específico não pertence ao curso escolhido." };
     return { erro: "Não foi possível salvar o cadastro. Tente de novo." };
+  }
+
+  // Login já liberado: o curso começou, então a matrícula nasce "em curso". As funções do banco sempre criam
+  // "matriculado"; só as novas deste cadastro mudam (as antigas de um aluno mesclado já passaram).
+  if (comum.liberacao_login) {
+    await supabase
+      .from("matriculas")
+      .update({ status: "em_curso" })
+      .eq("aluno_id", novoId)
+      .eq("status", "matriculado")
+      .eq("liberacao_login", comum.liberacao_login)
+      .gte("data_inicio", comum.data_inicio ?? hojeISO());
   }
 
   // As funções do banco não conhecem estes campos novos: grava logo depois (mesma sessão, RLS vale).
