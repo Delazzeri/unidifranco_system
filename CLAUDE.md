@@ -357,8 +357,11 @@ PUSH_CRON_SEGREDO=
   lembretes (tabela `lembretes`, migration `lembretes`: equipe lê e marca feito, só o autor apaga enquanto aberto; tipo
   "lembrete" no sino, criado pelo "+" do sino ou na ficha; feitos em Registros); Galeria de formandos em `/alunos/galeria`
   (só fotos de quem tem termo; imagens servidas pelo servidor em `/alunos/galeria/arquivo/[id]`, conferindo RLS).
-- Menu (pedido de 27/12/2026): abaixo de Registros vêm Galeria de formandos, Interessados, Ex-alunos e Indicações. No celular só
-  Interessados entra na barra; Ex-alunos e Indicações têm atalho no topo de Interessados.
+- Menu (pedido de 27/12/2026): abaixo de Registros vêm Galeria de formandos, Interessados, Ex-alunos e Indicações. No celular
+  (28/12/2026) a barra tem Alunos, Acompanhamento, Dashboard, Interessados e "Mais", que abre um painel com Ex-alunos,
+  Indicações, Galeria, Registros, Notificações e Configurações (`BarraCelular` em `src/components/menu-lateral.tsx`).
+  No computador (28/12/2026) o menu não rola: Configurações, Notificações e Sair ficam só com ícones no rodapé (recolhido, um
+  abaixo do outro; aberto, lado a lado com o nome no balão acima) e a altura dos itens acompanha a tela.
 - Etapa C feita (migration `interessados_ex_alunos_indicacoes`): `/interessados` (tabela `interessados`: equipe lê e altera,
   situação novo/conversa/matriculou/desistiu, "falar de novo em" vira aviso `interessado` no sino com WhatsApp; Feito tira a data;
   "Matricular" abre `/alunos/novo?interessado=` preenchido e, ao salvar, liga `aluno_id`); `/ex-alunos` (concluiu e não começou o

@@ -27,7 +27,7 @@ export function tourCompleto(nome: string): Passo[] {
       alvo: MENU,
       titulo: "Este é o menu",
       texto: "Cada desenho leva a uma parte do sistema. Pare o mouse em cima de um desenho para ver o nome dele.",
-      celular: "Ele fica aqui embaixo. Toque num desenho para mudar de tela.",
+      celular: "Ele fica aqui embaixo. Toque num desenho para mudar de tela.\n\nO último, Mais, abre as outras telas: ex-alunos, indicações, galeria, registros, notificações e configurações.",
     },
     {
       pagina: "/alunos",
@@ -73,13 +73,14 @@ export function tourCompleto(nome: string): Passo[] {
       titulo: "Registros",
       texto: "Tudo o que apareceu no sino fica guardado aqui: o que foi feito, quando e por quem. Também mostra o que está atrasado.",
       celular:
-        "Tudo o que apareceu no sino fica guardado aqui: o que foi feito, quando e por quem. No celular, chegue aqui pelo sino.",
+        "Tudo o que apareceu no sino fica guardado aqui: o que foi feito, quando e por quem. No celular, chegue aqui pelo botão Mais ou pelo sino.",
     },
     {
       pagina: "/configuracoes",
       alvo: '[data-tour="listas"]',
       titulo: "Configurações",
       texto: "Aqui ficam as opções que aparecem no cadastro: polos, vendedores, cursos. Só mexa quando precisar mudar uma opção.",
+      celular: "Aqui ficam as opções que aparecem no cadastro: polos, vendedores, cursos. Só mexa quando precisar mudar uma opção. No celular, chegue aqui pelo botão Mais.",
     },
     {
       alvo: '[data-tour="ajuda"]',

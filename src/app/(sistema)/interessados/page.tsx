@@ -23,11 +23,6 @@ export default function Page(props: PageProps<"/interessados">) {
       <div>
         <h1 className={tituloPagina}>Interessados</h1>
         <p className="text-suave">Quem perguntou e ainda não se matriculou. Ficam só aqui: não usam número de matrícula.</p>
-        {/* No celular, Ex-alunos e Indicações não cabem na barra: atalhos aqui. */}
-        <p className="mt-1 flex gap-4 text-sm font-semibold md:hidden">
-          <Link href="/ex-alunos" className="text-azul hover:underline">Ex-alunos →</Link>
-          <Link href="/indicacoes" className="text-azul hover:underline">Indicações →</Link>
-        </p>
       </div>
       <Suspense fallback={<EsqueletoLista resumo={false} />}>
         <Carregar searchParams={props.searchParams} />

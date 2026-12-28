@@ -4,11 +4,11 @@ import Image from "next/image";
 import { Avatar } from "@/components/avatar";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { sair } from "@/lib/auth/actions";
 import chapeu from "../../public/marca/chapeu.png";
 
-/** soComputador: fica fora da barra inferior do celular (lá o acesso é pelo sino). */
+/** soComputador: fica fora da barra inferior do celular (lá o acesso é pelo botão "Mais"). */
 type Item = { href: string; rotulo: string; curto: string; icone: string; soComputador?: boolean };
 
 // Ícones no estilo do Lucide (licença ISC).
@@ -101,11 +101,11 @@ function Icone({ d }: { d: string }) {
 }
 
 // Nome da seção ao lado do ícone, quando o menu está recolhido.
-function Dica({ texto }: { texto: string }) {
+function Dica({ texto, acima = false }: { texto: string; acima?: boolean }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#0b1033] px-3 py-1.5 text-sm font-semibold text-white opacity-0 shadow-lg transition-opacity md:block md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
+      className={`pointer-events-none absolute z-50 hidden whitespace-nowrap ${acima ? "bottom-full left-1/2 mb-2 -translate-x-1/2" : "left-full top-1/2 ml-3 -translate-y-1/2"} rounded-lg bg-[#0b1033] px-3 py-1.5 text-sm font-semibold text-white opacity-0 shadow-lg transition-opacity md:block md:group-hover:opacity-100 md:group-focus-visible:opacity-100`}
     >
       {texto}
     </span>
@@ -135,7 +135,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
         onClick={() => setAberto(false)}
         aria-current={ativo ? "page" : undefined}
         aria-label={aberto ? undefined : rotulo}
-        className={`group relative flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold md:h-11 md:w-auto md:shrink-0 md:flex-row md:gap-3 md:px-3.5 md:py-0 md:text-[15px] md:font-medium ${
+        className={`group relative flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold md:h-[clamp(2.25rem,5.5dvh,2.75rem)] md:w-auto md:shrink-0 md:flex-row md:gap-3 md:px-3.5 md:py-0 md:text-[15px] md:font-medium ${
           ativo ? "bg-white/12 text-white" : "text-[#aeb9e3] hover:bg-white/8 hover:text-white"
         } ${aberto ? "" : "md:justify-center md:px-0"} ${soComputador ? "max-md:hidden" : ""}`}
       >
@@ -146,12 +146,32 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
     );
   }
 
+  // Rodapé (Configurações, Notificações, Sair): só ícones. Recolhido, um abaixo do outro como os demais; aberto, lado a
+  // lado no pé do menu, com o nome no balão acima.
+  const classeRodape = `group relative flex h-[clamp(2.25rem,5.5dvh,2.75rem)] items-center justify-center rounded-xl ${aberto ? "flex-1" : "w-full"}`;
+  function linkRodape({ href, rotulo, icone }: Item) {
+    const ativo = hrefAtivo(pathname, [...PRINCIPAL, ...SISTEMA]) === href;
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={() => setAberto(false)}
+        aria-current={ativo ? "page" : undefined}
+        aria-label={rotulo}
+        className={`${classeRodape} ${ativo ? "bg-white/12 text-white" : "text-[#aeb9e3] hover:bg-white/8 hover:text-white"}`}
+      >
+        <Icone d={icone} />
+        <Dica texto={rotulo} acima={aberto} />
+      </Link>
+    );
+  }
+
   // Recolhido, o título vira só espaço (a linha divisória separa as seções).
   const titulo = (texto: string) =>
     aberto ? (
       <p className="hidden px-1 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7f8cc4] md:block">{texto}</p>
     ) : (
-      <span aria-hidden="true" className="hidden pt-3 md:block" />
+      <span aria-hidden="true" className="hidden pt-2 md:block" />
     );
 
   return (
@@ -208,28 +228,22 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
           </Link>
         </div>
 
-        {/* Aberto, com os nomes e títulos, o menu pode passar da altura da tela: só a parte Principal rola; Sistema
-            (Configurações, Notificações, Sair) fica sempre à vista embaixo.
-            Fechado não rola (a rolagem cortaria os balões com o nome ao lado dos ícones). */}
-        <div className={`contents md:flex md:min-h-0 md:flex-1 md:flex-col ${aberto ? "md:-mr-2 md:overflow-y-auto md:pr-2 md:[scrollbar-width:thin] md:[scrollbar-color:rgb(255_255_255/0.25)_transparent]" : ""}`}>
-        <div className="relative contents md:flex md:flex-col md:gap-1">
+        <div className="relative flex flex-col gap-0.5">
           {titulo("Principal")}
           {PRINCIPAL.map(link)}
         </div>
-        </div>
-        <div className="relative contents md:mt-2 md:flex md:shrink-0 md:flex-col md:gap-1 md:border-t md:border-white/10">
-          {titulo("Sistema")}
-          {SISTEMA.map(link)}
-          <form action={sair} className="hidden md:block">
+        <div
+          className={`relative mt-2 flex gap-0.5 border-t border-white/10 pt-2 ${aberto ? "mt-auto flex-row" : "flex-col"}`}
+        >
+          {SISTEMA.map(linkRodape)}
+          <form action={sair} className={aberto ? "flex flex-1" : ""}>
             <button
               type="submit"
-              aria-label={aberto ? undefined : "Sair"}
-              className={`group relative flex h-11 w-full items-center gap-3 rounded-xl text-[15px] font-medium text-[#aeb9e3] hover:bg-white/8 hover:text-white ${
-                aberto ? "px-3.5" : "justify-center"
-              }`}
+              aria-label="Sair"
+              className={`${classeRodape} w-full text-[#aeb9e3] hover:bg-white/8 hover:text-white`}
             >
               <Icone d={SAIR} />
-              {aberto ? <span>Sair</span> : <Dica texto="Sair" />}
+              <Dica texto="Sair" acima={aberto} />
             </button>
           </form>
         </div>
@@ -239,24 +253,45 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
   );
 }
 
-const CELULAR = [...PRINCIPAL, ...SISTEMA].filter((i) => !i.soComputador);
+// Celular: o que não está na barra fica no painel do botão "Mais", nesta ordem.
+const ORDEM_MAIS = ["/ex-alunos", "/indicacoes", "/alunos/galeria", "/registros", "/notificacoes", "/configuracoes"];
+const TODOS = [...PRINCIPAL, ...SISTEMA];
+const NO_MAIS = ORDEM_MAIS.flatMap((href) => TODOS.filter((i) => i.href === href));
+const NA_BARRA = TODOS.filter((i) => !ORDEM_MAIS.includes(i.href));
+const ICONE_MAIS = "M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z";
+const COLUNAS = NA_BARRA.length + 1;
 
 // Celular: barra branca flutuante (afastada das bordas e da área de gesto), só com ícones; o item ativo sobe num círculo encaixado num recorte da barra.
+// O último botão, "Mais", abre o painel com as outras telas e fica marcado quando uma delas está aberta.
 export function BarraCelular({ pathname }: { pathname: string }) {
-  const alvo = hrefAtivo(pathname, [...PRINCIPAL, ...SISTEMA]);
-  const exato = CELULAR.findIndex((i) => i.href === alvo);
-  const ativo = exato >= 0 ? exato : CELULAR.findIndex((i) => pathname.startsWith(`${i.href}/`));
-  const x = `${((ativo < 0 ? 0 : ativo) + 0.5) * (100 / CELULAR.length)}%`;
+  const painel = useRef<HTMLDialogElement>(null);
+  const [maisAberto, setMaisAberto] = useState(false);
+  const alvo = hrefAtivo(pathname, TODOS);
+  const maisAtivo = NO_MAIS.some((i) => i.href === alvo);
+  const ativo = maisAtivo ? NA_BARRA.length : NA_BARRA.findIndex((i) => i.href === alvo);
+  const x = `${((ativo < 0 ? 0 : ativo) + 0.5) * (100 / COLUNAS)}%`;
   const recorte = "radial-gradient(circle at var(--entalhe) 0, transparent 37px, #000 38px)";
   const estilo = {
     ...(ativo >= 0 ? { maskImage: recorte, WebkitMaskImage: recorte } : {}),
   } as CSSProperties;
 
+  // Fecha ao mudar de tela (inclusive pelo voltar do aparelho) e se a janela passar para o tamanho de computador.
+  useEffect(() => {
+    painel.current?.close();
+  }, [pathname]);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const fechar = () => painel.current?.close();
+    mq.addEventListener("change", fechar);
+    return () => mq.removeEventListener("change", fechar);
+  }, []);
+
   return (
+    <>
     <nav aria-label="Seções" className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)] md:hidden print:hidden" style={{ "--entalhe": x, transition: "--entalhe 300ms ease" } as CSSProperties}>
       <div className="rounded-[1.75rem] bg-white" style={estilo}>
-        <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${CELULAR.length}, minmax(0, 1fr))` }}>
-          {CELULAR.map((item, i) => (
+        <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${COLUNAS}, minmax(0, 1fr))` }}>
+          {NA_BARRA.map((item, i) => (
             <Link
               key={item.href}
               href={item.href}
@@ -273,6 +308,25 @@ export function BarraCelular({ pathname }: { pathname: string }) {
               )}
             </Link>
           ))}
+          <button
+            type="button"
+            aria-label="Mais telas"
+            aria-haspopup="dialog"
+            aria-expanded={maisAberto}
+            onClick={() => {
+              painel.current?.showModal();
+              setMaisAberto(true);
+            }}
+            className={`flex flex-col items-center justify-center gap-1 text-[#9aa3b8] active:text-marinho ${maisAtivo ? "justify-end pb-2.5" : ""}`}
+          >
+            {maisAtivo ? (
+              <span className="text-[11px] font-bold text-marinho">Mais</span>
+            ) : (
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d={ICONE_MAIS} />
+              </svg>
+            )}
+          </button>
         </div>
       </div>
       {ativo >= 0 && (
@@ -282,10 +336,51 @@ export function BarraCelular({ pathname }: { pathname: string }) {
           style={{ left: "var(--entalhe)" }}
         >
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d={CELULAR[ativo].icone} />
+            <path d={maisAtivo ? ICONE_MAIS : NA_BARRA[ativo].icone} />
           </svg>
         </span>
       )}
     </nav>
+
+    <dialog
+      ref={painel}
+      aria-labelledby="mais-titulo"
+      onClose={() => setMaisAberto(false)}
+      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none translate-y-0 overscroll-contain rounded-t-3xl bg-white transition-transform duration-200 backdrop:bg-marinho/30 starting:open:translate-y-full motion-reduce:transition-none md:hidden print:hidden"
+    >
+      <div className="px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="mais-titulo" className="font-titulo text-xl font-bold text-marinho">Mais</h2>
+          <button
+            type="button"
+            aria-label="Fechar"
+            onClick={() => painel.current?.close()}
+            className="-mr-2 flex size-11 items-center justify-center rounded-full text-suave active:bg-fundo"
+          >
+            <Icone d="M6 6l12 12M18 6 6 18" />
+          </button>
+        </div>
+        <nav aria-label="Mais telas" className="grid grid-cols-2 gap-3 min-[360px]:grid-cols-3">
+          {NO_MAIS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => painel.current?.close()}
+              aria-current={item.href === alvo ? "page" : undefined}
+              className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl px-1 py-3 text-center text-sm font-semibold leading-tight ${
+                item.href === alvo ? "bg-marinho text-white" : "bg-fundo text-marinho active:bg-borda"
+              }`}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d={item.icone} />
+              </svg>
+              {item.href === "/alunos/galeria" ? item.curto : item.rotulo}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </dialog>
+    </>
   );
 }

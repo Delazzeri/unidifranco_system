@@ -17,9 +17,6 @@ export default function Page(props: PageProps<"/alunos/galeria">) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/alunos" className="text-sm font-semibold text-azul hover:underline">
-            ← Alunos
-          </Link>
           <h1 className={tituloPagina}>Galeria de formandos</h1>
           <p className="text-suave">Só aparecem fotos de alunos com o termo de uso de imagem anexado: estas podem ir para as redes.</p>
         </div>
