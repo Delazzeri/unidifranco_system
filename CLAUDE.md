@@ -375,6 +375,9 @@ PUSH_CRON_SEGREDO=
   polo, situação, prazo máximo; `?ordem=`, vale também para o Excel).
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
+- Dados de TESTE criados em 28/12/2026 a pedido do usuário (apagar quando ele mandar): alunos "TESTE ..." matrículas 0005 a
+  0009 (formados, aparecem em Ex-alunos e na Galeria, com pastas, foto e termo no Drive) e 5 interessados "TESTE ...". Ao apagar:
+  excluir_aluno (leva a pasta do Drive), apagar os interessados e voltar a numeração para depois da maior matrícula real.
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).
 - Fase 4 (sino e Registros): WhatsApp com mensagem pronta, "Feito" indo para Registros, aviso atrasado em vermelho e o
