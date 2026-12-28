@@ -6,6 +6,8 @@ import { CampoData } from "@/components/campo-data";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { startTransition, useActionState, useState } from "react";
 import { salvarAluno, salvarMatricula, salvarPagamentos, type EstadoEdicao } from "./actions";
+import { revelarSenha } from "../actions";
+import { PedirSenhaAcesso } from "@/components/pedir-senha-acesso";
 import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagamentos";
 import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
@@ -302,21 +304,13 @@ export function FormMatricula({
         </label>
         <div className="flex flex-col gap-1.5">
           <label className={rotulo}>
-            {m.plataforma_senha_cifrada ? "Nova senha da plataforma" : "Senha da plataforma"}
-            <CampoSenha
-              name="plataforma_senha"
-              maxLength={200}
-              autoComplete="new-password"
-              placeholder={m.plataforma_senha_cifrada ? "Em branco mantém a atual" : ""}
-              className={campo}
-            />
+            Senha da plataforma
+            {m.plataforma_senha_cifrada ? (
+              <SenhaSalva matriculaId={m.id} />
+            ) : (
+              <CampoSenha name="plataforma_senha" maxLength={200} autoComplete="new-password" className={campo} />
+            )}
           </label>
-          {m.plataforma_senha_cifrada && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="remover_senha" className="h-4 w-4 accent-azul" />
-              Remover a senha salva
-            </label>
-          )}
         </div>
       </div>
 
@@ -349,5 +343,63 @@ export function FormPagamentos({
         {salvando ? "Salvando…" : "Salvar pagamento"}
       </button>
     </form>
+  );
+}
+
+// Senha já salva: aparece como pontinhos. Para ver ou trocar, o olho (ou tocar no campo) pede a senha de acesso de
+// quem está usando; o servidor confere, mostra a senha e dá a liberação que o salvar exige para trocá-la.
+function SenhaSalva({ matriculaId }: { matriculaId: string }) {
+  const [valor, setValor] = useState<string | null>(null);
+  const [liberacao, setLiberacao] = useState<string | null>(null);
+  const [ver, setVer] = useState(false);
+  const [pedindo, setPedindo] = useState(false);
+  const liberada = liberacao !== null;
+
+  return (
+    <span className="relative block">
+      <input
+        name={liberada ? "plataforma_senha" : undefined}
+        type={ver ? "text" : "password"}
+        maxLength={200}
+        autoComplete="new-password"
+        readOnly={!liberada}
+        value={valor ?? ""}
+        onChange={(e) => setValor(e.target.value)}
+        onClick={() => !liberada && setPedindo(true)}
+        placeholder="••••••••"
+        className={`${campo} pr-12! placeholder:text-tinta ${liberada ? "" : "cursor-pointer"}`}
+      />
+      {liberacao && <input type="hidden" name="plataforma_liberacao" value={liberacao} />}
+      <button
+        type="button"
+        onClick={() => (liberada ? setVer((v) => !v) : setPedindo(true))}
+        aria-label={ver ? "Ocultar senha" : "Mostrar senha"}
+        aria-pressed={ver}
+        className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-suave hover:bg-fundo hover:text-marinho"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          {ver ? (
+            <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10.4 10.4 0 0 1 12 5c6 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4M6.6 6.6C3.9 8.3 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+          ) : (
+            <>
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </>
+          )}
+        </svg>
+      </button>
+      <PedirSenhaAcesso
+        aberta={pedindo}
+        aoFechar={() => setPedindo(false)}
+        confirmar={async (senhaAcesso) => {
+          const r = await revelarSenha(matriculaId, senhaAcesso);
+          if (r.senha === null || !r.liberacao) return r.erro ?? "Não foi possível ler a senha.";
+          setValor(r.senha);
+          setLiberacao(r.liberacao);
+          setVer(true);
+          return null;
+        }}
+      />
+    </span>
   );
 }

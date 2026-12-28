@@ -4,14 +4,28 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado, moverParaLixeira } from "@/lib/google/drive";
-import { decifrarSenha } from "@/lib/cripto/plataforma";
+import { assinarLiberacao, decifrarSenha } from "@/lib/cripto/plataforma";
+import { conferirSenhaDoUsuario } from "@/lib/auth/conferir-senha";
 import { sincronizarDepois } from "@/lib/drive-aluno";
 
-// Mostra a senha da plataforma só quando alguém pede. A leitura passa pelo
-// RLS (usuário inativo não enxerga a matrícula, então não recebe nada).
-export async function revelarSenha(matriculaId: string): Promise<{ senha: string | null; erro?: string }> {
+// Mostra a senha da plataforma só quando alguém pede e confirma a própria senha de acesso ao sistema. A leitura
+// passa pelo RLS (usuário inativo não enxerga a matrícula). Junto vai a liberação para trocar a senha na edição.
+export async function revelarSenha(
+  matriculaId: string,
+  senhaAcesso: string,
+): Promise<{ senha: string | null; liberacao?: string; erro?: string }> {
   if (!/^[0-9a-f-]{36}$/i.test(matriculaId)) return { senha: null, erro: "Matrícula inválida." };
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { senha: null, erro: "Sessão expirada. Entre de novo." };
+  if (!user.identities?.some((i) => i.provider === "email")) {
+    return { senha: null, erro: "Sua conta entra só pelo Google e não tem senha. Crie uma senha em Meu perfil." };
+  }
+  if (!(await conferirSenhaDoUsuario(user.id, user.email, senhaAcesso))) {
+    return { senha: null, erro: "Senha incorreta." };
+  }
   const { data } = await supabase
     .from("matriculas")
     .select("plataforma_senha_cifrada")
@@ -19,7 +33,7 @@ export async function revelarSenha(matriculaId: string): Promise<{ senha: string
     .maybeSingle();
   if (!data?.plataforma_senha_cifrada) return { senha: null, erro: "Sem senha salva." };
   try {
-    return { senha: decifrarSenha(data.plataforma_senha_cifrada) };
+    return { senha: decifrarSenha(data.plataforma_senha_cifrada), liberacao: assinarLiberacao(matriculaId, user.id) };
   } catch {
     return { senha: null, erro: "Não foi possível ler a senha (chave do servidor diferente?)." };
   }

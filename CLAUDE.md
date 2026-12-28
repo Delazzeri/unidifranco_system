@@ -382,6 +382,10 @@ PUSH_CRON_SEGREDO=
   curso, conclusão → concluído, retirada → certificado retirado). Datas de etapa nunca depois de hoje (cadastro e edição).
   Cadastro: ao salvar abre a ficha na hora e os documentos vão ao Drive em segundo plano (`src/components/envios-fundo.tsx`,
   montado no layout; cartão com andamento e falhas; o navegador pergunta antes de fechar a aba no meio do envio).
+  Senha da plataforma do aluno (ficha e edição): ver ou trocar exige a senha de acesso de quem está usando
+  (`src/components/pedir-senha-acesso.tsx`; conferida no servidor por `src/lib/auth/conferir-senha.ts`, cliente sem cookies e sessão
+  encerrada; não conta como acesso). Revelar devolve uma liberação assinada (10 min, matrícula + usuário) que o salvar exige para
+  trocar a senha. Conta só com Google precisa criar senha no Perfil. Sem "remover a senha".
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

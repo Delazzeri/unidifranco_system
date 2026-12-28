@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 // Senha do aluno na plataforma de ensino: cifrada com AES-256-GCM antes de ir
 // ao banco. A chave (PLATAFORMA_CHAVE, 32 bytes em base64) só existe no
@@ -39,4 +39,26 @@ export function decifrarSenha(salvo: string): string {
     decifra.update(Buffer.from(dados, "base64")),
     decifra.final(),
   ]).toString("utf8");
+}
+
+// Liberação para trocar a senha de uma matrícula: dada depois que o usuário confirma a própria senha de acesso,
+// vale 10 minutos, só para essa matrícula e esse usuário. Formato: <expira em ms>.<hmac base64url>.
+const VALIDADE_LIBERACAO = 10 * 60 * 1000;
+
+function assinatura(matriculaId: string, usuarioId: string, expira: number): string {
+  return createHmac("sha256", chave()).update(`liberacao:${matriculaId}:${usuarioId}:${expira}`).digest("base64url");
+}
+
+export function assinarLiberacao(matriculaId: string, usuarioId: string): string {
+  const expira = Date.now() + VALIDADE_LIBERACAO;
+  return `${expira}.${assinatura(matriculaId, usuarioId, expira)}`;
+}
+
+export function conferirLiberacao(token: string, matriculaId: string, usuarioId: string): boolean {
+  const [texto, sinal] = token.split(".");
+  const expira = Number(texto);
+  if (!Number.isFinite(expira) || expira < Date.now() || !sinal) return false;
+  const esperado = Buffer.from(assinatura(matriculaId, usuarioId, expira));
+  const recebido = Buffer.from(sinal);
+  return esperado.length === recebido.length && timingSafeEqual(esperado, recebido);
 }

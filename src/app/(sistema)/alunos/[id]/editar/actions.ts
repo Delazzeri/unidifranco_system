@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
+import { cifrarSenha, conferirLiberacao, plataformaConfigurada } from "@/lib/cripto/plataforma";
 import { cpfValido, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Database } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
@@ -167,16 +167,24 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     plataforma_email: texto(fd, "plataforma_email", 150),
   };
 
-  // Senha: em branco mantém a atual; "remover" apaga; nova é cifrada.
+  // Senha: em branco mantém a atual; nova é cifrada. Trocar uma senha já salva exige a liberação dada ao confirmar
+  // a própria senha de acesso (vale 10 minutos, só para esta matrícula e este usuário).
   const novaSenha = String(fd.get("plataforma_senha") ?? "");
-  if (fd.get("remover_senha") === "on") {
-    dados.plataforma_senha_cifrada = null;
-  } else if (novaSenha) {
+  const supabase = await createClient();
+  if (novaSenha) {
     if (!plataformaConfigurada()) return { erro: "Chave de cifra não configurada no servidor." };
+    const { data: atual } = await supabase.from("matriculas").select("plataforma_senha_cifrada").eq("id", matriculaId).maybeSingle();
+    if (atual?.plataforma_senha_cifrada) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user || !conferirLiberacao(String(fd.get("plataforma_liberacao") ?? ""), matriculaId, user.id)) {
+        return { erro: "Para trocar a senha da plataforma, clique no olho e confirme a sua senha de acesso (vale 10 minutos)." };
+      }
+    }
     dados.plataforma_senha_cifrada = cifrarSenha(novaSenha.slice(0, 200));
   }
 
-  const supabase = await createClient();
   const { data: salva, error } = await supabase
     .from("matriculas")
     .update(dados)
