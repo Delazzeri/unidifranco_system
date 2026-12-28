@@ -968,7 +968,7 @@ function FormCadastroInterno({
               </label>
               <label className={rotulo}>
                 Senha de acesso
-                <CampoSenha name="plataforma_senha" maxLength={200} autoComplete="new-password" className={campo} />
+                <CampoSenha name="plataforma_senha" maxLength={200} semSalvar className={campo} />
               </label>
             </div>
           </div>

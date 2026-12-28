@@ -2,6 +2,7 @@
 
 import { useActionState, useRef } from "react";
 import { excluirAluno, type EstadoExclusao } from "./actions";
+import { propsSemSalvar } from "@/components/campo-senha";
 import { botaoSecundario, campo, rotulo } from "@/components/estilos";
 
 export function ExcluirAluno({ alunoId, nome }: { alunoId: string; nome: string }) {
@@ -37,7 +38,7 @@ export function ExcluirAluno({ alunoId, nome }: { alunoId: string; nome: string 
           </p>
           <label className={rotulo}>
             Senha de exclusão
-            <input name="senha" type="password" required autoComplete="off" className={campo} />
+            <input name="senha" required {...propsSemSalvar(true)} className={campo} />
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" name="confirmo" required className="h-4 w-4 accent-perigo" />

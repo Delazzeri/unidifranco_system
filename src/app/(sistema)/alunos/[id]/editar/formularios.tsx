@@ -11,7 +11,7 @@ import { PedirSenhaAcesso } from "@/components/pedir-senha-acesso";
 import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagamentos";
 import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
-import { CampoSenha } from "@/components/campo-senha";
+import { CampoSenha, propsSemSalvar } from "@/components/campo-senha";
 import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone, hojeISO } from "@/lib/formatos";
 import { botaoPrimario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import type { Database } from "@/lib/supabase/database.types";
@@ -308,7 +308,7 @@ export function FormMatricula({
             {m.plataforma_senha_cifrada ? (
               <SenhaSalva matriculaId={m.id} />
             ) : (
-              <CampoSenha name="plataforma_senha" maxLength={200} autoComplete="new-password" className={campo} />
+              <CampoSenha name="plataforma_senha" maxLength={200} semSalvar className={campo} />
             )}
           </label>
         </div>
@@ -359,9 +359,8 @@ function SenhaSalva({ matriculaId }: { matriculaId: string }) {
     <span className="relative block">
       <input
         name={liberada ? "plataforma_senha" : undefined}
-        type={ver ? "text" : "password"}
+        {...propsSemSalvar(!ver)}
         maxLength={200}
-        autoComplete="new-password"
         readOnly={!liberada}
         value={valor ?? ""}
         onChange={(e) => setValor(e.target.value)}

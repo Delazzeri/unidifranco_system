@@ -62,7 +62,7 @@ export function PedirSenhaAcesso({
         <p className="text-[15px] text-suave">
           Para ver ou alterar a senha do aluno na plataforma, digite a senha que você usa para entrar no sistema.
         </p>
-        {aberta && <CampoSenha name="senha_acesso" required autoFocus autoComplete="current-password" aria-label="Sua senha de acesso" className={campo} />}
+        {aberta && <CampoSenha name="senha_acesso" required autoFocus semSalvar aria-label="Sua senha de acesso" className={campo} />}
         {erro && (
           <p role="alert" className="text-sm font-semibold text-perigo">
             {erro}

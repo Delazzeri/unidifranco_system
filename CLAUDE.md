@@ -386,6 +386,8 @@ PUSH_CRON_SEGREDO=
   (`src/components/pedir-senha-acesso.tsx`; conferida no servidor por `src/lib/auth/conferir-senha.ts`, cliente sem cookies e sessão
   encerrada; não conta como acesso). Revelar devolve uma liberação assinada (10 min, matrícula + usuário) que o salvar exige para
   trocar a senha. Conta só com Google precisa criar senha no Perfil. Sem "remover a senha".
+  Campos de senha dentro do sistema (senha da plataforma, confirmação, senha de exclusão) são texto com pontinhos
+  (`CampoSenha semSalvar` / `propsSemSalvar`): o navegador não oferece salvar. Login e troca da própria senha no Perfil continuam senha normal.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
