@@ -104,11 +104,14 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
   return (
     <div ref={caixa} className="relative flex items-center">
       {balao && (
-        <div className="absolute top-full right-0 z-40 mt-2 flex items-center md:top-1/2 md:right-12 md:mt-0 md:-translate-y-1/2">
+        // Celular: preso às bordas da tela, logo abaixo do cabeçalho (o sino não fica no canto, então ancorado nele o
+        // texto longo saía pela esquerda). Computador: à esquerda do sino.
+        <div className="fixed inset-x-3 top-[4.5rem] z-40 flex justify-end md:absolute md:inset-x-auto md:top-1/2 md:right-12 md:-translate-y-1/2">
+          <div className="relative flex min-w-0 max-w-full items-center">
           <button
             type="button"
             onClick={() => abrir(balao.chave)}
-            className={`flex max-w-[calc(100vw-2rem)] md:max-w-[22rem] items-center gap-2 rounded-full py-2 ${balao.atraso > 0 ? "bg-perigo hover:bg-[#962020]" : "bg-marinho hover:bg-azul"} pr-3 pl-3.5 text-left text-sm font-bold tracking-wide text-white uppercase shadow-[0_8px_24px_rgb(0_23_128/0.3)]`}
+            className={`flex min-w-0 max-w-full md:max-w-[22rem] items-center gap-2 rounded-full py-2 ${balao.atraso > 0 ? "bg-perigo hover:bg-[#962020]" : "bg-marinho hover:bg-azul"} pr-3 pl-3.5 text-left text-sm font-bold tracking-wide text-white uppercase shadow-[0_8px_24px_rgb(0_23_128/0.3)]`}
           >
             <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#ffcf5c]" />
             <span className="truncate">{balao.atraso > 0 ? `Atrasado: ${balao.titulo}` : balao.titulo}</span>
@@ -122,6 +125,7 @@ export function Sino({ avisos, total, usuarioId }: { avisos: Aviso[]; total: num
           >
             ×
           </button>
+          </div>
         </div>
       )}
 
