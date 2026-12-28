@@ -1,10 +1,22 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import { diasAte, somenteDigitos, type StatusMatricula } from "@/lib/formatos";
+import { STATUS_MATRICULA, diasAte, somenteDigitos, type StatusMatricula } from "@/lib/formatos";
 
 // Lista de alunos com os mesmos filtros da tela; usada pela página e pela exportação para Excel.
 
-export type Filtros = { q?: string; situacao?: string; polo?: string; pendentes?: string };
+export type Filtros = { q?: string; situacao?: string; polo?: string; pendentes?: string; ordem?: Ordem };
+
+/** Ordens da lista de alunos (a primeira é a padrão). */
+export const ORDENS = {
+  "matricula-desc": "Matrícula: mais nova primeiro",
+  "matricula-asc": "Matrícula: mais antiga primeiro",
+  nome: "Nome: A a Z",
+  "nome-desc": "Nome: Z a A",
+  polo: "Polo",
+  situacao: "Situação",
+  prazo: "Prazo máximo mais perto",
+} as const;
+export type Ordem = keyof typeof ORDENS;
 
 const ATIVOS: StatusMatricula[] = ["matriculado", "em_curso"];
 
@@ -18,6 +30,7 @@ export function lerFiltros(valor: (chave: string) => string | undefined): Filtro
     situacao: valor("situacao"),
     polo: valor("polo"),
     pendentes: valor("pendentes"),
+    ordem: (Object.keys(ORDENS) as Ordem[]).find((o) => o === valor("ordem") && o !== "matricula-desc"),
   };
 }
 
@@ -58,7 +71,31 @@ export function prazoPerto(a: AlunoDaLista) {
   return !!a.prazo && diasAte(a.prazo) <= 30;
 }
 
+const ORDEM_SITUACAO = Object.keys(STATUS_MATRICULA) as StatusMatricula[];
+const porNome = (a: AlunoDaLista, b: AlunoDaLista) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" });
+
+function ordenar(lista: AlunoDaLista[], ordem: Ordem = "matricula-desc") {
+  // Situação do aluno com várias matrículas: a que vem primeiro (matriculado antes de concluído...).
+  const situacao = (a: AlunoDaLista) => Math.min(...a.statuses.map((s) => ORDEM_SITUACAO.indexOf(s)), 99);
+  const polo = (a: AlunoDaLista) => a.matriculas.map((m) => m.polo?.nome).filter((p): p is string => !!p).sort()[0] ?? "\uffff";
+  const comparar: Record<Ordem, (a: AlunoDaLista, b: AlunoDaLista) => number> = {
+    "matricula-desc": (a, b) => b.matricula_numero - a.matricula_numero,
+    "matricula-asc": (a, b) => a.matricula_numero - b.matricula_numero,
+    nome: porNome,
+    "nome-desc": (a, b) => porNome(b, a),
+    polo: (a, b) => polo(a).localeCompare(polo(b), "pt-BR") || porNome(a, b),
+    situacao: (a, b) => situacao(a) - situacao(b) || porNome(a, b),
+    // Sem prazo (concluídos, cancelados...) vão para o fim.
+    prazo: (a, b) => (a.prazo ?? "9999").localeCompare(b.prazo ?? "9999") || porNome(a, b),
+  };
+  return [...lista].sort(comparar[ordem]);
+}
+
 export function filtrarAlunos(lista: AlunoDaLista[], filtros: Filtros) {
+  return ordenar(filtrarSemOrdem(lista, filtros), filtros.ordem);
+}
+
+function filtrarSemOrdem(lista: AlunoDaLista[], filtros: Filtros) {
   const termo = filtros.q?.toLocaleLowerCase("pt-BR");
   const digitos = filtros.q ? somenteDigitos(filtros.q) : "";
   return lista.filter((a) => {

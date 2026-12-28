@@ -7,7 +7,8 @@ import { FiltrosCelular } from "@/components/filtros-celular";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { STATUS_MATRICULA, formatarData, numeroMatricula, type StatusMatricula } from "@/lib/formatos";
-import { carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, primeiro, type AlunoDaLista, type Filtros } from "./lista";
+import { ORDENS, carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, primeiro, type AlunoDaLista, type Filtros, type Ordem } from "./lista";
+import { OrdenarLista } from "./ordenar";
 import { BotaoExportar } from "@/components/botao-exportar";
 import { Dica, Icone } from "@/components/dica";
 import {
@@ -90,7 +91,7 @@ async function ListaAlunos({
       />
       <nav aria-label="Filtros de alunos" className={`flex gap-1 overflow-x-auto max-lg:hidden rounded-2xl bg-white p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
         <span className="hidden px-3 pb-1 text-xs font-bold tracking-wider text-suave lg:block">SITUAÇÃO</span>
-        <Link href={link({ q: filtros.q }, {})} className={`${subMenuItem} shrink-0 gap-3 ${!filtros.situacao && !filtros.polo && !filtros.pendentes ? subMenuAtivo : ""}`}>
+        <Link href={link({ q: filtros.q, ordem: filtros.ordem }, {})} className={`${subMenuItem} shrink-0 gap-3 ${!filtros.situacao && !filtros.polo && !filtros.pendentes ? subMenuAtivo : ""}`}>
           Todos <span className="text-sm opacity-70">{lista.length}</span>
         </Link>
         {(Object.keys(STATUS_MATRICULA) as StatusMatricula[]).map((s) => (
@@ -144,7 +145,7 @@ async function ListaAlunos({
         </div>
 
         <section className={`${painel} grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-7`} aria-label="Resumo">
-          <Contador valor={lista.length} cor="bg-azul-claro text-azul" texto="alunos" destaque="cadastrados" href="/alunos" />
+          <Contador valor={contagemStatus.em_curso} cor="bg-azul-claro text-azul" texto="alunos" destaque="em curso" href={link({}, { situacao: "em_curso" })} />
           <Contador valor={comPendencia.length} cor="bg-alerta-claro text-alerta" texto="com documentos" destaque="pendentes" href={link({}, { pendentes: "1" })} />
           <Contador valor={comPrazoPerto.length} cor="bg-perigo-claro text-perigo" texto="prazo máximo" destaque="em 30 dias" />
           <Contador valor={paraRetirar.length} cor="bg-sucesso-claro text-sucesso" texto="certificados" destaque="para retirar" />
@@ -157,6 +158,7 @@ async function ListaAlunos({
         >
           {filtros.situacao && <input type="hidden" name="situacao" value={filtros.situacao} />}
           {filtros.polo && <input type="hidden" name="polo" value={filtros.polo} />}
+          {filtros.ordem && <input type="hidden" name="ordem" value={filtros.ordem} />}
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-suave" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
@@ -175,6 +177,21 @@ async function ListaAlunos({
             Buscar
           </button>
         </Form>
+
+        {lista.length > 0 && (
+          <div className="-mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className="text-sm text-suave">
+              {filtrada.length} {filtrada.length === 1 ? "aluno" : "alunos"}
+            </span>
+            <OrdenarLista
+              atual={link(filtros, {})}
+              opcoes={(Object.keys(ORDENS) as Ordem[]).map((o) => ({
+                rotulo: ORDENS[o],
+                href: link(filtros, { ordem: o === "matricula-desc" ? undefined : o }),
+              }))}
+            />
+          </div>
+        )}
 
         <section className={`${painel} p-2 md:overflow-x-auto`}>
           {filtrada.length === 0 ? (

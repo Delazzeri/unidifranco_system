@@ -82,7 +82,11 @@ export async function enviarTeste(): Promise<Resultado> {
 
   // As chaves dos aparelhos não são lidas pela API: o servidor busca só os aparelhos deste usuário.
   const admin = createAdminClient();
-  const { data: aparelhos } = await admin.from("push_inscricoes").select("id, endpoint, p256dh, auth").eq("usuario_id", id);
+  const { data: aparelhos, error } = await admin.from("push_inscricoes").select("id, endpoint, p256dh, auth").eq("usuario_id", id);
+  if (error) {
+    console.error("push teste: falha ao ler aparelhos", error.code);
+    return { erro: "O servidor não conseguiu ler os aparelhos. Avise o suporte." };
+  }
   if (!aparelhos?.length) return { erro: "Nenhum aparelho ativado." };
 
   const hoje = hojeISO();

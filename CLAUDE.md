@@ -29,6 +29,9 @@ use os nomes, "donos" ou "equipe".
 - Schema só muda por migration em `supabase/migrations/`.
 - Funções de gatilho sem EXECUTE para anon/authenticated (gatilho dispara sem isso); `usuario_ativo()` só para
   authenticated (migration `fase1_permissoes_funcoes`, 26/12/2026). Função nova de gatilho: revogar também.
+- Neste projeto tabela nova não dá permissão automática nem ao `service_role` (chave secreta do servidor). Tabela que o
+  servidor lê ou grava (backup, push, acessos, relatório) precisa de grant explícito para `service_role`, só do que ele usa
+  (migration `permissoes_servidor`, 28/12/2026: antes disso push, acessos e backup nunca tinham funcionado em produção).
 - Dados reais de alunos nunca em seeds, testes ou logs.
 - Datas exibidas em dd/mm/aaaa, fuso America/Sao_Paulo. CPF salvo só com números.
 
@@ -368,8 +371,8 @@ PUSH_CRON_SEGREDO=
   dia 1º às 12h UTC (9h de Brasília) chama `/api/relatorio` (mesmo `PUSH_CRON_SEGREDO`): gera o do mês anterior, grava na pasta
   `RELATÓRIOS` do Drive, registra em `relatorios` (um certo por mês) e manda push "Relatório do mês pronto". No Dashboard,
   "Relatório PDF" com escolha do mês gera na hora (`/dashboard/relatorio?mes=aaaa-mm`, sessão do usuário, RLS vale).
-- Ajustes de 28/12/2026: ícone do app com o chapéu maior; resumo de Alunos mostra "alunos cadastrados" (total) no lugar de
-  "em curso"; abas da ficha em 5 colunas no celular ("Docs"); valor das colunas do Dashboard centralizado na barra.
+- Ajustes de 28/12/2026: ícone do app com o chapéu maior; abas da ficha em 5 colunas no celular ("Docs"); valor das colunas do Dashboard centralizado na barra. Lista de alunos com "Ordenar por" (matrícula mais nova/antiga, nome A-Z/Z-A,
+  polo, situação, prazo máximo; `?ordem=`, vale também para o Excel).
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
