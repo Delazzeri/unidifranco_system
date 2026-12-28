@@ -130,8 +130,8 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   if (retirada && conclusao && retirada < conclusao) return { erro: "A retirada não pode ser antes da conclusão." };
   if (solicitado && chegou && chegou < solicitado) return { erro: "O certificado não pode chegar antes de ser solicitado." };
   if (prazoMin && prazoMax && prazoMax < prazoMin) return { erro: "O prazo máximo precisa ser depois do mínimo." };
-  if (meses !== null && (!Number.isInteger(meses) || meses < 1 || meses > 120)) {
-    return { erro: "Período da plataforma: de 1 a 120 meses." };
+  if (meses !== null && (!Number.isInteger(meses) || meses < 0 || meses > 120)) {
+    return { erro: "Período da plataforma: de 0 a 120 meses (0 = sem acesso, prova única)." };
   }
 
   // Situação pelas datas: retirada → Certificado retirado; conclusão → Concluído; login liberado → Em curso.

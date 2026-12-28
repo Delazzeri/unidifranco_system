@@ -268,7 +268,7 @@ export function FormMatricula({
         </label>
         <label className={rotulo}>
           Acesso à plataforma (meses)
-          <input name="periodo_plataforma_meses" type="number" min={1} max={120} defaultValue={m.periodo_plataforma_meses ?? ""} className={campo} />
+          <input name="periodo_plataforma_meses" type="number" min={0} max={120} defaultValue={m.periodo_plataforma_meses ?? ""} className={campo} />
         </label>
         <label className={rotulo}>
           Prazo mínimo

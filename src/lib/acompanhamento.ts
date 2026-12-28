@@ -104,7 +104,8 @@ export function calcularPendencias(
       add("documentos", m, `Falta: ${faltando.join(", ")}`, 50, m.data_inicio);
     }
 
-    if (m.status === "matriculado" && !m.liberacao_login) {
+    // 0 meses de plataforma = prova única, sem login para liberar.
+    if (m.status === "matriculado" && !m.liberacao_login && m.periodo_plataforma_meses !== 0) {
       add("liberar_login", m, `Matriculado em ${br(m.data_inicio)}, login ainda não liberado`, 40 + Math.max(0, 30 - dias(m.data_inicio, hoje)), m.data_inicio, "liberar_login");
     }
 

@@ -388,6 +388,12 @@ PUSH_CRON_SEGREDO=
   trocar a senha. Conta só com Google precisa criar senha no Perfil. Sem "remover a senha".
   Campos de senha dentro do sistema (senha da plataforma, confirmação, senha de exclusão) são texto com pontinhos
   (`CampoSenha semSalvar` / `propsSemSalvar`): o navegador não oferece salvar. Login e troca da própria senha no Perfil continuam senha normal.
+  Ficha, documentos entregues: só o certinho verde à vista (no fim da linha); ver, lixeira e enviar mais um aparecem ao passar
+  o mouse ou, no celular, ao tocar na linha.
+  Acesso à plataforma aceita 0 meses (prova única, sem plataforma; migration `plataforma_meses_zero`): ficha mostra "Sem acesso" e o
+  Acompanhamento não pede "Liberar login" para essas matrículas.
+  Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
+  nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

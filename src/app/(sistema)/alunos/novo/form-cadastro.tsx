@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { buscarAlunoPorCpf, cadastrarAluno, dadosParaMesclar, type DadosMesclar } from "./actions";
 import { enviarEmSegundoPlano } from "@/components/envios-fundo";
+import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
 import { EditorPagamentos } from "@/components/editor-pagamentos";
@@ -936,7 +937,7 @@ function FormCadastroInterno({
             </label>
             <label className={rotulo}>
               Acesso à plataforma (meses) *
-              <input name="periodo_plataforma_meses" type="number" required min={1} max={120} inputMode="numeric" className={campo} />
+              <input name="periodo_plataforma_meses" type="number" required min={0} max={120} inputMode="numeric" className={campo} />
             </label>
             <label className={rotulo}>
               Liberação do login
@@ -1060,6 +1061,7 @@ function FormCadastroInterno({
                       ) : escolhido ? (
                         <ArquivoEscolhido
                           rotulo={`${nomeTipo(escolhido)}: ${descreverArquivos(anexos[escolhido])}`}
+                          documento={nomeTipo(escolhido)}
                           aoTirar={() => tirarAnexo(escolhido)}
                           aoSomar={(l) => anexar(escolhido, l)}
                         />
@@ -1080,7 +1082,7 @@ function FormCadastroInterno({
                               ))}
                             </select>
                           )}
-                          <EscolherArquivo aoEscolher={(l) => anexar(tipoAtual, l)} />
+                          <EscolherArquivo aoEscolher={(l) => anexar(tipoAtual, l)} documento={nomeTipo(tipoAtual)} />
                         </span>
                       )}
                     </li>
@@ -1101,11 +1103,12 @@ function FormCadastroInterno({
                         {anexos[t.id]?.length ? (
                           <ArquivoEscolhido
                             rotulo={descreverArquivos(anexos[t.id])}
+                            documento={t.nome}
                             aoTirar={() => tirarAnexo(t.id)}
                             aoSomar={(l) => anexar(t.id, l)}
                           />
                         ) : (
-                          <EscolherArquivo aoEscolher={(l) => anexar(t.id, l)} />
+                          <EscolherArquivo aoEscolher={(l) => anexar(t.id, l)} documento={t.nome} />
                         )}
                       </li>
                     ))}
@@ -1184,8 +1187,19 @@ function descreverArquivos(lista: File[]) {
   return lista.length === 1 ? lista[0].name : `${lista.length} arquivos`;
 }
 
-function EscolherArquivo({ aoEscolher, rotulo = "Anexar" }: { aoEscolher: (arquivos: File[]) => void; rotulo?: string }) {
+// Etapa Documentos: só ícones, como na ficha. Seta = anexar (ou mais um arquivo), lixeira = tirar o que foi escolhido,
+// certinho = anexado (os nomes dos arquivos ficam no balão).
+function EscolherArquivo({
+  aoEscolher,
+  documento,
+  mais = false,
+}: {
+  aoEscolher: (arquivos: File[]) => void;
+  documento: string;
+  mais?: boolean;
+}) {
   const entrada = useRef<HTMLInputElement>(null);
+  const texto = mais ? "Anexar mais um arquivo" : "Anexar arquivo";
   return (
     <>
       <input
@@ -1200,27 +1214,44 @@ function EscolherArquivo({ aoEscolher, rotulo = "Anexar" }: { aoEscolher: (arqui
           e.target.value = "";
         }}
       />
-      <button
-        type="button"
-        onClick={() => entrada.current?.click()}
-        className="rounded-lg px-2.5 py-1.5 font-semibold text-azul hover:bg-azul-claro"
-      >
-        {rotulo}
-      </button>
+      <Dica texto={texto}>
+        <button type="button" onClick={() => entrada.current?.click()} aria-label={`${texto}: ${documento}`} className={botaoIconeLista}>
+          <Icone d={ICONES.enviar} />
+        </button>
+      </Dica>
     </>
   );
 }
 
-function ArquivoEscolhido({ rotulo, aoTirar, aoSomar }: { rotulo: string; aoTirar: () => void; aoSomar: (arquivos: File[]) => void }) {
+function ArquivoEscolhido({
+  rotulo,
+  documento,
+  aoTirar,
+  aoSomar,
+}: {
+  rotulo: string;
+  documento: string;
+  aoTirar: () => void;
+  aoSomar: (arquivos: File[]) => void;
+}) {
   return (
-    <span className="flex min-w-0 items-center gap-3">
-      <span className="truncate font-semibold text-sucesso" title={rotulo}>
-        ✓ {rotulo}
-      </span>
-      <EscolherArquivo aoEscolher={aoSomar} rotulo="+ Arquivo" />
-      <button type="button" onClick={aoTirar} className="shrink-0 text-sm font-semibold text-perigo hover:underline">
-        Tirar
-      </button>
+    <span className="flex shrink-0 items-center gap-1">
+      <EscolherArquivo aoEscolher={aoSomar} documento={documento} mais />
+      <Dica texto="Tirar o arquivo">
+        <button
+          type="button"
+          onClick={aoTirar}
+          aria-label={`Tirar o arquivo de ${documento}`}
+          className="flex h-9 w-9 items-center justify-center rounded-full text-perigo hover:bg-perigo-claro focus-visible:outline-2 focus-visible:outline-perigo"
+        >
+          <Icone d={ICONES.lixeira} />
+        </button>
+      </Dica>
+      <Dica texto={rotulo} lado="esquerda">
+        <span tabIndex={0} aria-label={`Anexado: ${rotulo}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso">
+          <Icone d={ICONES.certo} />
+        </span>
+      </Dica>
     </span>
   );
 }

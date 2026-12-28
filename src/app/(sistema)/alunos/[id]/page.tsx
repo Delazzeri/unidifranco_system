@@ -294,7 +294,7 @@ async function Ficha({
                 <Linha rotulo="Contrato" valor={formatarData(m.data_inicio)} />
                 <Linha rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
                 <Linha rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
-                <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+                <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
                 {(m.plataforma_email || m.plataforma_senha_cifrada) && (
                   <div className="mt-2 flex flex-col gap-2 rounded-xl bg-fundo p-3">
                     <b className="text-sm">Login na plataforma</b>
@@ -426,36 +426,39 @@ async function Ficha({
                     const doc = entregues.get(t.id)!;
                     const arquivos = arquivosDoTipo.get(t.id) ?? [];
                     return (
-                      <li key={t.id} className="flex items-center justify-between gap-2 py-2.5">
+                      // Só o certinho fica à vista; ver, apagar e enviar mais um aparecem ao passar o mouse (no celular, ao tocar na linha).
+                      <li key={t.id} tabIndex={0} className="group flex items-center justify-between gap-2 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-azul/40">
                         <span className="min-w-0 flex-1">{t.nome}</span>
                         <span className="flex max-w-[65%] shrink-0 flex-wrap items-center justify-end gap-x-1 gap-y-1">
+                          <span className="flex flex-wrap items-center justify-end gap-x-1 gap-y-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                            {arquivos.map((a, i) => (
+                              <span key={a.id} className={`inline-flex items-center ${arquivos.length > 1 ? "rounded-full bg-fundo" : ""}`}>
+                                <Dica texto={arquivos.length > 1 ? `Ver arquivo ${i + 1}` : "Ver arquivo"}>
+                                  <a
+                                    href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Ver ${t.nome}${arquivos.length > 1 ? ` (arquivo ${i + 1})` : ""}`}
+                                    className={botaoIconeLista}
+                                  >
+                                    <Icone d={ICONES.olho} />
+                                  </a>
+                                </Dica>
+                                <RemoverArquivo
+                                  alunoId={aluno.id}
+                                  origem="documento"
+                                  id={a.id}
+                                  nome={arquivos.length > 1 ? `${t.nome} (arquivo ${i + 1})` : t.nome}
+                                />
+                              </span>
+                            ))}
+                            {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" nome={t.nome} varios icone />}
+                          </span>
                           <Dica texto={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"}>
                             <span tabIndex={0} aria-label={doc.enviado_em ? `Entregue em ${formatarData(doc.enviado_em)}` : "Entregue"} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso">
                               <Icone d={ICONES.certo} />
                             </span>
                           </Dica>
-                          {arquivos.map((a, i) => (
-                            <span key={a.id} className={`inline-flex items-center ${arquivos.length > 1 ? "rounded-full bg-fundo" : ""}`}>
-                              <Dica texto={arquivos.length > 1 ? `Ver arquivo ${i + 1}` : "Ver arquivo"}>
-                                <a
-                                  href={`https://drive.google.com/file/d/${a.drive_file_id}/view`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Ver ${t.nome}${arquivos.length > 1 ? ` (arquivo ${i + 1})` : ""}`}
-                                  className={botaoIconeLista}
-                                >
-                                  <Icone d={ICONES.olho} />
-                                </a>
-                              </Dica>
-                              <RemoverArquivo
-                                alunoId={aluno.id}
-                                origem="documento"
-                                id={a.id}
-                                nome={arquivos.length > 1 ? `${t.nome} (arquivo ${i + 1})` : t.nome}
-                              />
-                            </span>
-                          ))}
-                          {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo="Enviar mais um arquivo" nome={t.nome} varios icone />}
                         </span>
                       </li>
                     );

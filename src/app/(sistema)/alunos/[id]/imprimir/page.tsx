@@ -102,7 +102,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
               <Campo rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
               <Campo rotulo="Contrato" valor={formatarData(m.data_inicio)} />
               <Campo rotulo="Liberação do login" valor={formatarData(m.liberacao_login)} />
-              <Campo rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+              <Campo rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
               <Campo rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
               <Campo rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
               <Campo rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />

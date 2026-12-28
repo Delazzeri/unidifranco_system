@@ -168,7 +168,7 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
       ["Provas", m.provas ? PROVAS[m.provas] : null],
       ["Contrato", formatarData(m.data_inicio)],
       ["Liberação do login", formatarData(m.liberacao_login)],
-      ["Acesso à plataforma", m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null],
+      ["Acesso à plataforma", m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null],
       ["Prazo mínimo", formatarData(m.prazo_min_conclusao)],
       ["Prazo máximo", formatarData(m.prazo_max_conclusao)],
       ["Nivelamento", m.nivelamento ? "Sim" : "Não"],

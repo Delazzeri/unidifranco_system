@@ -66,14 +66,16 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const poloId = id(fd, "polo_id");
   const instituicaoId = id(fd, "instituicao_id");
   const provas = opcao(fd, "provas", Constants.public.Enums.modalidade_prova);
-  const meses = Number(fd.get("periodo_plataforma_meses"));
+  // 0 vale (prova única, sem plataforma); campo vazio não (Number("") daria 0).
+  const textoMeses = String(fd.get("periodo_plataforma_meses") ?? "").trim();
+  const meses = textoMeses === "" ? NaN : Number(textoMeses);
   if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição mediadora." };
   const genero = texto(fd, "genero", 50);
   if (!genero) return { erro: "Informe o gênero." };
   if (!fd.get("origem_id")) return { erro: "Informe como o aluno conheceu a escola." };
   if (!provas) return { erro: "Escolha como serão as provas." };
-  if (!Number.isInteger(meses) || meses < 1 || meses > 120) {
-    return { erro: "Informe o período de acesso à plataforma em meses." };
+  if (!Number.isInteger(meses) || meses < 0 || meses > 120) {
+    return { erro: "Informe o período de acesso à plataforma em meses (0 = sem acesso, prova única)." };
   }
   const { pagamentos, erro: erroPagamento } = lerPagamentos(fd);
   if (erroPagamento) return { erro: erroPagamento };
