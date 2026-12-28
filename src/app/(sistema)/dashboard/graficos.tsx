@@ -86,7 +86,7 @@ export function Colunas({
 
   return (
     <div>
-      <div className="relative flex h-44 items-end gap-[2px] border-b border-borda pt-6" onMouseLeave={() => setAtivo(null)}>
+      <div className="relative flex h-44 items-end gap-[2px] border-b border-borda px-4 pt-6" onMouseLeave={() => setAtivo(null)}>
         {/* grade discreta: metade */}
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#eef1f6]" style={{ bottom: "50%" }} />
         {meses.map((m, i) => {
@@ -107,7 +107,7 @@ export function Colunas({
                 style={{ height: `${(m.valor / max) * 100}%`, minHeight: m.valor > 0 ? 3 : 0 }}
               >
                 {rotular && m.valor > 0 && (
-                  <span className={`absolute bottom-full mb-1 rounded bg-white/90 ${i === 0 ? "left-0" : i === ultimo ? "right-0" : "left-1/2 -translate-x-1/2"} px-1 text-xs font-semibold whitespace-nowrap tabular-nums text-tinta`}>
+                  <span className={`absolute bottom-full mb-1 rounded bg-white/90 left-1/2 -translate-x-1/2 px-1 text-xs font-semibold whitespace-nowrap tabular-nums text-tinta`}>
                     {fmt(m.valor)}
                   </span>
                 )}
@@ -116,7 +116,7 @@ export function Colunas({
           );
         })}
       </div>
-      <div className="mt-1.5 flex gap-[2px]">
+      <div className="mt-1.5 flex gap-[2px] px-4">
         {meses.map((m, i) => (
           <span key={m.mes} className={`flex-1 text-center text-[11px] text-suave ${i % saltar === 0 || i === ultimo ? "" : "invisible"}`}>
             {nomeMes(m.mes, meses.length > 12 || i === 0 || m.mes.endsWith("-01"))}

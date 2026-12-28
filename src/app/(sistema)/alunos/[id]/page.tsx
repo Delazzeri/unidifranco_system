@@ -36,7 +36,7 @@ export const metadata: Metadata = { title: "Ficha do aluno" };
 const ABAS = [
   { id: "resumo", rotulo: "Resumo" },
   { id: "cursos", rotulo: "Cursos" },
-  { id: "documentos", rotulo: "Documentos" },
+  { id: "documentos", rotulo: "Documentos", curto: "Docs" },
   { id: "entrega", rotulo: "Entrega" },
   { id: "historico", rotulo: "Histórico" },
 ] as const;
@@ -181,7 +181,7 @@ async function Ficha({
         {fixos.length > 0 && <DocumentosFixos alunoId={aluno.id} itens={fixos} drivePronto={drivePronto} />}
       </section>
 
-      <nav aria-label="Seções da ficha" className={`flex gap-1 overflow-x-auto rounded-2xl bg-white p-2 lg:p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
+      <nav aria-label="Seções da ficha" className={`grid grid-cols-5 gap-1 rounded-2xl bg-white p-1.5 lg:flex lg:p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
         <Link href="/alunos" className={`${subMenuItem} shrink-0 font-semibold text-azul max-lg:hidden`}>
           ← Todos os alunos
         </Link>
@@ -192,11 +192,18 @@ async function Ficha({
             scroll={false}
             data-tour={`aba-${a.id}`}
             aria-current={aba === a.id ? "page" : undefined}
-            className={`${subMenuItem} shrink-0 gap-2 ${aba === a.id ? subMenuAtivo : ""}`}
+            className={`${subMenuItem} relative shrink-0 gap-2 max-lg:justify-center max-lg:px-1 max-lg:text-[13px] ${aba === a.id ? subMenuAtivo : ""}`}
           >
-            {a.rotulo}
+            {"curto" in a ? (
+              <>
+                <span className="lg:hidden">{a.curto}</span>
+                <span className="max-lg:hidden">{a.rotulo}</span>
+              </>
+            ) : (
+              a.rotulo
+            )}
             {a.id === "documentos" && pendentes.length > 0 && (
-              <span className="rounded-full bg-alerta-claro px-2 text-sm font-bold text-alerta">{pendentes.length}</span>
+              <span className="rounded-full bg-alerta-claro px-2 text-sm font-bold text-alerta max-lg:absolute max-lg:-top-1 max-lg:-right-0.5 max-lg:px-1.5 max-lg:text-[11px]">{pendentes.length}</span>
             )}
           </Link>
         ))}

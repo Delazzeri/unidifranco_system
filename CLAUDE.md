@@ -363,6 +363,13 @@ PUSH_CRON_SEGREDO=
   `/indicacoes` (`alunos.indicado_por_id`, escolhido na lista em "Nome de quem indicou"; texto antigo listado à parte; ficha mostra
   "Indicado por" e "Indicou N alunos"). Ranking de quem indicou fica na tela Indicações, não no Dashboard (Dashboard só com números,
   sem nomes, decisão da Fase 5).
+- Etapa D feita (migration `relatorio_mensal`): relatório do mês em PDF só com números (`src/lib/relatorio-mensal.ts`, pdf-lib;
+  mesmos números de `painel_dashboard` + concluídos, certificados entregues e interessados do mês). pg_cron `relatorio-mensal` no
+  dia 1º às 12h UTC (9h de Brasília) chama `/api/relatorio` (mesmo `PUSH_CRON_SEGREDO`): gera o do mês anterior, grava na pasta
+  `RELATÓRIOS` do Drive, registra em `relatorios` (um certo por mês) e manda push "Relatório do mês pronto". No Dashboard,
+  "Relatório PDF" com escolha do mês gera na hora (`/dashboard/relatorio?mes=aaaa-mm`, sessão do usuário, RLS vale).
+- Ajustes de 28/12/2026: ícone do app com o chapéu maior; resumo de Alunos mostra "alunos cadastrados" (total) no lugar de
+  "em curso"; abas da ficha em 5 colunas no celular ("Docs"); valor das colunas do Dashboard centralizado na barra.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
@@ -380,6 +387,7 @@ PUSH_CRON_SEGREDO=
 - Aniversário no computador: botão verde → Compartilhar do Windows → WhatsApp → aluno; conferir imagem e texto.
 - Novo aluno: ligar o aviso em Notificações numa conta, cadastrar aluno fictício pela outra e ver o sino e o push.
 - Lixeira de arquivo na ficha; exportar para Excel em Alunos e Acompanhamento; cartões da lista no celular.
+- Etapa D: no dia 1º conferir o push e o PDF na pasta RELATÓRIOS; ícone novo do app (remover e adicionar de novo à Tela de Início).
 - Acessos: sair e entrar de novo; conferir o push "Novo acesso" e a lista em Perfil.
 - Fase 7: "Fazer backup agora" em Configurações → conferir a planilha na pasta BACKUP do Drive (abrir no Excel ou
   Planilhas Google); no domingo, conferir a cópia automática.

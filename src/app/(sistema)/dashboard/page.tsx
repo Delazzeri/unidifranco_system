@@ -132,6 +132,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
               ))}
             </nav>
           )}
+          <RelatorioDoMes />
         </div>
       </div>
 
@@ -221,5 +222,36 @@ function Cartao({ titulo, nota, children }: { titulo: string; nota?: string; chi
       </div>
       {children}
     </div>
+  );
+}
+
+const NOMES_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+// Relatório em PDF de um mês (só números). O do mês que acabou também é gerado sozinho no dia 1º, às 9h,
+// e guardado na pasta RELATÓRIOS do Drive.
+function RelatorioDoMes() {
+  const [a, m] = hojeISO().split("-").map(Number);
+  const meses = Array.from({ length: 13 }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 1 - i, 1));
+    const valor = d.toISOString().slice(0, 7);
+    return { valor, rotulo: `${NOMES_MES[d.getUTCMonth()]} de ${d.getUTCFullYear()}${i === 0 ? " (até hoje)" : ""}` };
+  });
+  return (
+    <form action="/dashboard/relatorio" target="_blank" className="flex items-center gap-1 rounded-xl bg-white p-1 sm:ml-auto">
+      <label className="sr-only" htmlFor="relatorio-mes">Mês do relatório</label>
+      <select id="relatorio-mes" name="mes" defaultValue={meses[1].valor} className="h-9 rounded-lg bg-transparent px-2 text-sm font-semibold text-tinta outline-none focus:ring-2 focus:ring-azul/25">
+        {meses.map((x) => (
+          <option key={x.valor} value={x.valor}>
+            {x.rotulo}
+          </option>
+        ))}
+      </select>
+      <button type="submit" title="Relatório do mês em PDF" className="flex h-9 items-center gap-1.5 rounded-lg bg-marinho px-3 text-sm font-semibold text-white hover:bg-azul">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 18v-6M9 15l3 3 3-3" />
+        </svg>
+        Relatório PDF
+      </button>
+    </form>
   );
 }

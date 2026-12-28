@@ -982,6 +982,39 @@ export type Database = {
           },
         ]
       }
+      relatorios: {
+        Row: {
+          id: number
+          criado_em: string
+          mes: string
+          ok: boolean
+          arquivo_id: string | null
+          nome: string | null
+          erro: string | null
+          origem: string
+        }
+        Insert: {
+          id?: never
+          criado_em?: string
+          mes: string
+          ok: boolean
+          arquivo_id?: string | null
+          nome?: string | null
+          erro?: string | null
+          origem: string
+        }
+        Update: {
+          id?: never
+          criado_em?: string
+          mes?: string
+          ok?: boolean
+          arquivo_id?: string | null
+          nome?: string | null
+          erro?: string | null
+          origem?: string
+        }
+        Relationships: []
+      }
       tarefas_feitas: {
         Row: {
           aluno_id: string
