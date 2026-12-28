@@ -208,11 +208,16 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
           </Link>
         </div>
 
+        {/* Aberto, com os nomes e títulos, o menu pode passar da altura da tela: só a parte Principal rola; Sistema
+            (Configurações, Notificações, Sair) fica sempre à vista embaixo.
+            Fechado não rola (a rolagem cortaria os balões com o nome ao lado dos ícones). */}
+        <div className={`contents md:flex md:min-h-0 md:flex-1 md:flex-col ${aberto ? "md:-mr-2 md:overflow-y-auto md:pr-2 md:[scrollbar-width:thin] md:[scrollbar-color:rgb(255_255_255/0.25)_transparent]" : ""}`}>
         <div className="relative contents md:flex md:flex-col md:gap-1">
           {titulo("Principal")}
           {PRINCIPAL.map(link)}
         </div>
-        <div className="relative contents md:mt-2 md:flex md:flex-col md:gap-1 md:border-t md:border-white/10">
+        </div>
+        <div className="relative contents md:mt-2 md:flex md:shrink-0 md:flex-col md:gap-1 md:border-t md:border-white/10">
           {titulo("Sistema")}
           {SISTEMA.map(link)}
           <form action={sair} className="hidden md:block">
