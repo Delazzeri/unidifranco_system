@@ -6,17 +6,16 @@ import { avisar } from "@/components/avisos-tela";
 import { CampoSenha } from "@/components/campo-senha";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
-import { PedirSenhaAcesso } from "@/components/pedir-senha-acesso";
 import { botaoPrimario, botaoSecundario, campo, painel, rotulo, selo } from "@/components/estilos";
 import { createClient } from "@/lib/supabase/client";
-import { apagarPlataforma, descartarFoto, revelarSenhaPlataforma, salvarPlataforma } from "./actions";
+import { apagarPlataforma, descartarFoto, salvarPlataforma } from "./actions";
 
 export type Plataforma = {
   id: string;
   nome: string;
   link: string | null;
   email: string | null;
-  temSenha: boolean;
+  senha: string | null;
   doisFatores: boolean;
   observacao: string | null;
   suporteEmail: string | null;
@@ -25,7 +24,7 @@ export type Plataforma = {
   foto: string | null;
 };
 
-const TEXTO_SENHA = "Para ver ou trocar a senha da plataforma, digite a senha que você usa para entrar no sistema.";
+const OLHO_FECHADO = "M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61M2 2l20 20";
 const COPIAR = "M8 8h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2zM16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3";
 const ESCUDO = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4";
 const EMAIL = "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 7l-10 6L2 7";
@@ -119,8 +118,7 @@ function Linha({ titulo, children }: { titulo: string; children: React.ReactNode
 
 function Cartao({ p, editar }: { p: Plataforma; editar: () => void }) {
   const router = useRouter();
-  const [senha, setSenha] = useState<string | null>(null);
-  const [pedindo, setPedindo] = useState(false);
+  const [verSenha, setVerSenha] = useState(false);
   const [ocupado, iniciar] = useTransition();
 
   return (
@@ -205,38 +203,26 @@ function Cartao({ p, editar }: { p: Plataforma; editar: () => void }) {
           )}
         </Linha>
         <Linha titulo="Senha">
-          {!p.temSenha ? (
-            <span className="text-suave">—</span>
-          ) : senha ? (
+          {p.senha ? (
             <>
-              <code className="truncate rounded bg-fundo px-2 py-0.5 font-mono">{senha}</code>
+              {verSenha ? (
+                <code className="truncate rounded bg-fundo px-2 py-0.5 font-mono">{p.senha}</code>
+              ) : (
+                <span aria-hidden="true">••••••••</span>
+              )}
+              <Dica texto={verSenha ? "Esconder senha" : "Ver senha"}>
+                <button type="button" onClick={() => setVerSenha((v) => !v)} aria-label={verSenha ? "Esconder senha" : "Ver senha"} aria-pressed={verSenha} className={botaoIconeLista}>
+                  <Icone d={verSenha ? OLHO_FECHADO : ICONES.olho} className="h-4.5 w-4.5" />
+                </button>
+              </Dica>
               <Dica texto="Copiar senha">
-                <button type="button" onClick={() => copiar(senha, "Senha")} aria-label="Copiar senha" className={botaoIconeLista}>
+                <button type="button" onClick={() => copiar(p.senha!, "Senha")} aria-label="Copiar senha" className={botaoIconeLista}>
                   <Icone d={COPIAR} className="h-4.5 w-4.5" />
                 </button>
               </Dica>
-              <button type="button" onClick={() => setSenha(null)} className="ml-1 text-sm font-semibold text-azul hover:underline">
-                Ocultar
-              </button>
             </>
           ) : (
-            <>
-              <span aria-hidden="true">••••••••</span>
-              <button type="button" onClick={() => setPedindo(true)} className="ml-2 text-sm font-semibold text-azul hover:underline">
-                Mostrar
-              </button>
-              <PedirSenhaAcesso
-                aberta={pedindo}
-                aoFechar={() => setPedindo(false)}
-                texto={TEXTO_SENHA}
-                confirmar={async (senhaAcesso) => {
-                  const r = await revelarSenhaPlataforma(p.id, senhaAcesso);
-                  if (r.senha === null) return r.erro ?? "Não foi possível ler a senha.";
-                  setSenha(r.senha);
-                  return null;
-                }}
-              />
-            </>
+            <span className="text-suave">—</span>
           )}
         </Linha>
       </dl>
@@ -252,9 +238,6 @@ function Formulario({ item, fechar }: { item: Plataforma | null; fechar: () => v
   const salvou = useRef(false);
   const [foto, setFoto] = useState<{ path: string | null; url: string | null }>({ path: item?.fotoPath ?? null, url: item?.foto ?? null });
   const [enviandoFoto, setEnviandoFoto] = useState(false);
-  // Com senha já salva, o campo só aparece depois de confirmar a senha de acesso (vem preenchido com a atual).
-  const [liberado, setLiberado] = useState<{ senha: string; liberacao: string } | null>(null);
-  const [pedindo, setPedindo] = useState(false);
   const [whats, setWhats] = useState(mascaraTelefone(item?.suporteWhatsapp ?? ""));
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -289,8 +272,6 @@ function Formulario({ item, fechar }: { item: Plataforma | null; fechar: () => v
     }
   }
 
-  const mostrarCampoSenha = !item?.temSenha || liberado !== null;
-
   return (
     <dialog
       ref={dialogo}
@@ -318,7 +299,6 @@ function Formulario({ item, fechar }: { item: Plataforma | null; fechar: () => v
         <h2 className="font-titulo text-lg font-semibold text-marinho">{item ? "Alterar plataforma" : "Nova plataforma"}</h2>
         {item && <input type="hidden" name="id" value={item.id} />}
         <input type="hidden" name="foto_path" value={foto.path ?? ""} />
-        {liberado && <input type="hidden" name="liberacao" value={liberado.liberacao} />}
 
         <div className="flex items-center gap-4">
           <Foto nome={item?.nome ?? "?"} url={foto.url} tamanho="h-16 w-16" />
@@ -358,40 +338,10 @@ function Formulario({ item, fechar }: { item: Plataforma | null; fechar: () => v
             E-mail
             <input name="email" maxLength={200} defaultValue={item?.email ?? ""} inputMode="email" className={campo} autoComplete="off" autoCapitalize="off" spellCheck={false} />
           </label>
-          {mostrarCampoSenha ? (
-            <label className={rotulo}>
-              Senha
-              <CampoSenha
-                name="senha"
-                maxLength={200}
-                defaultValue={liberado?.senha ?? ""}
-                semSalvar
-                placeholder={item?.temSenha ? "" : "Opcional"}
-                className={campo}
-              />
-            </label>
-          ) : (
-            <div className={rotulo}>
-              Senha
-              <span className="flex h-11 items-center gap-3">
-                <span aria-hidden="true">••••••••</span>
-                <button type="button" onClick={() => setPedindo(true)} className="text-sm font-semibold text-azul hover:underline">
-                  Ver ou trocar
-                </button>
-              </span>
-              <PedirSenhaAcesso
-                aberta={pedindo}
-                aoFechar={() => setPedindo(false)}
-                texto={TEXTO_SENHA}
-                confirmar={async (senhaAcesso) => {
-                  const r = await revelarSenhaPlataforma(item!.id, senhaAcesso);
-                  if (r.senha === null || !r.liberacao) return r.erro ?? "Não foi possível ler a senha.";
-                  setLiberado({ senha: r.senha, liberacao: r.liberacao });
-                  return null;
-                }}
-              />
-            </div>
-          )}
+          <label className={rotulo}>
+            Senha
+            <CampoSenha name="senha" maxLength={200} defaultValue={item?.senha ?? ""} semSalvar placeholder="Opcional" className={campo} />
+          </label>
           <p className="-mb-2 text-sm font-bold text-marinho sm:col-span-2">Contato do suporte</p>
           <label className={rotulo}>
             E-mail do suporte

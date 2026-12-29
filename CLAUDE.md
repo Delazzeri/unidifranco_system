@@ -449,8 +449,9 @@ PUSH_CRON_SEGREDO=
   Busca de Alunos: até 4 dígitos (ex.: 0040) procura só o nº da matrícula; com 5 ou mais, também dentro do CPF.
   Acesso às plataformas (`/plataformas`, menu abaixo de Indicações; no celular em "Mais"; migration `plataformas_acesso`): tabela
   `plataformas` (nome, link, e-mail, senha cifrada com a mesma `PLATAFORMA_CHAVE`, dois fatores, observação, foto no bucket privado
-  `plataformas`, URL assinada). Equipe ativa vê e altera tudo; a senha cifrada não vai ao navegador. Ver a senha pede a senha de
-  acesso (como a do aluno); trocar uma senha já salva exige a liberação assinada (`plataforma:<id>`). Entra no backup.
+  `plataformas`, URL assinada). Equipe ativa vê e altera tudo. Sem pedir a senha de acesso (pedido de 29/12/2026, só nesta tela; a
+  senha do aluno continua pedindo): o servidor decifra e a senha aparece em pontinhos com o olho para ver/esconder e copiar; trocar é
+  editar o campo e salvar (em branco = sem senha). Entra no backup.
   Contato do suporte (migration `plataformas_suporte`): `suporte_email` e/ou `suporte_whatsapp` (só números; 10 ou 11 dígitos ganham o 55);
   ícones de WhatsApp e e-mail no canto do cartão, ao lado do lápis.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).

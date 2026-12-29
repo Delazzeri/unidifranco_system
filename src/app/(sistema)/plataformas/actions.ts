@@ -2,15 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { conferirSenhaDoUsuario } from "@/lib/auth/conferir-senha";
-import { assinarLiberacao, cifrarSenha, conferirLiberacao, decifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
+import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
 
 export type Resultado = { erro: string | null };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const FOTO = /^[0-9a-f-]{36}\.webp$/i;
-// A liberação é a mesma da senha do aluno, com o prefixo para não valer de uma tela na outra.
-const alvo = (id: string) => `plataforma:${id}`;
 
 function texto(fd: FormData, nome: string, max: number): string | null {
   const v = String(fd.get(nome) ?? "").trim();
@@ -29,8 +26,7 @@ function normalizarLink(v: string | null): string | null | false {
   }
 }
 
-/** Inclui ou altera uma plataforma. A senha só muda com a liberação dada ao confirmar a senha de acesso
- *  (quando já existe uma salva); em branco, fica a que estava. */
+/** Inclui ou altera uma plataforma. A senha vem no formulário (preenchida com a atual); em branco, fica sem senha. */
 export async function salvarPlataforma(fd: FormData): Promise<Resultado> {
   const idLido = String(fd.get("id") ?? "");
   const id = UUID.test(idLido) ? idLido : null;
@@ -49,13 +45,8 @@ export async function salvarPlataforma(fd: FormData): Promise<Resultado> {
   if (foto === undefined) return { erro: "Foto inválida." };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { erro: "Sessão expirada. Entre de novo." };
-
   const atual = id
-    ? (await supabase.from("plataformas").select("senha_cifrada, foto_path").eq("id", id).maybeSingle()).data
+    ? (await supabase.from("plataformas").select("foto_path").eq("id", id).maybeSingle()).data
     : null;
   if (id && !atual) return { erro: "Plataforma não encontrada." };
 
@@ -68,7 +59,7 @@ export async function salvarPlataforma(fd: FormData): Promise<Resultado> {
     suporte_email: string | null;
     suporte_whatsapp: string | null;
     foto_path: string | null;
-    senha_cifrada?: string;
+    senha_cifrada: string | null;
   } = {
     nome,
     link,
@@ -78,11 +69,9 @@ export async function salvarPlataforma(fd: FormData): Promise<Resultado> {
     suporte_email: suporteEmail,
     suporte_whatsapp: suporteWhats || null,
     foto_path: foto,
+    senha_cifrada: null,
   };
   if (senha) {
-    if (atual?.senha_cifrada && !conferirLiberacao(String(fd.get("liberacao") ?? ""), alvo(id!), user.id)) {
-      return { erro: "Para trocar a senha, toque em “Ver ou trocar” e confirme sua senha de acesso." };
-    }
     if (!plataformaConfigurada()) return { erro: "A chave das senhas não está configurada no servidor." };
     dados.senha_cifrada = cifrarSenha(senha);
   }
@@ -112,28 +101,4 @@ export async function descartarFoto(caminho: string): Promise<void> {
   const supabase = await createClient();
   const { count } = await supabase.from("plataformas").select("id", { count: "exact", head: true }).eq("foto_path", caminho);
   if (!count) await supabase.storage.from("plataformas").remove([caminho]);
-}
-
-/** Mostra a senha só depois de conferir a senha de acesso de quem está usando; junto vai a liberação para trocá-la. */
-export async function revelarSenhaPlataforma(
-  id: string,
-  senhaAcesso: string,
-): Promise<{ senha: string | null; liberacao?: string; erro?: string }> {
-  if (!UUID.test(id)) return { senha: null, erro: "Plataforma inválida." };
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return { senha: null, erro: "Sessão expirada. Entre de novo." };
-  if (!user.identities?.some((i) => i.provider === "email")) {
-    return { senha: null, erro: "Sua conta entra só pelo Google e não tem senha. Crie uma senha em Meu perfil." };
-  }
-  if (!(await conferirSenhaDoUsuario(user.id, user.email, senhaAcesso))) return { senha: null, erro: "Senha incorreta." };
-  const { data } = await supabase.from("plataformas").select("senha_cifrada").eq("id", id).maybeSingle();
-  if (!data?.senha_cifrada) return { senha: null, erro: "Sem senha salva." };
-  try {
-    return { senha: decifrarSenha(data.senha_cifrada), liberacao: assinarLiberacao(alvo(id), user.id) };
-  } catch {
-    return { senha: null, erro: "Não foi possível ler a senha (chave do servidor diferente?)." };
-  }
 }
