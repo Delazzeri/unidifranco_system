@@ -413,6 +413,9 @@ PUSH_CRON_SEGREDO=
   entrega do certificado. Envios da ficha também vão em segundo plano, no cartão do canto (`enviarEmSegundoPlano`); a câmera
   continua no próprio aviso. Os 5 PDFs grandes que já estavam no Drive foram comprimidos em 29/12/2026 (nova versão do
   mesmo arquivo; Drive de 74,8 MB para 18 MB).
+  Android: links de WhatsApp do sistema abrem no WhatsApp Business (link de intent do Chrome com o pacote `com.whatsapp.w4b`;
+  sem o Business, abre o WhatsApp comum). Um ouvinte no layout (`src/components/whatsapp-android.tsx`, `src/lib/whatsapp-business.ts`).
+  iPhone e computador seguem com o link normal (não há como escolher o app). O Compartilhar do aniversário continua com a escolha do app.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

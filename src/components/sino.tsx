@@ -15,6 +15,7 @@ import {
   podeCompartilharImagem,
   prepararImagem,
 } from "@/lib/whatsapp-imagem";
+import { abrirWhatsApp } from "@/lib/whatsapp-business";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 
 const NOME_IMAGEM = "feliz-aniversario-unidifranco.png";
@@ -289,9 +290,7 @@ function ItemAviso({ aviso: a, aberto, alternar, fechar }: { aviso: Aviso; abert
     }
     const copiou = await copiarImagem(IMAGEM_ANIVERSARIO);
     if (!copiou) baixarImagem(IMAGEM_ANIVERSARIO, NOME_IMAGEM);
-    const aba = window.open(a.whatsapp, "_blank", "noopener,noreferrer");
-    // Alguns navegadores barram abrir a conversa depois de copiar: abre na mesma aba.
-    if (!aba) window.location.assign(a.whatsapp);
+    abrirWhatsApp(a.whatsapp);
   }
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
