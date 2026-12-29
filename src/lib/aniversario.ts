@@ -25,6 +25,11 @@ export function diasDesde(de: string, ate: string): number {
   return Math.max(0, Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000));
 }
 
+/** Data "aaaa-mm-dd" de um instante (ISO) no fuso de Brasília. */
+export function diaEmBrasilia(instante: string): string {
+  return new Date(instante).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
 /** Último aniversário de cada aluno com matrícula não cancelada, se foi depois do cadastro (antes não havia aviso). */
 export function aniversarios<A extends { id: string; nascimento: string | null; criado_em: string; matriculas: { status: string }[] }>(
   alunos: A[],
@@ -33,7 +38,8 @@ export function aniversarios<A extends { id: string; nascimento: string | null; 
   return alunos.flatMap((a) => {
     if (!a.nascimento || !a.matriculas.some((m) => m.status !== "cancelado")) return [];
     const dia = ultimoAniversario(a.nascimento, hoje);
-    if (dia < a.criado_em.slice(0, 10)) return [];
+    // Dia do cadastro em Brasília (criado_em vem em UTC: depois das 21h já seria o dia seguinte).
+    if (dia < diaEmBrasilia(a.criado_em)) return [];
     return [{ aluno: a, dia, atraso: diasDesde(dia, hoje), chave: `aniversario-${a.id}-${dia.slice(0, 4)}` }];
   });
 }

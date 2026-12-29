@@ -65,3 +65,9 @@ test("início de cada aviso do acompanhamento", () => {
 test("início nunca fica no futuro", () => {
   assert.deepEqual(desde({ status: "matriculado", liberacao_login: null, data_inicio: "2027-01-05" }), [["liberar_login", HOJE]]);
 });
+
+test("aniversário de aluno cadastrado à noite (já outro dia em UTC) ainda aparece no mesmo dia", () => {
+  const a = { id: "a9", nascimento: "1996-12-28", criado_em: "2026-12-29T02:25:00+00:00", matriculas: [{ status: "matriculado" }] };
+  assert.equal(aniversarios([a], "2026-12-28").length, 1);
+  assert.equal(aniversarios([{ ...a, criado_em: "2026-12-29T15:00:00+00:00" }], "2026-12-28").length, 0);
+});
