@@ -5,6 +5,7 @@ import {
   type Destino,
 } from "@/app/(sistema)/alunos/[id]/drive-actions";
 import { reduzirPdf } from "@/lib/reduzir-pdf";
+import { ehVersaoAntiga, MENSAGEM_VERSAO_NOVA } from "@/lib/versao";
 
 // Envio de arquivo pelo navegador: o servidor cria a sessão no Drive, o navegador manda o arquivo
 // direto para ela e o servidor registra o arquivo (conferindo que ficou na pasta do aluno).
@@ -31,6 +32,19 @@ function enviarParaSessao(url: string, arquivo: File, aoProgredir: (p: number) =
 }
 
 export async function enviarAoDrive(
+  pedido: { alunoId: string; destino: Destino; tipoId?: string; arquivo: File },
+  aoProgredir: (etapa: string) => void = () => {},
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  try {
+    return await enviar(pedido, aoProgredir);
+  } catch (e) {
+    // Tela aberta desde antes de uma atualização do sistema: as funções do servidor mudaram.
+    if (ehVersaoAntiga(e)) return { ok: false, erro: MENSAGEM_VERSAO_NOVA };
+    return { ok: false, erro: "envio não concluído." };
+  }
+}
+
+async function enviar(
   pedido: { alunoId: string; destino: Destino; tipoId?: string; arquivo: File },
   aoProgredir: (etapa: string) => void = () => {},
 ): Promise<{ ok: true } | { ok: false; erro: string }> {

@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Versão de cada publicação (commit): tela aberta desde antes de uma atualização recarrega sozinha na próxima troca de
+  // página, em vez de chamar funções do servidor que mudaram ("Server Action ... was not found"). Local: sem versão.
+  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 32) || undefined,
   poweredByHeader: false,
   async headers() {
     return [

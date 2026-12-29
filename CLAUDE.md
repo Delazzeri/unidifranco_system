@@ -419,6 +419,9 @@ PUSH_CRON_SEGREDO=
   Acesso à plataforma: "Acesso à plataforma (meses)" vem com 6 e os prazos mínimo e máximo vêm com +3 e +6 meses da liberação do
   login (`src/lib/prazos.ts`, dia que não existe vira o último do mês; `src/components/prazos-plataforma.tsx`, no cadastro e na edição).
   Prazo mudado à mão não é recalculado. "Liberar login" de um clique preenche os prazos que estiverem vazios.
+  Tela aberta desde antes de uma publicação: `deploymentId` = commit (`next.config.ts`) faz a próxima troca de página recarregar
+  sozinha; envio que falha por isso ("Server Action ... was not found") mostra "O sistema foi atualizado..." e, na câmera, o botão
+  "Recarregar a página" (`src/lib/versao.ts`).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

@@ -8,6 +8,7 @@ import { fotosParaPdf } from "@/lib/fotos-para-pdf";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { avisar } from "@/components/avisos-tela";
 import { enviarEmSegundoPlano } from "@/components/envios-fundo";
+import { MENSAGEM_VERSAO_NOVA, mensagemDoErro } from "@/lib/versao";
 
 export function EnviarDrive({
   alunoId,
@@ -204,7 +205,7 @@ export function FotografarDocumento({ alunoId, tipoId, nome }: { alunoId: string
       fechar();
       router.refresh();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível preparar as fotos.");
+      setErro(mensagemDoErro(e, "Não foi possível preparar as fotos."));
     } finally {
       setProgresso(null);
     }
@@ -277,6 +278,11 @@ export function FotografarDocumento({ alunoId, tipoId, nome }: { alunoId: string
             {erro && (
               <p role="alert" className="text-sm font-semibold text-perigo">
                 {erro}
+                {erro === MENSAGEM_VERSAO_NOVA && (
+                  <button type="button" onClick={() => window.location.reload()} className="mt-2 block h-11 w-full rounded-xl bg-azul font-semibold text-white">
+                    Recarregar a página
+                  </button>
+                )}
               </p>
             )}
             <div className="flex gap-2">
