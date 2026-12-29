@@ -400,6 +400,7 @@ PUSH_CRON_SEGREDO=
   senha de acesso. Sem data da prova, a matrícula fica pendente (aviso `data_prova`, "Marcar data da prova"; ficha mostra "Pendente"). Aviso `prova_proxima` (Acompanhamento e sino): de 7 dias antes até o dia da prova, com WhatsApp pronto
   ("Passando para lembrar sobre sua prova no dia ..., no formato ..."); prova remarcada gera aviso novo (data na chave).
   Na linha do tempo, a etapa "Login liberado" vira "Prova".
+  Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.
 

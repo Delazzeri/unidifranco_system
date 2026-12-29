@@ -114,7 +114,7 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
                   <Campo rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
                 </>
               )}
-              <Campo rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
+              <Campo rotulo="Precisa de nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
               <Campo rotulo="Login da plataforma" valor={m.plataforma_email} />
               <Campo rotulo="Conclusão" valor={formatarData(m.data_conclusao)} />
               <Campo rotulo="Valor" valor={formatarMoeda(m.preco)} />

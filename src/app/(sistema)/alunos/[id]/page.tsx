@@ -290,7 +290,7 @@ async function Ficha({
                 <Linha rotulo="Certificadora" valor={m.instituicao_certificadora} />
                 <Linha rotulo="Vendedor" valor={m.vendedor?.nome} />
                 <Linha rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
-                <Linha rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
+                <Linha rotulo="Precisa de nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
                 <Linha rotulo="Contrato" valor={formatarData(m.data_inicio)} />
                 {m.prova_unica ? (
                   <>

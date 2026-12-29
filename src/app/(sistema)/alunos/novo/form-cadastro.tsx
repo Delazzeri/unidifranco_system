@@ -969,7 +969,7 @@ function FormCadastroInterno({
           </div>
           <label className="flex items-center gap-2">
             <input type="checkbox" name="nivelamento" className="h-4 w-4 accent-azul" />
-            Fez nivelamento
+            Precisa fazer nivelamento
           </label>
 
           {!modalidade.provaUnica && (

@@ -171,14 +171,14 @@ export async function gerarFichaPdf(d: Dados): Promise<Uint8Array> {
         ? [
             ["Modalidade da matrícula", "Somente prova única"],
             ["Data da prova", formatarData(m.data_prova)],
-            ["Nivelamento", m.nivelamento ? "Sim" : "Não"],
+            ["Precisa de nivelamento", m.nivelamento ? "Sim" : "Não"],
           ]
         : [
             ["Liberação do login", formatarData(m.liberacao_login)],
             ["Acesso à plataforma", m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null],
             ["Prazo mínimo", formatarData(m.prazo_min_conclusao)],
             ["Prazo máximo", formatarData(m.prazo_max_conclusao)],
-            ["Nivelamento", m.nivelamento ? "Sim" : "Não"],
+            ["Precisa de nivelamento", m.nivelamento ? "Sim" : "Não"],
             ["Login da plataforma", m.plataforma_email],
           ]) as [string, string | null][]),
       ["Conclusão", formatarData(m.data_conclusao)],

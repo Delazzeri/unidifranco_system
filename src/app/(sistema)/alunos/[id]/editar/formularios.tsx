@@ -309,7 +309,7 @@ export function FormMatricula({
       </div>
       <label className="flex items-center gap-2">
         <input type="checkbox" name="nivelamento" defaultChecked={m.nivelamento} className="h-4 w-4 accent-azul" />
-        Fez nivelamento
+        Precisa fazer nivelamento
       </label>
 
       <div className="grid gap-4 border-t border-[#eef1f6] pt-4 sm:grid-cols-2 xl:grid-cols-3">
