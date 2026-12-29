@@ -1,11 +1,16 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { adicionarItem, excluirItem, renomearItem, type Lista } from "./listas-actions";
+import { adicionarItem, excluirItem, mudarModalidade, renomearItem, type Lista } from "./listas-actions";
 import { painel } from "@/components/estilos";
 import { BotaoIcone, CabecalhoCard, ICONE, classeAcoes, ehCelular, useSegurar } from "./pecas";
 
-type Item = { id: string; nome: string; ativo: boolean };
+type Item = { id: string; nome: string; ativo: boolean; tem_plataforma?: boolean; tem_prova_unica?: boolean };
+
+const MODALIDADES = [
+  { campo: "tem_plataforma", rotulo: "Plataforma", longo: "Acesso à plataforma" },
+  { campo: "tem_prova_unica", rotulo: "Prova única", longo: "Somente prova única" },
+] as const;
 
 // Compara sem acento e sem diferença de maiúsculas ("pos" acha "Pós").
 function normalizar(texto: string) {
@@ -24,6 +29,7 @@ export function ListaEditavel({
   topo,
   vazio = "Nenhum item ainda.",
   colunas = false,
+  modalidades = false,
 }: {
   lista: Lista;
   titulo: string;
@@ -34,6 +40,8 @@ export function ListaEditavel({
   topo?: ReactNode;
   vazio?: string;
   colunas?: boolean;
+  /** Instituições: marcas de acesso à plataforma e prova única. */
+  modalidades?: boolean;
 }) {
   const [busca, setBusca] = useState("");
   const [incluindo, setIncluindo] = useState(false);
@@ -73,11 +81,11 @@ export function ListaEditavel({
         </div>
       )}
 
-      {incluindo && <NovoItem lista={lista} cursoId={cursoId} rotulo={rotuloNovo} existentes={itens} aoTerminar={() => setIncluindo(false)} />}
+      {incluindo && <NovoItem lista={lista} cursoId={cursoId} modalidades={modalidades} rotulo={rotuloNovo} existentes={itens} aoTerminar={() => setIncluindo(false)} />}
 
       <ul className={`${grade} max-h-[26rem] content-start overflow-y-auto`}>
         {visiveis.map((item) => (
-          <Linha key={item.id} lista={lista} item={item} editarTudo={editarTudo} />
+          <Linha key={item.id} lista={lista} item={item} editarTudo={editarTudo} modalidades={modalidades} />
         ))}
         {visiveis.length === 0 && !incluindo && <li className="py-2 text-sm text-suave">{termo ? "Nada encontrado." : vazio}</li>}
       </ul>
@@ -137,9 +145,11 @@ function NovoItem({
   rotulo,
   existentes,
   aoTerminar,
+  modalidades,
 }: {
   lista: Lista;
   cursoId?: string;
+  modalidades?: boolean;
   rotulo: string;
   existentes: Item[];
   aoTerminar: () => void;
@@ -147,15 +157,18 @@ function NovoItem({
   const [nome, setNome] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
+  const [marcas, setMarcas] = useState({ tem_plataforma: true, tem_prova_unica: false });
 
   function salvar() {
     const novo = nome.trim().replace(/\s+/g, " ");
     if (novo.length < 2) return setErro("Digite o nome (2 letras ou mais).");
+    if (modalidades && !marcas.tem_plataforma && !marcas.tem_prova_unica) return setErro("Marque ao menos uma modalidade.");
     if (existentes.some((i) => normalizar(i.nome) === normalizar(novo))) return setErro("Já existe um item com esse nome.");
     const dados = new FormData();
     dados.set("lista", lista);
     dados.set("nome", novo);
     if (cursoId) dados.set("curso_id", cursoId);
+    if (modalidades) for (const m of MODALIDADES) if (marcas[m.campo]) dados.set(m.campo, "on");
     iniciar(async () => {
       const r = await adicionarItem({ erro: null }, dados);
       if (r.erro) return setErro(r.erro);
@@ -165,10 +178,29 @@ function NovoItem({
     });
   }
 
-  return <CampoNome valor={nome} aoMudar={setNome} aoSalvar={salvar} aoCancelar={aoTerminar} rotulo={rotulo} ocupado={ocupado} erro={erro} />;
+  const campoNome = <CampoNome valor={nome} aoMudar={setNome} aoSalvar={salvar} aoCancelar={aoTerminar} rotulo={rotulo} ocupado={ocupado} erro={erro} />;
+  if (!modalidades) return campoNome;
+  return (
+    <div>
+      {campoNome}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[#eef1f6] px-1 py-2 text-[15px]">
+        {MODALIDADES.map((m) => (
+          <label key={m.campo} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={marcas[m.campo]}
+              onChange={(e) => setMarcas((v) => ({ ...v, [m.campo]: e.target.checked }))}
+              className="h-4 w-4 accent-azul"
+            />
+            {m.longo}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-function Linha({ lista, item, editarTudo }: { lista: Lista; item: Item; editarTudo: boolean }) {
+function Linha({ lista, item, editarTudo, modalidades }: { lista: Lista; item: Item; editarTudo: boolean; modalidades?: boolean }) {
   const segurar = useSegurar<HTMLLIElement>();
   const acoes = editarTudo || segurar.segurado;
   const [editando, setEditando] = useState(false);
@@ -202,6 +234,14 @@ function Linha({ lista, item, editarTudo }: { lista: Lista; item: Item; editarTu
       const r = await renomearItem({ erro: null }, dados);
       setErro(r.erro);
       if (!r.erro) setEditando(false);
+    });
+  }
+
+  function alternar(campo: (typeof MODALIDADES)[number]["campo"]) {
+    setErro(null);
+    iniciar(async () => {
+      const r = await mudarModalidade(item.id, campo, !item[campo]);
+      setErro(r.erro);
     });
   }
 
@@ -244,6 +284,20 @@ function Linha({ lista, item, editarTudo }: { lista: Lista; item: Item; editarTu
         <button type="button" onClick={abrirEdicao} title={item.nome} className="min-w-0 flex-1 truncate text-left text-[15px] md:hover:text-azul">
           {item.nome}
         </button>
+        {modalidades &&
+          MODALIDADES.map((m) => (
+            <button
+              key={m.campo}
+              type="button"
+              onClick={() => alternar(m.campo)}
+              disabled={ocupado}
+              aria-pressed={!!item[m.campo]}
+              title={`${m.longo}: ${item[m.campo] ? "sim (toque para tirar)" : "não (toque para marcar)"}`}
+              className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${item[m.campo] ? "bg-azul-claro text-azul" : "bg-[#f1f2f5] text-suave line-through"}`}
+            >
+              {m.rotulo}
+            </button>
+          ))}
         <span className={`${classeAcoes(acoes)} ${ocupado ? "opacity-100" : ""}`}>
           <BotaoIcone rotulo="Renomear" icone={ICONE.lapis} onClick={() => { segurar.soltar(); setEditando(true); }} />
           <BotaoIcone rotulo="Excluir" icone={ICONE.lixeira} onClick={() => { segurar.soltar(); setConfirmando(true); }} perigo />

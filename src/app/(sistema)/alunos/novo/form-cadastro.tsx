@@ -11,6 +11,7 @@ import { enviarEmSegundoPlano } from "@/components/envios-fundo";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
+import { DataProva, EscolhaModalidade, useModalidade, type InstituicaoModalidade, type Modo } from "@/components/modalidade";
 import { EditorPagamentos } from "@/components/editor-pagamentos";
 import { AvisoCpf, type SituacaoCpf } from "@/components/aviso-cpf";
 import {
@@ -66,6 +67,7 @@ const FORA_DO_RASCUNHO = new Set(["plataforma_senha", "mesclar_id", "interessado
 // Campos que voltam pelo estado do React ou pela "chave" dos componentes, não pelo DOM.
 const RESTAURADOS_POR_ESTADO = new Set([
   "nome", "cpf", "telefone", "uf", "cidade", "cidade_ibge", "bairro", "cep", "curso_id", "habilitacao_id", "preco",
+  "instituicao_id", "modo", "provas", "data_prova",
   "nascimento", "data_inicio", "liberacao_login", "prazo_min_conclusao", "prazo_max_conclusao",
   "origem_id", "origem_detalhe_id", "origem_indicacao",
   "pag_forma", "pag_valor", "pag_parcelas", "pag_vencimento", "pag_cobranca",
@@ -133,7 +135,7 @@ function FormCadastroInterno({
   hoje: string;
   cursos: Curso[];
   polos: Opcao[];
-  instituicoes: Opcao[];
+  instituicoes: InstituicaoModalidade[];
   vendedores: Opcao[];
   origens: Origem[];
   bairros: { cidade: string; bairro: string }[];
@@ -174,6 +176,9 @@ function FormCadastroInterno({
   const [quantidades, setQuantidades] = useState<Record<string, number>>(interessado?.curso_id ? { [interessado.curso_id]: 1 } : {});
   const [precos, setPrecos] = useState<Record<string, string>>({});
   const [especificos, setEspecificos] = useState<Record<string, string>>({});
+  // Instituição e modalidade: prova única esconde plataforma, login, meses e prazos.
+  const modalidade = useModalidade(instituicoes, { instituicaoId: instituicoes.length === 1 ? instituicoes[0].id : "", modo: "" });
+  const [provas, setProvas] = useState("");
 
   // Documentos escolhidos agora (tipo → arquivo); vão para o Drive depois de salvar.
   const [anexos, setAnexos] = useState<Record<string, File[]>>({});
@@ -232,6 +237,9 @@ function FormCadastroInterno({
     setQuantidades(e.quantidades);
     setPrecos(e.precos);
     setEspecificos(e.especificos);
+    const campoDe = (k: string) => r.campos.find(([c]) => c === k)?.[1] ?? "";
+    if (campoDe("instituicao_id")) modalidade.restaurar(campoDe("instituicao_id"), campoDe("modo") as Modo | "");
+    setProvas(campoDe("provas"));
     setRestaurado(r);
     setVersao((v) => v + 1);
     setEtapa(Math.min(r.etapa, 3));
@@ -895,8 +903,8 @@ function FormCadastroInterno({
               </select>
             </label>
             <label className={rotulo}>
-              Instituição mediadora *
-              <select name="instituicao_id" required className={campo} defaultValue={instituicoes.length === 1 ? instituicoes[0].id : ""}>
+              Instituição intermediadora *
+              <select name="instituicao_id" required className={campo} value={modalidade.instituicaoId} onChange={(e) => modalidade.mudarInstituicao(e.target.value)}>
                 <option value="" disabled>
                   Escolha
                 </option>
@@ -907,6 +915,7 @@ function FormCadastroInterno({
                 ))}
               </select>
             </label>
+            <EscolhaModalidade modos={modalidade.modos} modo={modalidade.modo} aoMudar={modalidade.setModo} rotulo={rotulo} />
             <label className={rotulo}>
               Vendedor
               <select name="vendedor_id" className={campo} defaultValue={interessado?.vendedor_id ?? ""}>
@@ -920,7 +929,7 @@ function FormCadastroInterno({
             </label>
             <label className={rotulo}>
               Provas *
-              <select name="provas" required className={campo} defaultValue="">
+              <select name="provas" required className={campo} value={provas} onChange={(e) => setProvas(e.target.value)}>
                 <option value="" disabled>
                   Escolha
                 </option>
@@ -935,6 +944,10 @@ function FormCadastroInterno({
               Data do contrato
               <CampoData key={versao} name="data_inicio" defaultValue={valorRascunho("data_inicio") ?? hoje} className={campo} />
             </label>
+            {modalidade.provaUnica ? (
+              <DataProva provas={provas} defaultValue={valorRascunho("data_prova")} rotulo={rotulo} campo={campo} chave={versao} />
+            ) : (
+            <>
             <label className={rotulo}>
               Acesso à plataforma (meses) *
               <input name="periodo_plataforma_meses" type="number" required min={0} max={120} inputMode="numeric" className={campo} />
@@ -951,12 +964,15 @@ function FormCadastroInterno({
               Prazo máximo de conclusão
               <CampoData key={versao} name="prazo_max_conclusao" defaultValue={valorRascunho("prazo_max_conclusao")} className={campo} />
             </label>
+            </>
+            )}
           </div>
           <label className="flex items-center gap-2">
             <input type="checkbox" name="nivelamento" className="h-4 w-4 accent-azul" />
             Fez nivelamento
           </label>
 
+          {!modalidade.provaUnica && (
           <div className="flex flex-col gap-3 border-t border-[#eef1f6] pt-5">
             <h2 className={tituloPainel}>Acesso à plataforma de ensino (opcional)</h2>
             <p className="-mt-2 text-suave">
@@ -973,6 +989,7 @@ function FormCadastroInterno({
               </label>
             </div>
           </div>
+          )}
         </fieldset>
 
         {/* Etapa 3: financeiro */}

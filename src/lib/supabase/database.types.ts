@@ -476,17 +476,23 @@ export type Database = {
           ativo: boolean
           id: string
           nome: string
+          tem_plataforma: boolean
+          tem_prova_unica: boolean
         }
         ComputedFields: never
         Insert: {
           ativo?: boolean
           id?: string
           nome: string
+          tem_plataforma?: boolean
+          tem_prova_unica?: boolean
         }
         Update: {
           ativo?: boolean
           id?: string
           nome?: string
+          tem_plataforma?: boolean
+          tem_prova_unica?: boolean
         }
         Relationships: []
       }
@@ -668,6 +674,8 @@ export type Database = {
           prazo_min_conclusao: string | null
           preco: number | null
           provas: Database["public"]["Enums"]["modalidade_prova"] | null
+          prova_unica: boolean
+          data_prova: string | null
           status: Database["public"]["Enums"]["matricula_status"]
           vendedor: string | null
           vendedor_id: string | null
@@ -702,6 +710,8 @@ export type Database = {
           prazo_min_conclusao?: string | null
           preco?: number | null
           provas?: Database["public"]["Enums"]["modalidade_prova"] | null
+          prova_unica?: boolean
+          data_prova?: string | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
           vendedor_id?: string | null
@@ -735,6 +745,8 @@ export type Database = {
           prazo_min_conclusao?: string | null
           preco?: number | null
           provas?: Database["public"]["Enums"]["modalidade_prova"] | null
+          prova_unica?: boolean
+          data_prova?: string | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
           vendedor_id?: string | null

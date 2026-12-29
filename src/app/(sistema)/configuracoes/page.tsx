@@ -62,7 +62,7 @@ async function Listas() {
     supabase.from("polos").select("id, nome, ativo").order("nome", ordem),
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
     supabase.from("origens").select("id, nome, ativo, pai_id").order("nome", ordem),
-    supabase.from("instituicoes_certificadoras").select("id, nome, ativo").order("nome", ordem),
+    supabase.from("instituicoes_certificadoras").select("id, nome, ativo, tem_plataforma, tem_prova_unica").order("nome", ordem),
     supabase.from("tipos_documento").select("id, nome").is("curso_id", null).order("nome", ordem),
     supabase.from("cursos").select("id, nome").eq("ativo", true).order("nome", ordem),
     carregarExigencias(supabase),
@@ -97,8 +97,9 @@ async function Listas() {
       <ListaEditavel
         lista="instituicoes_certificadoras"
         rotuloNovo="Nova instituição"
-        titulo="Instituições mediadoras"
-        descricao="Fazem a mediação do curso."
+        titulo="Instituições intermediadoras"
+        descricao="Fazem a intermediação do curso. Marque se oferecem acesso à plataforma, prova única ou as duas."
+        modalidades
         itens={instituicoes.data ?? []}
       />
       </div>

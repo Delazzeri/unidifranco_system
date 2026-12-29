@@ -38,6 +38,11 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
   },
   documentos: { ...TIPOS.documentos, descricao: "Faltam documentos exigidos para o curso.", padrao: true },
   liberar_login: { ...TIPOS.liberar_login, descricao: "Matriculado e o login na plataforma ainda não foi liberado.", padrao: true },
+  prova_proxima: {
+    ...TIPOS.prova_proxima,
+    descricao: "Prova única daqui a uma semana (com mensagem pronta para lembrar o aluno pelo WhatsApp).",
+    padrao: true,
+  },
   plataforma_acabando: { ...TIPOS.plataforma_acabando, descricao: "O acesso à plataforma termina em até 30 dias.", padrao: true },
   prazo_vencido: { ...TIPOS.prazo_vencido, descricao: "Passou do prazo máximo para concluir.", padrao: true },
   prazo_perto: { ...TIPOS.prazo_perto, descricao: "O prazo máximo vence em até 30 dias.", padrao: true },
@@ -119,6 +124,12 @@ export function linkWhatsApp(telefone: string | null, texto: string | null): str
   return `https://api.whatsapp.com/send?phone=55${d}&text=${encodeURIComponent(texto)}`;
 }
 
+/** Lembrete da prova única. Ex.: "Olá, João! ... sua prova no dia 15/01/2027, no formato presencial." */
+export function mensagemProva(nome: string, data: string, formato: "online" | "presencial" | null): string {
+  const [a, m, d] = data.split("-");
+  return `Olá, ${primeiroNome(nome)}! Aqui é da UniDiFranco. Passando para lembrar sobre sua prova no dia ${d}/${m}/${a}${formato ? `, no formato ${formato}` : ""}.`;
+}
+
 export function montarAviso(p: {
   chave: string;
   tipo: TipoAviso;
@@ -130,6 +141,7 @@ export function montarAviso(p: {
   desde: string;
   atraso: number;
   telefone: string | null;
+  prova?: { data: string; formato: "online" | "presencial" | null };
 }): Aviso {
   const titulo = p.tipo === "aniversario" ? `Aniversário de ${p.nome}` : `${TIPOS_AVISO[p.tipo].rotulo}: ${p.nome}`;
   return {
@@ -142,6 +154,6 @@ export function montarAviso(p: {
     detalhe: p.curso ? `${p.curso} · ${p.detalhe}` : p.detalhe,
     desde: p.desde,
     atraso: p.atraso,
-    whatsapp: linkWhatsApp(p.telefone, mensagem(p.tipo, p.nome, p.curso, p.detalhe)),
+    whatsapp: linkWhatsApp(p.telefone, p.prova ? mensagemProva(p.nome, p.prova.data, p.prova.formato) : mensagem(p.tipo, p.nome, p.curso, p.detalhe)),
   };
 }

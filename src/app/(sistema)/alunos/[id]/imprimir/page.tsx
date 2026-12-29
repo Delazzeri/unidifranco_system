@@ -96,15 +96,24 @@ async function FichaImpressa({ params }: { params: Promise<{ id: string }> }) {
               <Campo rotulo="Modalidade" valor={m.curso?.modalidade} />
               <Campo rotulo="Situação" valor={STATUS_MATRICULA[m.status].rotulo} />
               <Campo rotulo="Polo" valor={m.polo?.nome} />
-              <Campo rotulo="Mediadora" valor={m.instituicao?.nome} />
+              <Campo rotulo="Intermediadora" valor={m.instituicao?.nome} />
               <Campo rotulo="Certificadora" valor={m.instituicao_certificadora} />
               <Campo rotulo="Vendedor" valor={m.vendedor?.nome} />
               <Campo rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
               <Campo rotulo="Contrato" valor={formatarData(m.data_inicio)} />
               <Campo rotulo="Liberação do login" valor={formatarData(m.liberacao_login)} />
-              <Campo rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
-              <Campo rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
-              <Campo rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
+              {m.prova_unica ? (
+                <>
+                  <Campo rotulo="Modalidade" valor="Somente prova única" />
+                  <Campo rotulo="Data da prova" valor={formatarData(m.data_prova)} />
+                </>
+              ) : (
+                <>
+                  <Campo rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+                  <Campo rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
+                  <Campo rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
+                </>
+              )}
               <Campo rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
               <Campo rotulo="Login da plataforma" valor={m.plataforma_email} />
               <Campo rotulo="Conclusão" valor={formatarData(m.data_conclusao)} />

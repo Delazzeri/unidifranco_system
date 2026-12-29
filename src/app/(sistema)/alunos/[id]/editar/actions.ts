@@ -104,12 +104,25 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   const solicitado = data(fd, "certificado_solicitado_em");
   const chegou = data(fd, "certificado_chegou_em");
   const inicio = data(fd, "data_inicio");
-  const meses = texto(fd, "periodo_plataforma_meses") ? Number(fd.get("periodo_plataforma_meses")) : null;
-  const prazoMin = data(fd, "prazo_min_conclusao");
-  const prazoMax = data(fd, "prazo_max_conclusao");
-
-  const liberacao = data(fd, "liberacao_login");
   if (!matriculaId || !especial) return { erro: "Matrícula inválida." };
+  const supabase = await createClient();
+
+  // Modalidade pela instituição: com as duas, vale a escolhida; prova única não tem login, plataforma, meses nem prazos.
+  const instituicaoId = id(fd, "instituicao_id");
+  let provaUnica = false;
+  if (instituicaoId) {
+    const { data: inst } = await supabase.from("instituicoes_certificadoras").select("tem_plataforma, tem_prova_unica").eq("id", instituicaoId).maybeSingle();
+    if (!inst) return { erro: "Instituição intermediadora não encontrada." };
+    const modo = fd.get("modo");
+    if (inst.tem_plataforma && inst.tem_prova_unica && modo !== "plataforma" && modo !== "prova_unica") {
+      return { erro: "Escolha a modalidade: acesso à plataforma ou somente prova única." };
+    }
+    provaUnica = inst.tem_prova_unica && (!inst.tem_plataforma || modo === "prova_unica");
+  }
+  const meses = !provaUnica && texto(fd, "periodo_plataforma_meses") ? Number(fd.get("periodo_plataforma_meses")) : null;
+  const prazoMin = provaUnica ? null : data(fd, "prazo_min_conclusao");
+  const prazoMax = provaUnica ? null : data(fd, "prazo_max_conclusao");
+  const liberacao = provaUnica ? null : data(fd, "liberacao_login");
   if (!inicio) return { erro: "Informe a data do contrato." };
   // Etapas só depois de acontecerem: nenhuma data de etapa no futuro.
   const hoje = hojeISO();
@@ -153,7 +166,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     certificado_solicitado_em: solicitado,
     certificado_chegou_em: chegou,
     polo_id: id(fd, "polo_id"),
-    instituicao_id: id(fd, "instituicao_id"),
+    instituicao_id: instituicaoId,
     instituicao_certificadora: texto(fd, "instituicao_certificadora", 150),
     vendedor_id: id(fd, "vendedor_id"),
     ...(fd.has("habilitacao_id") ? { habilitacao_id: id(fd, "habilitacao_id") } : {}),
@@ -164,13 +177,27 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     prazo_min_conclusao: prazoMin,
     prazo_max_conclusao: prazoMax,
     preco: lerMoeda(String(fd.get("preco") ?? "")),
-    plataforma_email: texto(fd, "plataforma_email", 150),
+    plataforma_email: provaUnica ? null : texto(fd, "plataforma_email", 150),
+    prova_unica: provaUnica,
+    data_prova: provaUnica ? data(fd, "data_prova") : null,
+    ...(provaUnica ? { plataforma_senha_cifrada: null } : {}),
   };
 
   // Senha: em branco mantém a atual; nova é cifrada. Trocar uma senha já salva exige a liberação dada ao confirmar
   // a própria senha de acesso (vale 10 minutos, só para esta matrícula e este usuário).
-  const novaSenha = String(fd.get("plataforma_senha") ?? "");
-  const supabase = await createClient();
+  const novaSenha = provaUnica ? "" : String(fd.get("plataforma_senha") ?? "");
+  if (provaUnica) {
+    // Passar para prova única apaga a senha salva: exige a mesma confirmação de quem troca a senha.
+    const { data: atual } = await supabase.from("matriculas").select("plataforma_senha_cifrada").eq("id", matriculaId).maybeSingle();
+    if (atual?.plataforma_senha_cifrada) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user || !conferirLiberacao(String(fd.get("plataforma_liberacao") ?? ""), matriculaId, user.id)) {
+        return { erro: "Esta matrícula tem senha da plataforma salva. Para passar para prova única, clique no olho e confirme a sua senha de acesso." };
+      }
+    }
+  }
   if (novaSenha) {
     if (!plataformaConfigurada()) return { erro: "Chave de cifra não configurada no servidor." };
     const { data: atual } = await supabase.from("matriculas").select("plataforma_senha_cifrada").eq("id", matriculaId).maybeSingle();

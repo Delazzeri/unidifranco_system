@@ -12,6 +12,7 @@ import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagam
 import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
 import { CampoSenha, propsSemSalvar } from "@/components/campo-senha";
+import { DataProva, EscolhaModalidade, useModalidade, type InstituicaoModalidade } from "@/components/modalidade";
 import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone, hojeISO } from "@/lib/formatos";
 import { botaoPrimario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import type { Database } from "@/lib/supabase/database.types";
@@ -148,10 +149,17 @@ export function FormMatricula({
   matricula: Matricula;
   habilitacoes: Opcao[];
   polos: Opcao[];
-  instituicoes: Opcao[];
+  instituicoes: (Opcao & InstituicaoModalidade)[];
   vendedores: Opcao[];
 }) {
   const [estado, acao, salvando] = useActionState(salvarMatricula, inicial);
+  // Prova única: sem login, plataforma, meses e prazos; só a data da prova (formato vem de "Provas").
+  const modalidade = useModalidade(instituicoes, {
+    instituicaoId: m.instituicao_id ?? "",
+    modo: m.prova_unica ? "prova_unica" : m.instituicao_id ? "plataforma" : "",
+  });
+  const [provas, setProvas] = useState<string>(m.provas ?? "");
+  const instVisiveis = instituicoes.filter((o) => o.ativo || o.id === m.instituicao_id);
   const opcoesCurso = habilitacoes.filter((h) => h.ativo || h.id === m.habilitacao_id);
   const [especial, setEspecial] = useState<"normal" | "trancado" | "cancelado">(
     m.status === "trancado" || m.status === "cancelado" ? m.status : "normal",
@@ -185,8 +193,8 @@ export function FormMatricula({
           {STATUS_MATRICULA[m.status].rotulo}
         </p>
         <p className="text-sm text-suave">
-          A situação muda sozinha pelas datas: liberação do login → Em curso; conclusão → Concluído; certificado retirado →
-          Certificado retirado. Cada data só pode ser preenchida no dia em que acontecer (nunca depois de hoje).
+          A situação muda sozinha pelas datas: {modalidade.provaUnica ? "" : "liberação do login → Em curso; "}conclusão → Concluído;
+          certificado retirado → Certificado retirado. Cada data só pode ser preenchida no dia em que acontecer (nunca depois de hoje).
         </p>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Trancar ou cancelar a matrícula">
           {(
@@ -214,10 +222,12 @@ export function FormMatricula({
           <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado.</p>
         )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <label className={rotulo}>
-            Liberação do login
-            <CampoData name="liberacao_login" max={hoje} defaultValue={m.liberacao_login ?? ""} className={campo} />
-          </label>
+          {!modalidade.provaUnica && (
+            <label className={rotulo}>
+              Liberação do login
+              <CampoData name="liberacao_login" max={hoje} defaultValue={m.liberacao_login ?? ""} className={campo} />
+            </label>
+          )}
           <label className={rotulo}>
             Conclusão
             <CampoData name="data_conclusao" max={hoje} defaultValue={m.data_conclusao ?? ""} className={campo} />
@@ -239,7 +249,19 @@ export function FormMatricula({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Selecao nome="polo_id" rotuloTexto="Polo" valor={m.polo_id} opcoes={polos} vazio="Não informado" />
-        <Selecao nome="instituicao_id" rotuloTexto="Instituição mediadora" valor={m.instituicao_id} opcoes={instituicoes} vazio="Não informada" />
+        <label className={rotulo}>
+          Instituição intermediadora
+          <select name="instituicao_id" value={modalidade.instituicaoId} onChange={(e) => modalidade.mudarInstituicao(e.target.value)} className={campo}>
+            <option value="">Não informada</option>
+            {instVisiveis.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nome}
+                {o.ativo ? "" : " (desativado)"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <EscolhaModalidade modos={modalidade.modos} modo={modalidade.modo} aoMudar={modalidade.setModo} rotulo={rotulo} />
         <label className={rotulo}>
           Instituição certificadora
           <input
@@ -253,7 +275,7 @@ export function FormMatricula({
         <Selecao nome="vendedor_id" rotuloTexto="Vendedor" valor={m.vendedor_id} opcoes={vendedores} vazio="Não informado" />
         <label className={rotulo}>
           Provas
-          <select name="provas" defaultValue={m.provas ?? ""} className={campo}>
+          <select name="provas" value={provas} onChange={(e) => setProvas(e.target.value)} className={campo}>
             <option value="">Não informado</option>
             {Object.entries(PROVAS).map(([v, r]) => (
               <option key={v} value={v}>
@@ -266,18 +288,24 @@ export function FormMatricula({
           Data do contrato *
           <CampoData name="data_inicio" required defaultValue={m.data_inicio} className={campo} />
         </label>
-        <label className={rotulo}>
-          Acesso à plataforma (meses)
-          <input name="periodo_plataforma_meses" type="number" min={0} max={120} defaultValue={m.periodo_plataforma_meses ?? ""} className={campo} />
-        </label>
-        <label className={rotulo}>
-          Prazo mínimo
-          <CampoData name="prazo_min_conclusao" defaultValue={m.prazo_min_conclusao ?? ""} className={campo} />
-        </label>
-        <label className={rotulo}>
-          Prazo máximo
-          <CampoData name="prazo_max_conclusao" defaultValue={m.prazo_max_conclusao ?? ""} className={campo} />
-        </label>
+        {modalidade.provaUnica ? (
+          <DataProva provas={provas} defaultValue={m.data_prova} rotulo={rotulo} campo={campo} />
+        ) : (
+          <>
+            <label className={rotulo}>
+              Acesso à plataforma (meses)
+              <input name="periodo_plataforma_meses" type="number" min={0} max={120} defaultValue={m.periodo_plataforma_meses ?? ""} className={campo} />
+            </label>
+            <label className={rotulo}>
+              Prazo mínimo
+              <CampoData name="prazo_min_conclusao" defaultValue={m.prazo_min_conclusao ?? ""} className={campo} />
+            </label>
+            <label className={rotulo}>
+              Prazo máximo
+              <CampoData name="prazo_max_conclusao" defaultValue={m.prazo_max_conclusao ?? ""} className={campo} />
+            </label>
+          </>
+        )}
       </div>
       <label className="flex items-center gap-2">
         <input type="checkbox" name="nivelamento" defaultChecked={m.nivelamento} className="h-4 w-4 accent-azul" />
@@ -297,6 +325,18 @@ export function FormMatricula({
         </label>
       </div>
 
+      {modalidade.provaUnica && (m.plataforma_email || m.plataforma_senha_cifrada || m.liberacao_login) && (
+        <div className="flex flex-col gap-2 rounded-lg bg-alerta-claro p-2.5 text-sm text-alerta">
+          <p>Ao salvar como prova única, o login, o e-mail e a senha da plataforma, os meses e os prazos desta matrícula são apagados.</p>
+          {m.plataforma_senha_cifrada && (
+            <label className={`${rotulo} max-w-sm text-tinta`}>
+              Confirme no olho para apagar a senha salva
+              <SenhaSalva matriculaId={m.id} />
+            </label>
+          )}
+        </div>
+      )}
+      {!modalidade.provaUnica && (
       <div className="grid gap-4 border-t border-[#eef1f6] pt-4 sm:grid-cols-2">
         <label className={rotulo}>
           E-mail da plataforma
@@ -313,6 +353,7 @@ export function FormMatricula({
           </label>
         </div>
       </div>
+      )}
 
       <Retorno estado={estado} salvando={salvando} />
       <button type="submit" disabled={salvando} className={`${botaoPrimario} self-end`}>

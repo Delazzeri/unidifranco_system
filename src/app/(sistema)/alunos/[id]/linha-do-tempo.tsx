@@ -18,6 +18,8 @@ type Matricula = {
   certificado_solicitado_em: string | null;
   certificado_chegou_em: string | null;
   data_retirada_certificado: string | null;
+  prova_unica?: boolean;
+  data_prova?: string | null;
 };
 
 type Etapa = { nome: string; data: string | null; acao?: AcaoRapida; dica?: string | null };
@@ -35,7 +37,14 @@ export function LinhaDoTempo({ m, curso, aluno }: { m: Matricula; curso: string;
 
   const etapas: Etapa[] = [
     { nome: "Matrícula", data: m.data_inicio },
-    { nome: "Login liberado", data: m.liberacao_login, acao: "liberar_login" },
+    // Prova única não tem login: a etapa é a prova (fica feita depois do dia marcado).
+    m.prova_unica
+      ? {
+          nome: "Prova",
+          data: m.data_prova && m.data_prova <= hoje ? m.data_prova : null,
+          dica: m.data_prova ? (m.data_prova > hoje ? `Marcada para ${formatarData(m.data_prova)}` : null) : "Data da prova não informada",
+        }
+      : { nome: "Login liberado", data: m.liberacao_login, acao: "liberar_login" },
     { nome: "Concluiu", data: m.data_conclusao, acao: podeConcluir ? "concluir" : undefined, dica: prazos ? `Prazo ${prazos}` : null },
     { nome: "Certificado solicitado", data: m.certificado_solicitado_em, acao: "solicitado" },
     { nome: "Certificado chegou", data: m.certificado_chegou_em, acao: "chegou" },

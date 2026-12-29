@@ -5,6 +5,7 @@
 export const TIPOS = {
   documentos: { rotulo: "Documentos pendentes", cor: "bg-alerta-claro text-alerta" },
   liberar_login: { rotulo: "Liberar login", cor: "bg-[#eceefb] text-marinho" },
+  prova_proxima: { rotulo: "Prova em 7 dias", cor: "bg-[#fff1cc] text-[#7a4f00]" },
   plataforma_acabando: { rotulo: "Acesso à plataforma acabando", cor: "bg-alerta-claro text-alerta" },
   prazo_vencido: { rotulo: "Prazo máximo vencido", cor: "bg-perigo-claro text-perigo" },
   prazo_perto: { rotulo: "Prazo máximo em 30 dias", cor: "bg-perigo-claro text-perigo" },
@@ -42,6 +43,10 @@ export type MatriculaAcomp = {
   data_conclusao: string | null;
   certificado_solicitado_em: string | null;
   certificado_chegou_em: string | null;
+  /** Prova única (sem plataforma): data e formato da prova. */
+  prova_unica?: boolean;
+  data_prova?: string | null;
+  provas?: "online" | "presencial" | null;
 };
 
 export type Item = {
@@ -54,6 +59,8 @@ export type Item = {
   /** Ordena: menor = mais urgente. */
   ordem: number;
   acao?: AcaoRapida;
+  /** Lembrete da prova: data e formato, para a mensagem pronta do WhatsApp. */
+  prova?: { data: string; formato: "online" | "presencial" | null };
 };
 
 function dias(de: string, ate: string): number {
@@ -104,9 +111,26 @@ export function calcularPendencias(
       add("documentos", m, `Falta: ${faltando.join(", ")}`, 50, m.data_inicio);
     }
 
-    // 0 meses de plataforma = prova única, sem login para liberar.
-    if (m.status === "matriculado" && !m.liberacao_login && m.periodo_plataforma_meses !== 0) {
+    // Prova única (ou 0 meses de plataforma): sem login para liberar.
+    if (m.status === "matriculado" && !m.liberacao_login && !m.prova_unica && m.periodo_plataforma_meses !== 0) {
       add("liberar_login", m, `Matriculado em ${br(m.data_inicio)}, login ainda não liberado`, 40 + Math.max(0, 30 - dias(m.data_inicio, hoje)), m.data_inicio, "liberar_login");
+    }
+
+    // Prova única: lembrar o aluno uma semana antes (some depois do dia da prova).
+    if (ativa && m.prova_unica && m.data_prova) {
+      const n = dias(hoje, m.data_prova);
+      if (n >= 0 && n <= 7) {
+        itens.push({
+          // A data entra na chave: prova remarcada gera um aviso novo, mesmo que o anterior tenha sido feito.
+          chave: `prova_proxima-${m.id}-${m.data_prova}`,
+          tipo: "prova_proxima",
+          matricula: m,
+          detalhe: `Prova ${quando(n)} (${br(m.data_prova)})${m.provas ? `, ${m.provas}` : ""}`,
+          desde: menosDias(m.data_prova, 7),
+          ordem: 5 + n,
+          prova: { data: m.data_prova, formato: m.provas ?? null },
+        });
+      }
     }
 
     if (ativa && m.liberacao_login && m.periodo_plataforma_meses) {

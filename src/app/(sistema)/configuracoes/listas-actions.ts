@@ -44,6 +44,12 @@ export async function adicionarItem(_: Resultado, formData: FormData): Promise<R
   } else if (lista === "tipos_documento") {
     // Obrigatoriedade vem das exigências; a coluna antiga fica sempre falsa.
     ({ error } = await supabase.from("tipos_documento").insert({ nome, obrigatorio: false }));
+  } else if (lista === "instituicoes_certificadoras") {
+    // Modalidades da instituição: acesso à plataforma, prova única ou as duas (ao menos uma).
+    const tem_plataforma = formData.get("tem_plataforma") === "on";
+    const tem_prova_unica = formData.get("tem_prova_unica") === "on";
+    if (!tem_plataforma && !tem_prova_unica) return { erro: "Marque ao menos uma: Acesso à plataforma ou Somente prova única." };
+    ({ error } = await supabase.from("instituicoes_certificadoras").insert({ nome, tem_plataforma, tem_prova_unica }));
   } else {
     ({ error } = await supabase.from(lista).insert({ nome }));
   }
@@ -67,6 +73,17 @@ export async function renomearItem(_: Resultado, formData: FormData): Promise<Re
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Liga ou desliga uma modalidade da instituição (o banco exige ao menos uma). */
+export async function mudarModalidade(id: string, campo: "tem_plataforma" | "tem_prova_unica", valor: boolean): Promise<Resultado> {
+  if (!UUID.test(id) || (campo !== "tem_plataforma" && campo !== "tem_prova_unica")) return { erro: "Item inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("instituicoes_certificadoras").update(campo === "tem_plataforma" ? { tem_plataforma: valor } : { tem_prova_unica: valor }).eq("id", id);
+  if (error?.code === "23514") return { erro: "A instituição precisa ter ao menos uma modalidade." };
+  if (error) return { erro: mensagem(error.code) };
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
 
 const ROTULO: Record<Lista, string> = {
   polos: "O polo",

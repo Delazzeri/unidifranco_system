@@ -87,6 +87,7 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
         desde: i.desde,
         atraso: diasDesde(i.desde, hoje),
         telefone: telefone.get(i.matricula.aluno_id) ?? null,
+        prova: i.prova,
       }),
     );
   }

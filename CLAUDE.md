@@ -177,7 +177,7 @@ PUSH_CRON_SEGREDO=
   `avatares`, pasta por usuário, URL assinada) com update só nessas colunas e só na própria linha; e-mail e senha pelo
   Supabase Auth (e-mail muda após o link de confirmação); vínculo do Google saiu de Configurações para cá.
 - Instituições (26/12/2026, migration `fase3_instituicao_mediadora_certificadora`): a lista `instituicoes_certificadoras`
-  aparece como "Instituições mediadoras" (nome da tabela mantido). Quem certifica vai em `matriculas.instituicao_certificadora`,
+  aparece como "Instituições intermediadoras" (nome da tabela mantido; era "mediadoras" até 29/12/2026). Quem certifica vai em `matriculas.instituicao_certificadora`,
   texto livre preenchido na entrega do certificado, na edição da matrícula; fora do dashboard.
 - Como conheceu (26/12/2026, migration `fase3_origens_como_conheceu`): lista editável `origens` (como vendedores) e
   `alunos.origem_id`; texto `como_conheceu` obsoleto. Gênero e como conheceu obrigatórios na tela (métricas); os campos
@@ -392,6 +392,14 @@ PUSH_CRON_SEGREDO=
   o mouse ou, no celular, ao tocar na linha.
   Acesso à plataforma aceita 0 meses (prova única, sem plataforma; migration `plataforma_meses_zero`): ficha mostra "Sem acesso" e o
   Acompanhamento não pede "Liberar login" para essas matrículas.
+  Prova única (migration `prova_unica`): instituição marca "Acesso à plataforma" e/ou "Somente prova única"
+  (`tem_plataforma`, `tem_prova_unica`, ao menos uma; selos clicáveis em Configurações). No cadastro e na edição da matrícula,
+  com uma modalidade ela vem direto; com as duas, escolhe-se (`src/components/modalidade.tsx`). Prova única
+  (`matriculas.prova_unica`) não tem login, meses, prazos nem e-mail/senha da plataforma (o banco barra); só "Data da prova"
+  (`data_prova`) com o formato de "Provas" ao lado, bloqueado. Passar uma matrícula com senha salva para prova única exige a
+  senha de acesso. Aviso `prova_proxima` (Acompanhamento e sino): de 7 dias antes até o dia da prova, com WhatsApp pronto
+  ("Passando para lembrar sobre sua prova no dia ..., no formato ..."); prova remarcada gera aviso novo (data na chave).
+  Na linha do tempo, a etapa "Login liberado" vira "Prova".
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.
 

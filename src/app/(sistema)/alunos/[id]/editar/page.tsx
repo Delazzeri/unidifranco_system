@@ -28,7 +28,7 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("matriculas").select("*, curso:cursos(nome)").eq("aluno_id", id).order("data_inicio"),
     supabase.from("habilitacoes").select("id, curso_id, nome, ativo").order("nome", ordem),
     supabase.from("polos").select("id, nome, ativo").order("nome", ordem),
-    supabase.from("instituicoes_certificadoras").select("id, nome, ativo").order("nome", ordem),
+    supabase.from("instituicoes_certificadoras").select("id, nome, ativo, tem_plataforma, tem_prova_unica").order("nome", ordem),
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
     supabase.from("pagamentos").select("*").eq("aluno_id", id).order("criado_em"),
     supabase.from("origens").select("id, nome, ativo, pai_id, pede_nome").order("nome", ordem),

@@ -286,15 +286,24 @@ async function Ficha({
                   {nomeDoCurso(m)} <span className="font-normal text-suave">· {m.curso?.modalidade}</span>
                 </h2>
                 <Linha rotulo="Polo" valor={m.polo?.nome} />
-                <Linha rotulo="Mediadora" valor={m.instituicao?.nome} />
+                <Linha rotulo="Intermediadora" valor={m.instituicao?.nome} />
                 <Linha rotulo="Certificadora" valor={m.instituicao_certificadora} />
                 <Linha rotulo="Vendedor" valor={m.vendedor?.nome} />
                 <Linha rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
                 <Linha rotulo="Nivelamento" valor={m.nivelamento ? "Sim" : "Não"} />
                 <Linha rotulo="Contrato" valor={formatarData(m.data_inicio)} />
-                <Linha rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
-                <Linha rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
-                <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+                {m.prova_unica ? (
+                  <>
+                    <Linha rotulo="Modalidade" valor="Somente prova única" />
+                    <Linha rotulo="Data da prova" valor={formatarData(m.data_prova)} />
+                  </>
+                ) : (
+                  <>
+                    <Linha rotulo="Prazo mínimo" valor={formatarData(m.prazo_min_conclusao)} />
+                    <Linha rotulo="Prazo máximo" valor={formatarData(m.prazo_max_conclusao)} />
+                    <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
+                  </>
+                )}
                 {(m.plataforma_email || m.plataforma_senha_cifrada) && (
                   <div className="mt-2 flex flex-col gap-2 rounded-xl bg-fundo p-3">
                     <b className="text-sm">Login na plataforma</b>

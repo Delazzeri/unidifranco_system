@@ -71,3 +71,17 @@ test("somar meses não passa do fim do mês", () => {
   assert.equal(somarMeses("2026-01-31", 1), "2026-02-28");
   assert.equal(somarMeses("2026-06-15", 12), "2027-06-15");
 });
+
+test("prova única: aviso de 7 dias antes até o dia da prova, sem pedir login", () => {
+  const prova = { prova_unica: true, status: "matriculado", liberacao_login: null, periodo_plataforma_meses: null, provas: "presencial" };
+  assert.deepEqual(tipos({ ...prova, data_prova: "2027-01-05" }), []); // 12 dias antes
+  assert.deepEqual(tipos({ ...prova, data_prova: "2026-12-31" }), ["prova_proxima"]); // 7 dias antes
+  assert.deepEqual(tipos({ ...prova, data_prova: HOJE }), ["prova_proxima"]); // no dia
+  assert.deepEqual(tipos({ ...prova, data_prova: "2026-12-23" }), []); // já passou
+  assert.deepEqual(tipos({ ...prova, data_prova: null }), []); // sem data
+  assert.deepEqual(tipos({ ...prova, data_prova: HOJE, status: "concluido", data_conclusao: HOJE }), ["solicitar_certificado"]);
+  const [item] = calcularPendencias([{ ...base, ...prova, data_prova: "2026-12-31" }], new Map(), HOJE);
+  assert.equal(item.desde, HOJE);
+  assert.equal(item.chave, "prova_proxima-m1-2026-12-31");
+  assert.deepEqual(item.prova, { data: "2026-12-31", formato: "presencial" });
+});

@@ -69,12 +69,24 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   // 0 vale (prova única, sem plataforma); campo vazio não (Number("") daria 0).
   const textoMeses = String(fd.get("periodo_plataforma_meses") ?? "").trim();
   const meses = textoMeses === "" ? NaN : Number(textoMeses);
-  if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição mediadora." };
+  if (!poloId || !instituicaoId) return { erro: "Escolha o polo e a instituição intermediadora." };
   const genero = texto(fd, "genero", 50);
   if (!genero) return { erro: "Informe o gênero." };
   if (!fd.get("origem_id")) return { erro: "Informe como o aluno conheceu a escola." };
   if (!provas) return { erro: "Escolha como serão as provas." };
-  if (!Number.isInteger(meses) || meses < 0 || meses > 120) {
+  // Modalidade: a instituição diz quais oferece; prova única não tem plataforma, login, meses nem prazos.
+  const { data: inst } = await (await createClient())
+    .from("instituicoes_certificadoras")
+    .select("tem_plataforma, tem_prova_unica")
+    .eq("id", instituicaoId)
+    .maybeSingle();
+  if (!inst) return { erro: "Instituição intermediadora não encontrada." };
+  const modo = fd.get("modo");
+  const provaUnica = inst.tem_prova_unica && (!inst.tem_plataforma || modo === "prova_unica");
+  if (inst.tem_plataforma && inst.tem_prova_unica && modo !== "plataforma" && modo !== "prova_unica") {
+    return { erro: "Escolha a modalidade: acesso à plataforma ou somente prova única." };
+  }
+  if (!provaUnica && (!Number.isInteger(meses) || meses < 0 || meses > 120)) {
     return { erro: "Informe o período de acesso à plataforma em meses (0 = sem acesso, prova única)." };
   }
   const { pagamentos, erro: erroPagamento } = lerPagamentos(fd);
@@ -83,13 +95,13 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
   const erroSoma = conferirSoma(pagamentos, total);
   if (erroSoma) return { erro: erroSoma };
 
-  const prazoMin = data(fd, "prazo_min_conclusao");
-  const prazoMax = data(fd, "prazo_max_conclusao");
+  const prazoMin = provaUnica ? null : data(fd, "prazo_min_conclusao");
+  const prazoMax = provaUnica ? null : data(fd, "prazo_max_conclusao");
   if (prazoMin && prazoMax && prazoMax < prazoMin) {
     return { erro: "O prazo máximo precisa ser depois do prazo mínimo." };
   }
 
-  const senha = String(fd.get("plataforma_senha") ?? "");
+  const senha = provaUnica ? "" : String(fd.get("plataforma_senha") ?? "");
   let senhaCifrada: string | null = null;
   if (senha) {
     if (!plataformaConfigurada()) {
@@ -128,10 +140,12 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
     provas,
     prazo_min_conclusao: prazoMin,
     prazo_max_conclusao: prazoMax,
-    liberacao_login: data(fd, "liberacao_login"),
-    periodo_plataforma_meses: meses,
-    plataforma_email: texto(fd, "plataforma_email", 150),
+    liberacao_login: provaUnica ? null : data(fd, "liberacao_login"),
+    periodo_plataforma_meses: provaUnica ? null : meses,
+    plataforma_email: provaUnica ? null : texto(fd, "plataforma_email", 150),
     plataforma_senha_cifrada: senhaCifrada,
+    prova_unica: provaUnica,
+    data_prova: provaUnica ? data(fd, "data_prova") : null,
   };
   // A situação sai das datas: login só com data já chegada (futura não, preencha no dia).
   if (comum.liberacao_login && comum.liberacao_login > hojeISO()) {
