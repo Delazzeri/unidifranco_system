@@ -893,6 +893,62 @@ export type Database = {
         }
         Relationships: []
       }
+      plataformas: {
+        Row: {
+          id: string
+          nome: string
+          link: string | null
+          email: string | null
+          senha_cifrada: string | null
+          dois_fatores: boolean
+          observacao: string | null
+          suporte_email: string | null
+          suporte_whatsapp: string | null
+          foto_path: string | null
+          criado_por: string | null
+          criado_em: string
+          atualizado_em: string
+        }
+        Insert: {
+          id?: string
+          nome: string
+          link?: string | null
+          email?: string | null
+          senha_cifrada?: string | null
+          dois_fatores?: boolean
+          observacao?: string | null
+          suporte_email?: string | null
+          suporte_whatsapp?: string | null
+          foto_path?: string | null
+          criado_por?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Update: {
+          id?: string
+          nome?: string
+          link?: string | null
+          email?: string | null
+          senha_cifrada?: string | null
+          dois_fatores?: boolean
+          observacao?: string | null
+          suporte_email?: string | null
+          suporte_whatsapp?: string | null
+          foto_path?: string | null
+          criado_por?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plataformas_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       polos: {
         Row: {
           ativo: boolean

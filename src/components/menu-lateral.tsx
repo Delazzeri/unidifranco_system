@@ -65,6 +65,13 @@ const PRINCIPAL: Item[] = [
     icone: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
     soComputador: true,
   },
+  {
+    href: "/plataformas",
+    rotulo: "Acesso às plataformas",
+    curto: "Plataformas",
+    icone: "M2.59 17.41A2 2 0 0 0 2 18.83V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.17a2 2 0 0 0 1.42-.59l.81-.81a6.5 6.5 0 1 0-4-4zM16.5 7.5h.01",
+    soComputador: true,
+  },
 ];
 
 const SISTEMA: Item[] = [
@@ -254,7 +261,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
 }
 
 // Celular: o que não está na barra fica no painel do botão "Mais", nesta ordem.
-const ORDEM_MAIS = ["/ex-alunos", "/indicacoes", "/alunos/galeria", "/registros", "/notificacoes", "/configuracoes"];
+const ORDEM_MAIS = ["/ex-alunos", "/indicacoes", "/plataformas", "/alunos/galeria", "/registros", "/notificacoes", "/configuracoes"];
 const TODOS = [...PRINCIPAL, ...SISTEMA];
 const NO_MAIS = ORDEM_MAIS.flatMap((href) => TODOS.filter((i) => i.href === href));
 const NA_BARRA = TODOS.filter((i) => !ORDEM_MAIS.includes(i.href));

@@ -12,7 +12,9 @@ export function PedirSenhaAcesso({
   aberta,
   aoFechar,
   confirmar,
+  texto = "Para ver ou alterar a senha do aluno na plataforma, digite a senha que você usa para entrar no sistema.",
 }: {
+  texto?: string;
   aberta: boolean;
   aoFechar: () => void;
   confirmar: (senha: string) => Promise<string | null>;
@@ -60,7 +62,7 @@ export function PedirSenhaAcesso({
       >
         <h2 className="font-titulo text-lg font-semibold text-marinho">Confirme sua senha</h2>
         <p className="text-[15px] text-suave">
-          Para ver ou alterar a senha do aluno na plataforma, digite a senha que você usa para entrar no sistema.
+          {texto}
         </p>
         {aberta && <CampoSenha name="senha_acesso" required autoFocus semSalvar aria-label="Sua senha de acesso" className={campo} />}
         {erro && (
