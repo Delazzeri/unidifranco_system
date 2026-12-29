@@ -424,6 +424,8 @@ PUSH_CRON_SEGREDO=
   "Recarregar a página" (`src/lib/versao.ts`).
   Cartão do Contrato no celular: tocar abre a câmera de várias páginas (um PDF só, como nos documentos); a seta ao lado escolhe
   um arquivo pronto. No computador o clique escolhe o arquivo (`FotografarDocumento` com `gatilho`).
+  Alunos, coluna "Prazo máx.": curso já concluído ou com certificado retirado mostra o prazo em cinza, só como informação
+  (fora do vermelho de prazo perto e da ordem por prazo; também no Excel).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

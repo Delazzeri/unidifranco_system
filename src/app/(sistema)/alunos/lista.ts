@@ -19,6 +19,7 @@ export const ORDENS = {
 export type Ordem = keyof typeof ORDENS;
 
 const ATIVOS: StatusMatricula[] = ["matriculado", "em_curso"];
+const ENCERRADOS: StatusMatricula[] = ["concluido", "certificado_retirado"];
 
 export function primeiro(valor: string | string[] | undefined): string | undefined {
   return Array.isArray(valor) ? valor[0] : valor;
@@ -59,6 +60,14 @@ export async function carregarAlunos(supabase: Awaited<ReturnType<typeof createC
       ...a,
       pendentes: pendentesPorAluno.get(a.id) ?? [],
       prazo: prazos[0] ?? null,
+      // Curso já terminado: o prazo só como informação (cinza; fora do "prazo perto" e da ordem por prazo).
+      prazoEncerrado:
+        a.matriculas
+          .filter((m) => ENCERRADOS.includes(m.status))
+          .map((m) => m.prazo_max_conclusao)
+          .filter((d): d is string => !!d)
+          .sort()
+          .at(-1) ?? null,
       statuses: [...new Set(a.matriculas.map((m) => m.status))],
       paraRetirar: a.matriculas.some((m) => m.status === "concluido" && m.certificado_chegou_em),
       semDataProva: ativas.some((m) => m.prova_unica && !m.data_prova),
@@ -71,12 +80,19 @@ export async function carregarAlunos(supabase: Awaited<ReturnType<typeof createC
 
 export type AlunoDaLista = Awaited<ReturnType<typeof carregarAlunos>>[number];
 
-/** Texto da coluna "Prazo máx.": o prazo; sem ele, a data da prova única ("Prova 05/01/2027" ou "Prova sem data"). */
+/** Texto da coluna "Prazo máx.": o prazo; sem ele, a data da prova única ("Prova 05/01/2027" ou "Prova sem data");
+ *  sem nada disso, o prazo de um curso já concluído (mostrado em cinza). */
 export function textoPrazo(a: AlunoDaLista): string | null {
   if (a.prazo) return formatarData(a.prazo);
   if (a.dataProva) return `Prova ${formatarData(a.dataProva)}`;
   if (a.provaUnica) return "Prova sem data";
+  if (a.prazoEncerrado) return formatarData(a.prazoEncerrado);
   return null;
+}
+
+/** Prazo mostrado só de informação: curso já concluído, sem prazo nem prova em andamento. */
+export function prazoSoInformativo(a: AlunoDaLista) {
+  return !a.prazo && !a.dataProva && !a.provaUnica && !!a.prazoEncerrado;
 }
 
 export function prazoPerto(a: AlunoDaLista) {
