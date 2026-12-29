@@ -57,7 +57,6 @@ async function ListaAlunos({
   ) as Record<StatusMatricula, number>;
   const comPrazoPerto = lista.filter(prazoPerto);
   const comPendencia = lista.filter((a) => a.pendentes.length > 0);
-  const paraRetirar = lista.filter((a) => a.paraRetirar);
   const semDataProva = lista.filter((a) => a.semDataProva);
 
   const filtrada = filtrarAlunos(lista, filtros);
@@ -140,7 +139,7 @@ async function ListaAlunos({
           <Contador valor={comPendencia.length} cor="bg-alerta-claro text-alerta" texto="com documentos" destaque="pendentes" href={link({}, { pendentes: "1" })} />
           <Contador valor={semDataProva.length} cor="bg-[#eceefb] text-marinho" texto={semDataProva.length === 1 ? "aluno sem" : "alunos sem"} destaque="data de prova" href="/acompanhamento?tipo=data_prova" />
           <Contador valor={comPrazoPerto.length} cor="bg-perigo-claro text-perigo" texto="prazo máximo" destaque="em 30 dias" />
-          <Contador valor={paraRetirar.length} cor="bg-[#f0eaf8] text-[#5b2a8c]" texto="certificados" destaque="para retirar" />
+          <Contador valor={contagemStatus.concluido} cor="bg-[#f0eaf8] text-[#5b2a8c]" texto="certificados" destaque="para retirar" href={link({}, { situacao: "concluido" })} />
           <Contador valor={contagemStatus.certificado_retirado} cor="bg-sucesso-claro text-sucesso" texto={contagemStatus.certificado_retirado === 1 ? "aluno" : "alunos"} destaque={contagemStatus.certificado_retirado === 1 ? "concluído" : "concluídos"} href={link({}, { situacao: "certificado_retirado" })} />
         </section>
 

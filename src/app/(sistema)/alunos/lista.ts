@@ -69,7 +69,6 @@ export async function carregarAlunos(supabase: Awaited<ReturnType<typeof createC
           .sort()
           .at(-1) ?? null,
       statuses: [...new Set(a.matriculas.map((m) => m.status))],
-      paraRetirar: a.matriculas.some((m) => m.status === "concluido" && m.certificado_chegou_em),
       semDataProva: ativas.some((m) => m.prova_unica && !m.data_prova),
       // Prova única (sem prazo máximo): a data da prova mais perto, mostrada na coluna do prazo.
       dataProva: ativas.map((m) => m.data_prova).filter((d): d is string => !!d).sort()[0] ?? null,
