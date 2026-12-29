@@ -428,6 +428,8 @@ PUSH_CRON_SEGREDO=
   (fora do vermelho de prazo perto e da ordem por prazo; também no Excel).
   Situações na tela (enum mantido): `concluido` aparece como "Retirar certificado" (roxo) e `certificado_retirado` como "Concluído"
   (verde), em toda a tela, filtros e Dashboard. Alunos: "certificados para retirar" em roxo, contando todo aluno "Retirar certificado" (concluiu e não retirou, com ou sem o certificado solicitado/chegado), e novo contador "alunos concluídos".
+  Cadastro: depois de salvar, o formulário só é limpo quando a tela de cadastro sai de vista (antes aparecia vazio por alguns
+  segundos enquanto a ficha carregava; o botão fica em "Salvando…" até a ficha abrir).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

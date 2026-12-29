@@ -113,10 +113,29 @@ function apagarRascunho() {
 type PropsCadastro = Parameters<typeof FormCadastroInterno>[0];
 
 // Depois de salvar a tela abre a ficha sem recarregar (para o envio dos documentos seguir em segundo plano). O Next guarda
-// as telas visitadas: trocar a chave monta o formulário de novo, vazio, para o próximo cadastro.
+// as telas visitadas: trocar a chave monta o formulário de novo, vazio, para o próximo cadastro. A troca só acontece
+// quando a tela de cadastro sai de vista (limpeza do efeito); antes, o formulário vazio aparecia por alguns segundos
+// enquanto a ficha carregava.
 export function FormCadastro(props: Omit<PropsCadastro, "aoSalvar">) {
   const [versaoForm, setVersaoForm] = useState(0);
-  return <FormCadastroInterno key={versaoForm} {...props} aoSalvar={() => setVersaoForm((v) => v + 1)} />;
+  const salvou = useRef(false);
+  useLayoutEffect(() => {
+    return () => {
+      if (salvou.current) {
+        salvou.current = false;
+        setVersaoForm((v) => v + 1);
+      }
+    };
+  }, []);
+  return (
+    <FormCadastroInterno
+      key={versaoForm}
+      {...props}
+      aoSalvar={() => {
+        salvou.current = true;
+      }}
+    />
+  );
 }
 
 function FormCadastroInterno({
