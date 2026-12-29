@@ -149,7 +149,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     return { erro: "Período da plataforma: de 0 a 120 meses (0 = sem acesso, prova única)." };
   }
 
-  // Situação pelas datas: retirada → Certificado retirado; conclusão → Concluído; login liberado (ou, na prova única,
+  // Situação pelas datas: retirada → certificado_retirado ("Concluído" na tela); conclusão → concluido ("Retirar certificado"); login liberado (ou, na prova única,
   // data da prova marcada) → Em curso.
   const status =
     especial !== "normal"

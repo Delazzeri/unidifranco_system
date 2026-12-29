@@ -86,8 +86,9 @@ export function numeroMatricula(n: number): string {
 export const STATUS_MATRICULA = {
   matriculado: { rotulo: "Matriculado", classe: "bg-[#eceefb] text-marinho" },
   em_curso: { rotulo: "Em curso", classe: "bg-azul-claro text-[#005a8e]" },
-  concluido: { rotulo: "Concluído", classe: "bg-sucesso-claro text-sucesso" },
-  certificado_retirado: { rotulo: "Certificado retirado", classe: "bg-[#f0eaf8] text-[#5b2a8c]" },
+  // Na tela (29/12/2026): curso terminado sem o certificado retirado = "Retirar certificado"; tudo certo = "Concluído".
+  concluido: { rotulo: "Retirar certificado", classe: "bg-[#f0eaf8] text-[#5b2a8c]" },
+  certificado_retirado: { rotulo: "Concluído", classe: "bg-sucesso-claro text-sucesso" },
   trancado: { rotulo: "Trancado", classe: "bg-[#f1f2f5] text-suave" },
   cancelado: { rotulo: "Cancelado", classe: "bg-perigo-claro text-perigo" },
 } as const;

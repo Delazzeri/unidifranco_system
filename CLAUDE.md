@@ -426,6 +426,8 @@ PUSH_CRON_SEGREDO=
   um arquivo pronto. No computador o clique escolhe o arquivo (`FotografarDocumento` com `gatilho`).
   Alunos, coluna "Prazo máx.": curso já concluído ou com certificado retirado mostra o prazo em cinza, só como informação
   (fora do vermelho de prazo perto e da ordem por prazo; também no Excel).
+  Situações na tela (enum mantido): `concluido` aparece como "Retirar certificado" (roxo) e `certificado_retirado` como "Concluído"
+  (verde), em toda a tela, filtros e Dashboard. Alunos: "certificados para retirar" em roxo e novo contador "alunos concluídos".
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

@@ -209,8 +209,8 @@ export function FormMatricula({
           {STATUS_MATRICULA[m.status].rotulo}
         </p>
         <p className="text-sm text-suave">
-          A situação muda sozinha pelas datas: {modalidade.provaUnica ? "data da prova marcada → Em curso; " : "liberação do login → Em curso; "}conclusão → Concluído;
-          certificado retirado → Certificado retirado. Cada data só pode ser preenchida no dia em que acontecer (nunca depois de hoje).
+          A situação muda sozinha pelas datas: {modalidade.provaUnica ? "data da prova marcada → Em curso; " : "liberação do login → Em curso; "}conclusão → Retirar certificado;
+          certificado retirado → Concluído. Cada data só pode ser preenchida no dia em que acontecer (nunca depois de hoje).
         </p>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Trancar ou cancelar a matrícula">
           {(
