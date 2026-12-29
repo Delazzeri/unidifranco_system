@@ -456,6 +456,7 @@ PUSH_CRON_SEGREDO=
   ícones de WhatsApp e e-mail no canto do cartão, ao lado do lápis.
   Documentos do aluno (cadastro, ficha e Contrato) aceitam também Word (.doc, .docx), enviado como está (sem redução); a entrega do
   certificado continua só PDF ou imagem. Tipos em `src/lib/tipos-arquivo.ts` (sem tipo informado pelo navegador, vale a extensão).
+  Configurações: Polos, Vendedores, Como conheceu e Instituições sempre em 2x2 no computador (antes viravam 4 numa linha em telas largas).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

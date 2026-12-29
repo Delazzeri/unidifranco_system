@@ -71,8 +71,8 @@ async function Listas() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Quatro listas curtas lado a lado: 2x2 em telas médias, uma linha só nas largas */}
-      <div data-tour="listas" className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-4">
+      {/* Quatro listas curtas sempre em 2x2 (uma por linha no celular) */}
+      <div data-tour="listas" className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <ListaEditavel
         lista="polos"
         rotuloNovo="Novo polo"
