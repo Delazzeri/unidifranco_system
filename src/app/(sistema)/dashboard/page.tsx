@@ -31,6 +31,7 @@ type Dados = {
   como_conheceu: { nome: string; n: number }[];
   origem_detalhe?: { nome: string; n: number }[];
   por_cidade: { nome: string; n: number }[];
+  por_bairro?: { nome: string; n: number }[];
   por_idade: { nome: string; n: number }[];
   por_genero: { nome: string; n: number }[];
 };
@@ -182,6 +183,9 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
         </Cartao>
         <Cartao titulo="Cidades">
           <Barras linhas={contagem(d.por_cidade)} />
+        </Cartao>
+        <Cartao titulo="Bairros" nota="Onde moram os alunos; ajuda a escolher onde anunciar">
+          <Barras linhas={contagem(d.por_bairro ?? [])} vazio="Nenhum bairro informado no período." />
         </Cartao>
         <Cartao titulo="Faixa de idade" nota="Idade hoje">
           <Barras linhas={contagem(d.por_idade)} />

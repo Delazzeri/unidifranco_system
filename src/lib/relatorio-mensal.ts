@@ -22,6 +22,7 @@ type Painel = {
   por_forma: { forma: string; n: number; total: number }[];
   como_conheceu: { nome: string; n: number }[];
   por_cidade: { nome: string; n: number }[];
+  por_bairro?: { nome: string; n: number }[];
   por_idade: { nome: string; n: number }[];
 };
 
@@ -245,6 +246,7 @@ export async function gerarRelatorioPdf(r: Relatorio): Promise<Uint8Array> {
   );
   barras("Como conheceram a escola", contagem(r.doMes.como_conheceu));
   barras("Cidades", contagem(r.doMes.por_cidade), 6);
+  barras("Bairros", contagem(r.doMes.por_bairro ?? []), 6);
   barras("Faixa de idade", contagem(r.doMes.por_idade));
 
   // Últimos 12 meses

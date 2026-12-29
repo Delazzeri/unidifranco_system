@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CampoData } from "@/components/campo-data";
 import { FORMA_PAGAMENTO, PARCELAVEL, formatarMoeda, lerMoeda } from "@/lib/formatos";
 import { campo, rotulo, tituloPainel } from "@/components/estilos";
+import { Dica, ICONES, Icone } from "@/components/dica";
 
 export type LinhaPagamento = {
   forma: string;
@@ -153,14 +154,16 @@ export function EditorPagamentos({
               )}
 
               {combinado && (
-                <button
-                  type="button"
-                  onClick={() => tirar(i)}
-                  aria-label={`Tirar forma ${i + 1}`}
-                  className="h-12 rounded-xl px-3 font-semibold text-perigo hover:bg-perigo-claro"
-                >
-                  Tirar
-                </button>
+                <Dica texto="Remover esta forma">
+                  <button
+                    type="button"
+                    onClick={() => tirar(i)}
+                    aria-label={`Remover forma ${i + 1}`}
+                    className="flex h-12 w-12 items-center justify-center rounded-xl text-perigo hover:bg-perigo-claro focus-visible:outline-2 focus-visible:outline-perigo"
+                  >
+                    <Icone d={ICONES.lixeira} />
+                  </button>
+                </Dica>
               )}
             </div>
 

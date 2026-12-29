@@ -406,6 +406,8 @@ PUSH_CRON_SEGREDO=
   no número abre as matrículas desses alunos (número, nome, curso, situação; `indicacoes/linha.tsx`).
   Nome do aluno no padrão "João da Silva" (`formatarNome` em `src/lib/formatos.ts`: ligações da/de/do/das/dos/e em minúsculas),
   ao sair do campo no cadastro e na edição e sempre no servidor.
+  Dashboard: cartão "Bairros" (bairro · cidade/UF, contagem de alunos, mesmo período e polo; grafia unificada no banco, números romanos em maiúsculas como "Morada do Vale II"; no máximo 8 linhas, o resto em "Outros";
+  migrations `dashboard_bairros` e `dashboard_bairros_romanos`), para orientar o tráfego pago; também no relatório PDF do mês.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.
