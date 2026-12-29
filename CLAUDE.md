@@ -446,6 +446,7 @@ PUSH_CRON_SEGREDO=
   Importação da planilha de matrículas (decisão do usuário de 29/12/2026, exceção ao "sem importação em lote"): 82 alunos novos
   (0032 a 0113, por data de matrícula); CPFs já cadastrados e linhas "Rejeitado" ficaram fora. Contrato = matriculado em; liberação
   = +2 dias; 6 meses e prazos +3/+6; LA Educação; observação "Informar os valores"; histórico em nome de Eduardo Delazeri.
+  Busca de Alunos: até 4 dígitos (ex.: 0040) procura só o nº da matrícula; com 5 ou mais, também dentro do CPF.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

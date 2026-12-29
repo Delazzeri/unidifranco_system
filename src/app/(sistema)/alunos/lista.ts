@@ -131,7 +131,10 @@ function filtrarSemOrdem(lista: AlunoDaLista[], filtros: Filtros) {
     if (filtros.pendentes && a.pendentes.length === 0) return false;
     if (termo) {
       const porNome = a.nome.toLocaleLowerCase("pt-BR").includes(termo);
-      const porNumero = digitos !== "" && (a.cpf.includes(digitos) || String(a.matricula_numero) === String(Number(digitos)));
+      // Até 4 dígitos (ex.: 0040) é número de matrícula; a partir de 5, também procura no CPF.
+      const porNumero =
+        digitos !== "" &&
+        (String(a.matricula_numero) === String(Number(digitos)) || (digitos.length >= 5 && a.cpf.includes(digitos)));
       if (!porNome && !porNumero) return false;
     }
     return true;
