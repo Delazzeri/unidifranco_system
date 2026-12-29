@@ -422,6 +422,8 @@ PUSH_CRON_SEGREDO=
   Tela aberta desde antes de uma publicação: `deploymentId` = commit (`next.config.ts`) faz a próxima troca de página recarregar
   sozinha; envio que falha por isso ("Server Action ... was not found") mostra "O sistema foi atualizado..." e, na câmera, o botão
   "Recarregar a página" (`src/lib/versao.ts`).
+  Cartão do Contrato no celular: tocar abre a câmera de várias páginas (um PDF só, como nos documentos); a seta ao lado escolhe
+  um arquivo pronto. No computador o clique escolhe o arquivo (`FotografarDocumento` com `gatilho`).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

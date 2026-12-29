@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { removerArquivo, sincronizarDrive, type Destino } from "./drive-actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
@@ -173,13 +173,30 @@ export function RemoverArquivo({ alunoId, origem, id, nome }: { alunoId: string;
 }
 
 // Celular: tira uma ou mais fotos (ex.: frente e verso), junta num PDF no aparelho e envia como um arquivo só.
-export function FotografarDocumento({ alunoId, tipoId, nome }: { alunoId: string; tipoId: string; nome: string }) {
+export function FotografarDocumento({
+  alunoId,
+  tipoId,
+  nome,
+  gatilho,
+}: {
+  alunoId: string;
+  tipoId: string;
+  nome: string;
+  /** Botão próprio para abrir a câmera (ex.: cartão do Contrato); sem ele, o ícone de câmera (só no celular). */
+  gatilho?: (abrirCamera: () => void) => React.ReactNode;
+}) {
   const camera = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [fotos, setFotos] = useState<{ arquivo: File; url: string }[]>([]);
   const [aberto, setAberto] = useState(false);
   const [progresso, setProgresso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+
+  // Pelo id (não pela ref): o botão próprio do gatilho é montado durante o desenho da tela.
+  const idCamera = useId();
+  function abrirCamera() {
+    (document.getElementById(idCamera) as HTMLInputElement | null)?.click();
+  }
 
   function fechar() {
     fotos.forEach((f) => URL.revokeObjectURL(f.url));
@@ -215,6 +232,7 @@ export function FotografarDocumento({ alunoId, tipoId, nome }: { alunoId: string
     <>
       <input
         ref={camera}
+        id={idCamera}
         type="file"
         hidden
         accept="image/*"
@@ -228,13 +246,17 @@ export function FotografarDocumento({ alunoId, tipoId, nome }: { alunoId: string
           e.target.value = "";
         }}
       />
-      <span className="hidden pointer-coarse:inline-flex">
-        <Dica texto="Fotografar">
-          <button type="button" onClick={() => camera.current?.click()} aria-label={`Fotografar ${nome}`} className={botaoIconeLista}>
-            <Icone d={ICONES.camera} />
-          </button>
-        </Dica>
-      </span>
+      {gatilho ? (
+        gatilho(abrirCamera)
+      ) : (
+        <span className="hidden pointer-coarse:inline-flex">
+          <Dica texto="Fotografar">
+            <button type="button" onClick={() => camera.current?.click()} aria-label={`Fotografar ${nome}`} className={botaoIconeLista}>
+              <Icone d={ICONES.camera} />
+            </button>
+          </Dica>
+        </span>
+      )}
       {aberto && (
         <div className="fixed inset-0 z-50 flex items-end bg-tinta/40" role="dialog" aria-label={`Fotografar ${nome}`}>
           <div className="flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-left">

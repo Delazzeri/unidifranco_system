@@ -2,6 +2,8 @@
 
 import { useRef } from "react";
 import { enviarEmSegundoPlano } from "@/components/envios-fundo";
+import { ICONES, Icone } from "@/components/dica";
+import { FotografarDocumento } from "./enviar-drive";
 
 export type DocumentoFixo = {
   tipoId: string;
@@ -58,29 +60,52 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
           if (lista.length) enviar(lista);
         }}
       />
-      <button
-        type="button"
-        disabled={!drivePronto}
-        onClick={() => entrada.current?.click()}
-        aria-label={`${info.rotulo}: ${estado}. Anexar arquivo`}
-        title={drivePronto ? `${info.rotulo}: ${estado}. Toque para anexar.` : "Google Drive não configurado"}
-        className="group flex w-full items-center gap-3 rounded-xl bg-white/15 px-3 py-2.5 text-left text-white transition-colors hover:bg-white/25 disabled:opacity-70"
-      >
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${cor}`}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d={info.icone} />
-          </svg>
-        </span>
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block font-semibold">{info.rotulo}</span>
-          <span className="block text-sm text-[#d8e9f6]">
-            {item.entregue ? "Anexado" : "Falta anexar"}
-          </span>
-        </span>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 opacity-80 group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
-        </svg>
-      </button>
+      {/* Celular: tocar no cartão abre a câmera (várias fotos viram um PDF só); a seta ao lado escolhe um arquivo pronto.
+          Computador: o clique escolhe o arquivo. */}
+      <FotografarDocumento
+        alunoId={alunoId}
+        tipoId={item.tipoId}
+        nome={info.rotulo}
+        gatilho={(abrirCamera) => (
+          <div className="flex items-stretch gap-1.5">
+            <button
+              type="button"
+              disabled={!drivePronto}
+              onClick={() => (window.matchMedia("(pointer: coarse)").matches ? abrirCamera() : entrada.current?.click())}
+              aria-label={`${info.rotulo}: ${estado}. Anexar`}
+              title={drivePronto ? `${info.rotulo}: ${estado}. Toque para anexar.` : "Google Drive não configurado"}
+              className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-white/15 px-3 py-2.5 text-left text-white transition-colors hover:bg-white/25 disabled:opacity-70"
+            >
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${cor}`}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d={info.icone} />
+                </svg>
+              </span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block font-semibold">{info.rotulo}</span>
+                <span className="block text-sm text-[#d8e9f6]">{item.entregue ? "Anexado" : "Falta anexar"}</span>
+              </span>
+              <span aria-hidden="true" className="hidden shrink-0 opacity-90 pointer-coarse:inline-flex">
+                <Icone d={ICONES.camera} />
+              </span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 opacity-80 group-hover:opacity-100 pointer-coarse:hidden" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              disabled={!drivePronto}
+              onClick={() => entrada.current?.click()}
+              aria-label={`Escolher arquivo do ${info.rotulo}`}
+              className="hidden w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white hover:bg-white/25 disabled:opacity-70 pointer-coarse:flex"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
+              </svg>
+            </button>
+          </div>
+        )}
+      />
     </div>
   );
 }
