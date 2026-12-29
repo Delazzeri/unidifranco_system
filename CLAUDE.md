@@ -408,6 +408,11 @@ PUSH_CRON_SEGREDO=
   ao sair do campo no cadastro e na edição e sempre no servidor.
   Dashboard: cartão "Bairros" (bairro · cidade/UF, contagem de alunos, mesmo período e polo; grafia unificada no banco, números romanos em maiúsculas como "Morada do Vale II"; no máximo 8 linhas, o resto em "Outros";
   migrations `dashboard_bairros` e `dashboard_bairros_romanos`), para orientar o tráfego pago; também no relatório PDF do mês.
+  PDF acima de 3 MB é reduzido no aparelho antes de ir ao Drive (`src/lib/reduzir-pdf.ts`, pdfjs-dist + pdf-lib: cada página
+  vira JPEG 80% com lado maior até 1800 px; falhou ou não ficou bem menor, vai o original). Vale para cadastro, ficha, contrato e
+  entrega do certificado. Envios da ficha também vão em segundo plano, no cartão do canto (`enviarEmSegundoPlano`); a câmera
+  continua no próprio aviso. Os 5 PDFs grandes que já estavam no Drive foram comprimidos em 29/12/2026 (nova versão do
+  mesmo arquivo; Drive de 74,8 MB para 18 MB).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

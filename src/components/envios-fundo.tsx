@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { avisar } from "@/components/avisos-tela";
 import { enviarAoDrive } from "@/lib/drive-cliente";
+import type { Destino } from "@/app/(sistema)/alunos/[id]/drive-actions";
 
-// Envio de documentos ao Drive em segundo plano: o cadastro salva, entrega os arquivos aqui e já abre a ficha.
+// Envio ao Drive em segundo plano: o cadastro salva, entrega os arquivos aqui e já abre a ficha; na ficha, escolher o
+// arquivo também entrega aqui (PDF grande é reduzido no aparelho antes, sem prender a tela).
 // O envio continua enquanto a pessoa navega pelo sistema (o layout não é recarregado); só fechar ou recarregar a
 // aba interrompe, e o navegador pergunta antes. Um cartão no canto mostra o andamento e o que falhou.
 
-type Item = { tipoId: string; nomeTipo: string; arquivo: File };
+type Item = { destino?: Destino; tipoId?: string; nomeTipo: string; arquivo: File };
 type Lote = {
   id: number;
   alunoId: string;
@@ -46,7 +48,7 @@ export function enviarEmSegundoPlano(alunoId: string, nome: string, itens: Item[
     const falhas: string[] = [];
     for (const [k, item] of itens.entries()) {
       try {
-        const r = await enviarAoDrive({ alunoId, destino: "documento", tipoId: item.tipoId, arquivo: item.arquivo }, (passo) =>
+        const r = await enviarAoDrive({ alunoId, destino: item.destino ?? "documento", tipoId: item.tipoId, arquivo: item.arquivo }, (passo) =>
           mudar(id, { etapa: passo }),
         );
         if (!r.ok) falhas.push(`${item.nomeTipo}: ${r.erro}`);
@@ -61,7 +63,7 @@ export function enviarEmSegundoPlano(alunoId: string, nome: string, itens: Item[
       mudar(id, { terminado: true });
     } else {
       remover(id);
-      avisar(itens.length > 1 ? "Documentos enviados ao Drive" : "Documento enviado ao Drive");
+      avisar(itens.length > 1 ? "Arquivos enviados ao Drive" : "Arquivo enviado ao Drive");
     }
   })();
 }
@@ -100,7 +102,7 @@ export function EnviosEmSegundoPlano() {
           {l.terminado ? (
             <>
               <div className="flex items-start justify-between gap-2">
-                <p className="font-semibold text-perigo">Alguns documentos não foram enviados</p>
+                <p className="font-semibold text-perigo">Alguns arquivos não foram enviados</p>
                 <button
                   type="button"
                   onClick={() => remover(l.id)}
@@ -122,7 +124,7 @@ export function EnviosEmSegundoPlano() {
             </>
           ) : (
             <>
-              <p className="truncate font-semibold text-marinho">Enviando documentos ao Drive</p>
+              <p className="truncate font-semibold text-marinho">Enviando ao Drive</p>
               <p className="truncate text-sm text-suave">
                 {l.nome} · {Math.min(l.feitos + 1, l.total)} de {l.total}
                 {l.etapa ? ` · ${l.etapa}` : ""}

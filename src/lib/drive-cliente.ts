@@ -4,6 +4,7 @@ import {
   iniciarEnvio,
   type Destino,
 } from "@/app/(sistema)/alunos/[id]/drive-actions";
+import { reduzirPdf } from "@/lib/reduzir-pdf";
 
 // Envio de arquivo pelo navegador: o servidor cria a sessão no Drive, o navegador manda o arquivo
 // direto para ela e o servidor registra o arquivo (conferindo que ficou na pasta do aluno).
@@ -33,7 +34,9 @@ export async function enviarAoDrive(
   pedido: { alunoId: string; destino: Destino; tipoId?: string; arquivo: File },
   aoProgredir: (etapa: string) => void = () => {},
 ): Promise<{ ok: true } | { ok: false; erro: string }> {
-  const { alunoId, destino, tipoId, arquivo } = pedido;
+  const { alunoId, destino, tipoId } = pedido;
+  // PDF acima de 3 MB é reduzido no aparelho antes de subir (falhou, vai o original).
+  const arquivo = await reduzirPdf(pedido.arquivo, aoProgredir);
   aoProgredir("preparando…");
   const sessao = await iniciarEnvio({
     alunoId,

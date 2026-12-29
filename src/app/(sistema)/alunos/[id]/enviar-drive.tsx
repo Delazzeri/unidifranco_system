@@ -7,6 +7,7 @@ import { enviarAoDrive } from "@/lib/drive-cliente";
 import { fotosParaPdf } from "@/lib/fotos-para-pdf";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { avisar } from "@/components/avisos-tela";
+import { enviarEmSegundoPlano } from "@/components/envios-fundo";
 
 export function EnviarDrive({
   alunoId,
@@ -28,26 +29,15 @@ export function EnviarDrive({
   icone?: boolean;
 }) {
   const entrada = useRef<HTMLInputElement>(null);
-  const router = useRouter();
-  const [progresso, setProgresso] = useState<string | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
 
-  async function enviar(arquivos: File[]) {
-    setErro(null);
-    let enviados = 0;
-    for (const [i, arquivo] of arquivos.entries()) {
-      const prefixo = arquivos.length > 1 ? `${i + 1}/${arquivos.length} · ` : "";
-      const r = await enviarAoDrive({ alunoId, destino, tipoId, arquivo }, (etapa) => setProgresso(`${prefixo}${etapa}`));
-      if (!r.ok) {
-        setErro(`${arquivo.name}: ${r.erro}`);
-        break;
-      }
-      enviados++;
-    }
-    if (enviados) avisar(enviados > 1 ? `${enviados} arquivos enviados` : "Arquivo enviado");
-    setProgresso(null);
+  // O envio (com a redução de PDF grande) segue em segundo plano, no cartão do canto: a tela fica livre.
+  function enviar(arquivos: File[]) {
+    enviarEmSegundoPlano(
+      alunoId,
+      nome ?? rotulo,
+      arquivos.map((arquivo) => ({ destino, tipoId, nomeTipo: arquivo.name, arquivo })),
+    );
     if (entrada.current) entrada.current.value = "";
-    router.refresh();
   }
 
   return (
@@ -60,21 +50,14 @@ export function EnviarDrive({
         accept="application/pdf,image/*"
         onChange={(e) => {
           const lista = Array.from(e.target.files ?? []);
-          if (lista.length) void enviar(lista);
+          if (lista.length) enviar(lista);
         }}
       />
       {icone ? (
         <span className="inline-flex items-center gap-1">
-          {progresso && <span className="text-sm text-suave">{progresso}</span>}
-          {nome && destino === "documento" && tipoId && !progresso && <FotografarDocumento alunoId={alunoId} tipoId={tipoId} nome={nome} />}
+          {nome && destino === "documento" && tipoId && <FotografarDocumento alunoId={alunoId} tipoId={tipoId} nome={nome} />}
           <Dica texto={rotulo}>
-            <button
-              type="button"
-              disabled={progresso !== null}
-              onClick={() => entrada.current?.click()}
-              aria-label={rotulo}
-              className={`${botaoIconeLista} ${progresso ? "animate-pulse" : ""}`}
-            >
+            <button type="button" onClick={() => entrada.current?.click()} aria-label={rotulo} className={botaoIconeLista}>
               <Icone d={ICONES.enviar} />
             </button>
           </Dica>
@@ -82,17 +65,11 @@ export function EnviarDrive({
       ) : (
         <button
           type="button"
-          disabled={progresso !== null}
           onClick={() => entrada.current?.click()}
-          className="rounded-lg px-2.5 py-1.5 font-semibold text-azul hover:bg-azul-claro disabled:text-suave"
+          className="rounded-lg px-2.5 py-1.5 font-semibold text-azul hover:bg-azul-claro"
         >
-          {progresso ? `Enviando ${progresso}` : rotulo}
+          {rotulo}
         </button>
-      )}
-      {erro && (
-        <span role="alert" className="max-w-xs text-right text-sm font-semibold text-perigo">
-          {erro}
-        </span>
       )}
     </span>
   );
