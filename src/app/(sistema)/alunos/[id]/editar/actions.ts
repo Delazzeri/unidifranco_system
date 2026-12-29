@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, conferirLiberacao, plataformaConfigurada } from "@/lib/cripto/plataforma";
-import { cpfValido, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
+import { cpfValido, formatarNome, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Database } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 import { lerComoConheceu } from "@/lib/como-conheceu";
@@ -40,7 +40,8 @@ function erroBanco(codigo: string | undefined): string {
 
 export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<EstadoEdicao> {
   const alunoId = id(fd, "aluno_id");
-  const nome = texto(fd, "nome", 150);
+  // Nome sempre no padrão "João da Silva", mesmo digitado todo em maiúsculas ou minúsculas.
+  const nome = formatarNome(texto(fd, "nome", 150) ?? "") || null;
   const cpf = somenteDigitos(String(fd.get("cpf") ?? ""));
   const nascimento = data(fd, "nascimento");
   const telefone = somenteDigitos(String(fd.get("telefone") ?? ""));

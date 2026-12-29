@@ -117,3 +117,18 @@ export function nomeDoCurso(m: { curso?: { nome: string } | null; habilitacao?: 
   const curso = m.curso?.nome ?? "Curso";
   return m.habilitacao?.nome ? `${curso} · ${m.habilitacao.nome}` : curso;
 }
+
+// Palavras de ligação que ficam em minúsculas no meio do nome ("João da Silva", "Maria dos Santos e Souza").
+const LIGACOES = new Set(["da", "de", "do", "das", "dos", "e"]);
+
+/** Nome no padrão "João da Silva": cada palavra com a primeira letra maiúscula, ligações em minúsculas. */
+export function formatarNome(nome: string): string {
+  const maiuscula = (parte: string) => parte.replace(/(^|')(\p{L})/gu, (_, antes: string, letra: string) => antes + letra.toLocaleUpperCase("pt-BR"));
+  return nome
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("pt-BR")
+    .split(" ")
+    .map((p, i) => (i > 0 && LIGACOES.has(p) ? p : p.split("-").map(maiuscula).join("-")))
+    .join(" ");
+}

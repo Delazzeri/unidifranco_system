@@ -18,6 +18,7 @@ import {
   PROVAS,
   UFS,
   formatarMoeda,
+  formatarNome,
   hojeISO,
   lerMoeda,
   numeroMatricula,
@@ -648,7 +649,7 @@ function FormCadastroInterno({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className={`${rotulo} sm:col-span-2`}>
               Nome completo *
-              <input name="nome" required minLength={3} maxLength={150} value={nome} onChange={(e) => setNome(e.target.value)} className={campo} autoComplete="off" />
+              <input name="nome" required minLength={3} maxLength={150} value={nome} onChange={(e) => setNome(e.target.value)} onBlur={() => setNome((n) => formatarNome(n))} className={campo} autoComplete="off" />
             </label>
             <label className={rotulo}>
               CPF *

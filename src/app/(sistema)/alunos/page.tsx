@@ -6,8 +6,8 @@ import Form from "next/form";
 import { FiltrosCelular } from "@/components/filtros-celular";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { STATUS_MATRICULA, formatarData, numeroMatricula, type StatusMatricula } from "@/lib/formatos";
-import { ORDENS, carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, primeiro, type AlunoDaLista, type Filtros, type Ordem } from "./lista";
+import { STATUS_MATRICULA, numeroMatricula, type StatusMatricula } from "@/lib/formatos";
+import { ORDENS, carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, primeiro, textoPrazo, type AlunoDaLista, type Filtros, type Ordem } from "./lista";
 import { OrdenarLista } from "./ordenar";
 import { BotaoExportar } from "@/components/botao-exportar";
 import {
@@ -246,7 +246,7 @@ async function ListaAlunos({
                       </span>
                     </td>
                     <td className={`border-b border-[#eef1f6] px-3 py-3 ${prazoPerto(a) ? "font-semibold text-perigo" : ""}`}>
-                      {formatarData(a.prazo)}
+                      {textoPrazo(a) ?? "—"}
                     </td>
                   </tr>
                 ))}
@@ -280,8 +280,8 @@ function CartaoAluno({ a }: { a: AlunoDaLista }) {
             {STATUS_MATRICULA[s].rotulo}
           </span>
         ))}
-        {a.prazo && (
-          <span className={`text-sm ${prazoPerto(a) ? "font-semibold text-perigo" : "text-suave"}`}>Prazo {formatarData(a.prazo)}</span>
+        {textoPrazo(a) && (
+          <span className={`text-sm ${prazoPerto(a) ? "font-semibold text-perigo" : "text-suave"}`}>{a.prazo ? `Prazo ${textoPrazo(a)}` : textoPrazo(a)}</span>
         )}
       </span>
       {a.pendentes.length > 0 && (

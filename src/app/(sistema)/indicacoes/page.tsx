@@ -1,26 +1,29 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { hojeISO, numeroMatricula } from "@/lib/formatos";
-import { painel, tituloPagina, tituloPainel } from "@/components/estilos";
+import { STATUS_MATRICULA, formatarNome, nomeDoCurso, numeroMatricula, type StatusMatricula } from "@/lib/formatos";
+import { LinhaIndicacao, type MatriculaIndicada } from "./linha";
+import { painel, tituloPagina } from "@/components/estilos";
 import { EsqueletoPaineis } from "@/components/esqueleto";
-import { FiltrosCelular } from "@/components/filtros-celular";
+import { OrdenarLista } from "../alunos/ordenar";
 
 export const metadata: Metadata = { title: "Indicações" };
 
-const PERIODOS = [
-  { id: "tudo", rotulo: "Desde o início" },
-  { id: "ano", rotulo: "Este ano" },
-  { id: "12m", rotulo: "Últimos 12 meses" },
-] as const;
+const ORDENS = {
+  mais: "Mais indicações",
+  menos: "Menos indicações",
+  az: "Nome: A a Z",
+  za: "Nome: Z a A",
+  recente: "Indicação mais recente",
+} as const;
+type Ordem = keyof typeof ORDENS;
 
 export default function Page(props: PageProps<"/indicacoes">) {
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h1 className={tituloPagina}>Indicações</h1>
-        <p className="text-suave">Quem mais trouxe alunos novos. Conta quando, no cadastro, o nome de quem indicou é escolhido na lista de alunos.</p>
+        <p className="text-suave">Quem trouxe alunos novos. Toque no número para ver as matrículas de quem foi indicado.</p>
       </div>
       <Suspense fallback={<EsqueletoPaineis n={2} />}>
         <Carregar searchParams={props.searchParams} />
@@ -29,23 +32,40 @@ export default function Page(props: PageProps<"/indicacoes">) {
   );
 }
 
-type Indicado = { id: string; nome: string; criado_em: string };
+type Indicado = {
+  id: string;
+  nome: string;
+  criado_em: string;
+  matricula_numero: number;
+  matriculas: { status: StatusMatricula; curso: { nome: string } | null; habilitacao: { nome: string } | null }[];
+};
+
+// Uma linha por matrícula dos alunos indicados (aluno sem matrícula aparece uma vez, sem curso).
+function matriculasDe(lista: Indicado[]): MatriculaIndicada[] {
+  return lista.flatMap((a) => {
+    const base = { alunoId: a.id, aluno: a.nome, numero: numeroMatricula(a.matricula_numero) };
+    if (a.matriculas.length === 0) return [{ ...base, curso: "—", situacao: "Sem curso", classe: "bg-[#f1f2f5] text-suave" }];
+    return a.matriculas.map((m) => ({
+      ...base,
+      curso: m.curso ? nomeDoCurso(m) : "—",
+      situacao: STATUS_MATRICULA[m.status].rotulo,
+      classe: STATUS_MATRICULA[m.status].classe,
+    }));
+  });
+}
 
 async function Carregar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const periodo = PERIODOS.find((p) => p.id === sp.periodo)?.id ?? "tudo";
-  const hoje = hojeISO();
-  const inicio = periodo === "ano" ? `${hoje.slice(0, 4)}-01-01` : periodo === "12m" ? `${Number(hoje.slice(0, 4)) - 1}${hoje.slice(4)}` : null;
+  const ordem = (Object.keys(ORDENS) as Ordem[]).find((o) => o === sp.ordem) ?? "mais";
 
   const supabase = await createClient();
-  let consulta = supabase
+  const { data: indicados } = await supabase
     .from("alunos")
-    .select("id, nome, criado_em, indicado_por_id, origem_indicacao")
+    .select("id, nome, criado_em, matricula_numero, indicado_por_id, origem_indicacao, matriculas(status, curso:cursos(nome), habilitacao:habilitacoes(nome))")
     .or("indicado_por_id.not.is.null,origem_indicacao.not.is.null")
     .order("criado_em", { ascending: false });
-  if (inicio) consulta = consulta.gte("criado_em", `${inicio}T03:00:00Z`);
-  const { data: indicados } = await consulta;
 
+  // Quem indicou: aluno escolhido na lista (com ficha) ou só o nome escrito no cadastro (agrupado sem acento e maiúsculas).
   const ligados = new Map<string, Indicado[]>();
   const soNome = new Map<string, { nome: string; alunos: Indicado[] }>();
   for (const a of indicados ?? []) {
@@ -53,7 +73,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
       ligados.set(a.indicado_por_id, [...(ligados.get(a.indicado_por_id) ?? []), a]);
     } else if (a.origem_indicacao) {
       const k = a.origem_indicacao.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-      const g = soNome.get(k) ?? { nome: a.origem_indicacao, alunos: [] };
+      const g = soNome.get(k) ?? { nome: formatarNome(a.origem_indicacao), alunos: [] };
       g.alunos.push(a);
       soNome.set(k, g);
     }
@@ -61,72 +81,55 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
   const { data: quem } = ligados.size
     ? await supabase.from("alunos").select("id, nome, matricula_numero").in("id", [...ligados.keys()])
     : { data: [] };
-  const ranking = (quem ?? [])
-    .map((q) => ({ ...q, indicados: ligados.get(q.id) ?? [] }))
-    .sort((a, b) => b.indicados.length - a.indicados.length || a.nome.localeCompare(b.nome, "pt-BR"));
-  const textos = [...soNome.values()].sort((a, b) => b.alunos.length - a.alunos.length || a.nome.localeCompare(b.nome, "pt-BR"));
-  const href = (id: string) => (id === "tudo" ? "/indicacoes" : `/indicacoes?periodo=${id}`);
 
-  const nomes = (lista: Indicado[]) => (
-    <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-      {lista.map((i) => (
-        <Link key={i.id} href={`/alunos/${i.id}`} className="text-azul hover:underline">
-          {i.nome}
-        </Link>
-      ))}
-    </span>
-  );
+  type Pessoa = { chave: string; nome: string; href?: string; detalhe?: string; indicados: Indicado[]; ultima: string };
+  const ultima = (l: Indicado[]) => l.reduce((m, a) => (a.criado_em > m ? a.criado_em : m), "");
+  const pessoas: Pessoa[] = [
+    ...(quem ?? []).map((q) => {
+      const l = ligados.get(q.id) ?? [];
+      return { chave: q.id, nome: q.nome, href: `/alunos/${q.id}`, detalhe: numeroMatricula(q.matricula_numero), indicados: l, ultima: ultima(l) };
+    }),
+    ...[...soNome.entries()].map(([k, g]) => ({ chave: `nome-${k}`, nome: g.nome, indicados: g.alunos, ultima: ultima(g.alunos) })),
+  ];
+  const porNome = (a: Pessoa, b: Pessoa) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" });
+  const comparar: Record<Ordem, (a: Pessoa, b: Pessoa) => number> = {
+    mais: (a, b) => b.indicados.length - a.indicados.length || porNome(a, b),
+    menos: (a, b) => a.indicados.length - b.indicados.length || porNome(a, b),
+    az: porNome,
+    za: (a, b) => porNome(b, a),
+    recente: (a, b) => b.ultima.localeCompare(a.ultima) || porNome(a, b),
+  };
+  pessoas.sort(comparar[ordem]);
+  const href = (o: Ordem) => (o === "mais" ? "/indicacoes" : `/indicacoes?ordem=${o}`);
 
   return (
     <>
-      <FiltrosCelular
-        sempre
-        grupos={[{ rotulo: "Alunos cadastrados", atual: href(periodo), opcoes: PERIODOS.map((p) => ({ rotulo: p.rotulo, href: href(p.id) })) }]}
-      />
+      {pessoas.length > 0 && (
+        <div className="-mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+          <span className="text-sm text-suave">
+            {pessoas.length} {pessoas.length === 1 ? "pessoa indicou" : "pessoas indicaram"}
+          </span>
+          <OrdenarLista atual={href(ordem)} opcoes={(Object.keys(ORDENS) as Ordem[]).map((o) => ({ rotulo: ORDENS[o], href: href(o) }))} />
+        </div>
+      )}
       <section className={painel}>
-        <h2 className={tituloPainel}>Quem mais indicou</h2>
-        {ranking.length === 0 ? (
-          <p className="mt-2 text-suave">Nenhuma indicação ligada a um aluno neste período.</p>
+        {pessoas.length === 0 ? (
+          <p className="text-suave">Nenhuma indicação ainda.</p>
         ) : (
-          <ol className="mt-3 flex flex-col divide-y divide-[#eef1f6]">
-            {ranking.map((r, n) => (
-              <li key={r.id} id={r.id} className="flex gap-3 py-3">
-                <span className="w-6 shrink-0 text-right font-titulo text-lg font-semibold text-suave">{n + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link href={`/alunos/${r.id}`} className="font-semibold text-marinho hover:underline">
-                      {r.nome} <span className="text-sm font-normal text-suave">{numeroMatricula(r.matricula_numero)}</span>
-                    </Link>
-                    <span className="font-semibold">
-                      {r.indicados.length} {r.indicados.length === 1 ? "aluno" : "alunos"}
-                    </span>
-                  </p>
-                  {nomes(r.indicados)}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-      {textos.length > 0 && (
-        <section className={painel}>
-          <h2 className={tituloPainel}>Só com o nome escrito</h2>
-          <p className="text-sm text-suave">
-            Cadastros em que quem indicou não foi escolhido na lista. Para contar acima, abra a ficha do aluno, “Alterar”, e escolha o nome na lista.
-          </p>
-          <ul className="mt-3 flex flex-col divide-y divide-[#eef1f6]">
-            {textos.map((t) => (
-              <li key={t.nome} className="flex flex-col gap-1 py-2.5">
-                <p className="flex justify-between gap-2">
-                  <span className="font-semibold">{t.nome}</span>
-                  <span className="text-suave">{t.alunos.length}</span>
-                </p>
-                {nomes(t.alunos)}
-              </li>
+          <ul className="flex flex-col divide-y divide-[#eef1f6]">
+            {pessoas.map((p) => (
+              <LinhaIndicacao
+                key={p.chave}
+                nome={p.nome}
+                href={p.href}
+                detalhe={p.detalhe}
+                quantidade={p.indicados.length}
+                matriculas={matriculasDe(p.indicados)}
+              />
             ))}
           </ul>
-        </section>
-      )}
+        )}
+      </section>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
-import { STATUS_MATRICULA, formatarData, nomeDoCurso, numeroMatricula } from "@/lib/formatos";
+import { STATUS_MATRICULA, nomeDoCurso, numeroMatricula } from "@/lib/formatos";
 import { respostaPlanilha } from "@/lib/planilha-resposta";
-import { carregarAlunos, filtrarAlunos, lerFiltros } from "../lista";
+import { carregarAlunos, filtrarAlunos, lerFiltros, textoPrazo } from "../lista";
 
 // Lista de alunos da tela, com os mesmos filtros, em planilha. RLS: usuário inativo recebe a planilha vazia.
 export async function GET(request: Request) {
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
       [...new Set(a.matriculas.map((m) => nomeDoCurso(m)))].join(", "),
       [...new Set(a.matriculas.map((m) => m.polo?.nome).filter(Boolean))].join(", "),
       a.statuses.map((s) => STATUS_MATRICULA[s].rotulo).join(", "),
-      a.prazo ? formatarData(a.prazo) : "",
+      textoPrazo(a) ?? "",
       a.pendentes.join(", "),
     ]),
   ];

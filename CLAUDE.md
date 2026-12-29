@@ -38,7 +38,7 @@ use os nomes, "donos" ou "equipe".
 ## Google Drive (fases 2 e 3, apenas referência)
 - Conta Gmail da escola via OAuth, escopo `drive.file`, app publicado "Em produção".
 - Com `drive.file` o app só enxerga o que criou: ele mesmo cria a pasta `ALUNOS`.
-- Subpasta por aluno: `Nome Completo - matricula_numero`, com `ficha.pdf` e documentos.
+- Subpasta por aluno: `matricula_numero - Nome Completo` (ex.: `0002 - João da Silva`; invertido em 29/12/2026, a pedido do usuário), com `ficha.pdf` e documentos.
 - Upload por sessão resumível criada no servidor; o navegador envia direto ao Drive.
 - Falha no Drive não desfaz o cadastro: `pasta_status = 'erro'` e permitir repetir.
 
@@ -400,6 +400,12 @@ PUSH_CRON_SEGREDO=
   senha de acesso. Com a data da prova marcada, a matrícula passa a "em curso" (como a liberação do login). Em Alunos, contador "X alunos sem data de prova" (leva ao Acompanhamento). Sem data da prova, a matrícula fica pendente (aviso `data_prova`, "Marcar data da prova"; ficha mostra "Pendente"). Aviso `prova_proxima` (Acompanhamento e sino): de 7 dias antes até o dia da prova, com WhatsApp pronto
   ("Passando para lembrar sobre sua prova no dia ..., no formato ..."); prova remarcada gera aviso novo (data na chave).
   Na linha do tempo, a etapa "Login liberado" vira "Prova".
+  Alunos: na coluna "Prazo máx.", aluno só de prova única mostra "Prova dd/mm/aaaa" ou "Prova sem data" (também no Excel).
+  Indicações: uma lista só (aluno escolhido na lista e nome só escrito), sem filtro de período, com "Ordenar por" (mais/menos
+  indicações, nome A-Z/Z-A, indicação mais recente; `?ordem=`). Cada linha com o nome de quem indicou em destaque e, à direita, o número de alunos que citam a pessoa; tocar
+  no número abre as matrículas desses alunos (número, nome, curso, situação; `indicacoes/linha.tsx`).
+  Nome do aluno no padrão "João da Silva" (`formatarNome` em `src/lib/formatos.ts`: ligações da/de/do/das/dos/e em minúsculas),
+  ao sair do campo no cadastro e na edição e sempre no servidor.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

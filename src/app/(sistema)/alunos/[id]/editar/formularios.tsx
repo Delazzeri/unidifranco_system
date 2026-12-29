@@ -13,7 +13,7 @@ import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
 import { CampoSenha, propsSemSalvar } from "@/components/campo-senha";
 import { DataProva, EscolhaModalidade, useModalidade, type InstituicaoModalidade } from "@/components/modalidade";
-import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarTelefone, hojeISO } from "@/lib/formatos";
+import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarNome, formatarTelefone, hojeISO } from "@/lib/formatos";
 import { botaoPrimario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -50,7 +50,15 @@ export function FormAluno({ aluno, origens }: { aluno: Aluno; origens: Origem[] 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={`${rotulo} sm:col-span-2`}>
           Nome completo *
-          <input name="nome" required minLength={3} maxLength={150} defaultValue={aluno.nome} className={campo} />
+          <input
+            name="nome"
+            required
+            minLength={3}
+            maxLength={150}
+            defaultValue={aluno.nome}
+            onBlur={(e) => (e.currentTarget.value = formatarNome(e.currentTarget.value))}
+            className={campo}
+          />
         </label>
         <label className={rotulo}>
           CPF *

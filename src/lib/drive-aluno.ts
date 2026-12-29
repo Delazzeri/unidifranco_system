@@ -9,9 +9,9 @@ import { numeroMatricula } from "@/lib/formatos";
 
 type Cliente = SupabaseClient<Database>;
 
-// Pasta "Nome Completo - matrícula" dentro de ALUNOS (regra do CLAUDE.md).
+// Pasta "matrícula - Nome Completo" (ex.: "0002 - João da Silva") dentro de ALUNOS (regra do CLAUDE.md).
 export function nomePasta(nome: string, matricula: number) {
-  return `${nome.trim()} - ${numeroMatricula(matricula)}`;
+  return `${numeroMatricula(matricula)} - ${nome.trim()}`;
 }
 
 function registrarFalha(onde: string, e: unknown) {

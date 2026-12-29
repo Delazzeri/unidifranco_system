@@ -1,6 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import { STATUS_MATRICULA, diasAte, somenteDigitos, type StatusMatricula } from "@/lib/formatos";
+import { STATUS_MATRICULA, diasAte, formatarData, somenteDigitos, type StatusMatricula } from "@/lib/formatos";
 
 // Lista de alunos com os mesmos filtros da tela; usada pela página e pela exportação para Excel.
 
@@ -62,11 +62,22 @@ export async function carregarAlunos(supabase: Awaited<ReturnType<typeof createC
       statuses: [...new Set(a.matriculas.map((m) => m.status))],
       paraRetirar: a.matriculas.some((m) => m.status === "concluido" && m.certificado_chegou_em),
       semDataProva: ativas.some((m) => m.prova_unica && !m.data_prova),
+      // Prova única (sem prazo máximo): a data da prova mais perto, mostrada na coluna do prazo.
+      dataProva: ativas.map((m) => m.data_prova).filter((d): d is string => !!d).sort()[0] ?? null,
+      provaUnica: ativas.some((m) => m.prova_unica),
     };
   });
 }
 
 export type AlunoDaLista = Awaited<ReturnType<typeof carregarAlunos>>[number];
+
+/** Texto da coluna "Prazo máx.": o prazo; sem ele, a data da prova única ("Prova 05/01/2027" ou "Prova sem data"). */
+export function textoPrazo(a: AlunoDaLista): string | null {
+  if (a.prazo) return formatarData(a.prazo);
+  if (a.dataProva) return `Prova ${formatarData(a.dataProva)}`;
+  if (a.provaUnica) return "Prova sem data";
+  return null;
+}
 
 export function prazoPerto(a: AlunoDaLista) {
   return !!a.prazo && diasAte(a.prazo) <= 30;

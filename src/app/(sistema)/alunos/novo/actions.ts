@@ -6,7 +6,7 @@ import { obterPerfil } from "@/lib/auth/sessao";
 import { avisarNovoAluno } from "@/lib/push-eventos";
 import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, plataformaConfigurada } from "@/lib/cripto/plataforma";
-import { cpfValido, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
+import { cpfValido, formatarNome, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Json } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
 import { garantirPastaAluno, sincronizarDepois } from "@/lib/drive-aluno";
@@ -40,7 +40,8 @@ function opcao<T extends readonly string[]>(fd: FormData, nome: string, valores:
 // Valida no servidor (a tela também valida, mas não confiamos só nela),
 // cifra a senha da plataforma e grava aluno + matrículas numa só transação.
 export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<EstadoCadastro> {
-  const nome = texto(fd, "nome", 150);
+  // Nome sempre no padrão "João da Silva", mesmo digitado todo em maiúsculas ou minúsculas.
+  const nome = formatarNome(texto(fd, "nome", 150) ?? "") || null;
   const cpf = somenteDigitos(String(fd.get("cpf") ?? ""));
   const nascimento = data(fd, "nascimento");
   const telefone = somenteDigitos(String(fd.get("telefone") ?? ""));
