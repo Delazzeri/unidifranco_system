@@ -148,13 +148,17 @@ function Selecao({ nome, rotuloTexto, valor, opcoes, vazio }: { nome: string; ro
   );
 }
 
+// A ficha abre a edição em duas partes: "dados" (curso, polo, valor, plataforma...) e "situacao" (datas das etapas e
+// instituição certificadora). A outra parte fica escondida no mesmo formulário, para o salvar mandar tudo como está.
 export function FormMatricula({
   matricula: m,
   habilitacoes,
   polos,
   instituicoes,
   vendedores,
+  parte,
 }: {
+  parte: "dados" | "situacao";
   matricula: Matricula;
   habilitacoes: Opcao[];
   polos: Opcao[];
@@ -181,15 +185,16 @@ export function FormMatricula({
     m.status === "trancado" || m.status === "cancelado" ? m.status : "normal",
   );
   const hoje = hojeISO();
+  const situacao = parte === "situacao";
 
   return (
     <form onSubmit={enviar(acao)} className={`${painel} flex flex-col gap-5`}>
       <input type="hidden" name="matricula_id" value={m.id} />
       <h2 className={tituloPainel}>{m.curso?.nome ?? "Curso"}</h2>
       {opcoesCurso.length > 0 && (
-        <label className={`${rotulo} max-w-md`}>
+        <label className={`${rotulo} max-w-md ${situacao ? "hidden" : ""}`}>
           Qual curso? *
-          <select name="habilitacao_id" required defaultValue={m.habilitacao_id ?? ""} className={campo}>
+          <select name="habilitacao_id" required={!situacao} defaultValue={m.habilitacao_id ?? ""} className={campo}>
             <option value="" disabled>
               Escolha o curso de {m.curso?.nome}
             </option>
@@ -202,7 +207,7 @@ export function FormMatricula({
         </label>
       )}
 
-      <fieldset className="flex flex-col gap-3 rounded-xl bg-fundo p-4">
+      <fieldset className={`flex flex-col gap-3 rounded-xl bg-fundo p-4 ${situacao ? "" : "hidden"}`}>
         <legend className="sr-only">Situação</legend>
         <p>
           <span className="font-bold">Situação: </span>
@@ -238,7 +243,11 @@ export function FormMatricula({
           <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado.</p>
         )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {!modalidade.provaUnica && <CampoLiberacao p={prazos} rotulo={rotulo} campo={campo} max={hoje} />}
+          {modalidade.provaUnica ? (
+            <DataProva provas={provas} defaultValue={m.data_prova} rotulo={rotulo} campo={campo} />
+          ) : (
+            <CampoLiberacao p={prazos} rotulo={rotulo} campo={campo} max={hoje} />
+          )}
           <label className={rotulo}>
             Conclusão
             <CampoData name="data_conclusao" max={hoje} defaultValue={m.data_conclusao ?? ""} className={campo} />
@@ -255,9 +264,20 @@ export function FormMatricula({
             Certificado retirado
             <CampoData name="data_retirada_certificado" max={hoje} defaultValue={m.data_retirada_certificado ?? ""} className={campo} />
           </label>
+          <label className={rotulo}>
+            Instituição certificadora
+            <input
+              name="instituicao_certificadora"
+              defaultValue={m.instituicao_certificadora ?? ""}
+              maxLength={150}
+              placeholder="Preencha ao entregar o certificado"
+              className={campo}
+            />
+          </label>
         </div>
       </fieldset>
 
+      <div className={`flex flex-col gap-5 ${situacao ? "hidden" : ""}`}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <Selecao nome="polo_id" rotuloTexto="Polo" valor={m.polo_id} opcoes={polos} vazio="Não informado" />
         <label className={rotulo}>
@@ -273,16 +293,6 @@ export function FormMatricula({
           </select>
         </label>
         <EscolhaModalidade modos={modalidade.modos} modo={modalidade.modo} aoMudar={modalidade.setModo} rotulo={rotulo} />
-        <label className={rotulo}>
-          Instituição certificadora
-          <input
-            name="instituicao_certificadora"
-            defaultValue={m.instituicao_certificadora ?? ""}
-            maxLength={150}
-            placeholder="Preencha ao entregar o certificado"
-            className={campo}
-          />
-        </label>
         <Selecao nome="vendedor_id" rotuloTexto="Vendedor" valor={m.vendedor_id} opcoes={vendedores} vazio="Não informado" />
         <label className={rotulo}>
           Provas
@@ -299,9 +309,7 @@ export function FormMatricula({
           Data do contrato *
           <CampoData name="data_inicio" required defaultValue={m.data_inicio} className={campo} />
         </label>
-        {modalidade.provaUnica ? (
-          <DataProva provas={provas} defaultValue={m.data_prova} rotulo={rotulo} campo={campo} />
-        ) : (
+        {!modalidade.provaUnica && (
           <>
             <CampoMeses p={prazos} rotulo={rotulo} campo={campo} texto="Acesso à plataforma (meses)" />
             <CamposPrazos p={prazos} rotulo={rotulo} campo={campo} textos={["Prazo mínimo", "Prazo máximo"]} />
@@ -355,10 +363,11 @@ export function FormMatricula({
         </div>
       </div>
       )}
+      </div>
 
       <Retorno estado={estado} salvando={salvando} />
       <button type="submit" disabled={salvando} className={`${botaoPrimario} self-end`}>
-        {salvando ? "Salvando…" : "Salvar matrícula"}
+        {salvando ? "Salvando…" : situacao ? "Salvar situação" : "Salvar matrícula"}
       </button>
     </form>
   );

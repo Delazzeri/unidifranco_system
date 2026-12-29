@@ -12,13 +12,16 @@ export const metadata: Metadata = { title: "Editar aluno" };
 export default function Page(props: PageProps<"/alunos/[id]/editar">) {
   return (
     <Suspense fallback={<EsqueletoFormulario />}>
-      <Editar params={props.params} />
+      <Editar params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Editar({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+// ?parte=situacao: só as datas das etapas e a instituição certificadora de cada curso. Sem ela: dados pessoais, dados
+// de cada curso e pagamento.
+async function Editar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const parte = sp.parte === "situacao" ? "situacao" : "dados";
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
@@ -43,10 +46,14 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
         <Link href={`/alunos/${id}`} className="font-semibold text-azul hover:underline">
           ← Voltar à ficha
         </Link>
-        <h1 className={tituloPagina}>Editar {aluno.nome}</h1>
-        <p className="text-suave">Cada bloco é salvo separadamente. Toda alteração fica no histórico do aluno.</p>
+        <h1 className={tituloPagina}>{parte === "situacao" ? "Atualizar situação" : "Editar informações"} · {aluno.nome}</h1>
+        <p className="text-suave">
+          {parte === "situacao"
+            ? "Preencha a data de cada etapa no dia em que acontecer; a situação muda sozinha. Toda alteração fica no histórico do aluno."
+            : "Cada bloco é salvo separadamente. Toda alteração fica no histórico do aluno."}
+        </p>
       </div>
-      <FormAluno aluno={aluno} origens={origens ?? []} />
+      {parte === "dados" && <FormAluno aluno={aluno} origens={origens ?? []} />}
       {(matriculas ?? []).map((m) => (
         <FormMatricula
           key={m.id}
@@ -55,8 +62,10 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
           polos={polos ?? []}
           instituicoes={instituicoes ?? []}
           vendedores={vendedores ?? []}
+          parte={parte}
         />
       ))}
+      {parte === "dados" && (
       <FormPagamentos
         alunoId={aluno.id}
         total={total}
@@ -69,6 +78,7 @@ async function Editar({ params }: { params: Promise<{ id: string }> }) {
           cobranca: p.cobranca ?? "",
         }))}
       />
+      )}
     </div>
   );
 }

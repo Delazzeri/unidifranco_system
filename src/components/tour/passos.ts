@@ -166,7 +166,7 @@ const TELAS: Record<string, Passo[]> = {
   "/alunos/[id]/editar": [
     {
       titulo: "Editar o aluno",
-      texto: "Aqui você corrige os dados, muda a situação do curso e o pagamento. Cada quadro tem o seu botão Salvar.",
+      texto: "Em \"Editar informações\" você corrige os dados, o curso e o pagamento. Em \"Atualizar situação\" você marca as datas de cada etapa do curso. Cada quadro tem o seu botão Salvar.",
     },
   ],
   "/acompanhamento": [

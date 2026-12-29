@@ -430,6 +430,13 @@ PUSH_CRON_SEGREDO=
   (verde), em toda a tela, filtros e Dashboard. Alunos: "certificados para retirar" em roxo, contando todo aluno "Retirar certificado" (concluiu e não retirou, com ou sem o certificado solicitado/chegado), e novo contador "alunos concluídos".
   Cadastro: depois de salvar, o formulário só é limpo quando a tela de cadastro sai de vista (antes aparecia vazio por alguns
   segundos enquanto a ficha carregava; o botão fica em "Salvando…" até a ficha abrir).
+  Ficha, aba Documentos: sem repetição. "Faltam para os cursos" lista só as exigências pendentes (tudo entregue: "Todos os documentos
+  exigidos foram entregues."); nos entregues, o documento que cumpre uma exigência de outro nome mostra "Conta para: ..." (ex.: Histórico
+  escolar → Comprovante do ensino fundamental).
+  Ficha, ações nesta ordem: Editar informações (`/alunos/[id]/editar`: dados pessoais, dados de cada curso e pagamento), Atualizar
+  situação (`?parte=situacao`: Trancado/Cancelado, liberação do login ou data da prova, conclusão, certificado e instituição
+  certificadora), WhatsApp, Pasta no Drive, Imprimir / PDF. O formulário da matrícula é um só; a outra parte fica escondida e
+  vai junto ao salvar (nada se perde).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

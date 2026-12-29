@@ -145,6 +145,11 @@ async function Ficha({
   const pendentes = exigidos.filter((e) => !e.cumpridaPor);
   const docsEntregues = (tipos ?? []).filter((t) => entregues.has(t.id));
   const docsOutros = (tipos ?? []).filter((t) => !entregues.has(t.id));
+  // Exigência cumprida não se repete: aparece só nos entregues, como "Conta para ..." quando o nome é outro.
+  const cumpreExigencias = new Map<string, string[]>();
+  for (const e of exigidos) {
+    if (e.cumpridaPor) cumpreExigencias.set(e.cumpridaPor, [...(cumpreExigencias.get(e.cumpridaPor) ?? []), e.nome]);
+  }
   const drivePronto = driveConfigurado();
   const fixos: DocumentoFixo[] = (["contrato"] as const).flatMap((papel) => {
     const t = (tipos ?? []).find((x) => x.papel === papel);
@@ -225,7 +230,8 @@ async function Ficha({
             ))}
           </section>
             <section className={`${painel} flex flex-wrap justify-around gap-4`} aria-label="Ações">
-            <Acao href={`/alunos/${id}/editar`} interno cor="bg-alerta-claro text-alerta" rotulo="Editar e situação" icone="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+            <Acao href={`/alunos/${id}/editar`} interno cor="bg-alerta-claro text-alerta" rotulo="Editar informações" icone="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+            <Acao href={`/alunos/${id}/editar?parte=situacao`} interno cor="bg-[#f0eaf8] text-[#5b2a8c]" rotulo="Atualizar situação" icone="M4 12h4l3-8 4 16 3-8h2" />
             <Acao href={whatsapp} cor="" rotulo="WhatsApp" icone="" imagem={<IconeWhatsApp className="h-13 w-13" />} />
             <Acao
               href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
@@ -394,9 +400,17 @@ async function Ficha({
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Exigidos para os cursos</h3>
+              <h3 className="text-sm font-bold uppercase tracking-wide text-suave">
+                {pendentes.length > 0 ? `Faltam para os cursos (${pendentes.length})` : "Exigidos para os cursos"}
+              </h3>
               <ul className="flex flex-col divide-y divide-[#eef1f6]">
-                {exigidos.map((e) => (
+                {exigidos.length > 0 && pendentes.length === 0 && (
+                  <li className="flex items-center gap-1.5 py-2.5 font-semibold text-sucesso">
+                    <Icone d={ICONES.certo} />
+                    Todos os documentos exigidos foram entregues.
+                  </li>
+                )}
+                {pendentes.map((e) => (
                   // Celular: pendente em duas linhas (nome e "Pendente" em cima; escolha, câmera e envio embaixo).
                   <li
                     key={e.id}
@@ -444,7 +458,13 @@ async function Ficha({
                     return (
                       // Só o certinho fica à vista; ver, apagar e enviar mais um aparecem ao passar o mouse (no celular, ao tocar na linha).
                       <li key={t.id} tabIndex={0} className="group flex items-center justify-between gap-2 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-azul/40">
-                        <span className="min-w-0 flex-1">{t.nome}</span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {t.nome}
+                          {(() => {
+                            const outras = (cumpreExigencias.get(t.id) ?? []).filter((n) => n !== t.nome);
+                            return outras.length > 0 && <span className="text-sm text-suave">Conta para: {outras.join(", ")}</span>;
+                          })()}
+                        </span>
                         <span className="flex max-w-[65%] shrink-0 flex-wrap items-center justify-end gap-x-1 gap-y-1">
                           <span className="flex flex-wrap items-center justify-end gap-x-1 gap-y-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                             {arquivos.map((a, i) => (
