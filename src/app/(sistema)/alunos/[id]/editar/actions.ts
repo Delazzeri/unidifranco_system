@@ -123,6 +123,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   const prazoMin = provaUnica ? null : data(fd, "prazo_min_conclusao");
   const prazoMax = provaUnica ? null : data(fd, "prazo_max_conclusao");
   const liberacao = provaUnica ? null : data(fd, "liberacao_login");
+  const dataProva = provaUnica ? data(fd, "data_prova") : null;
   if (!inicio) return { erro: "Informe a data do contrato." };
   // Etapas só depois de acontecerem: nenhuma data de etapa no futuro.
   const hoje = hojeISO();
@@ -147,7 +148,8 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     return { erro: "Período da plataforma: de 0 a 120 meses (0 = sem acesso, prova única)." };
   }
 
-  // Situação pelas datas: retirada → Certificado retirado; conclusão → Concluído; login liberado → Em curso.
+  // Situação pelas datas: retirada → Certificado retirado; conclusão → Concluído; login liberado (ou, na prova única,
+  // data da prova marcada) → Em curso.
   const status =
     especial !== "normal"
       ? especial
@@ -155,7 +157,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
         ? "certificado_retirado"
         : conclusao
           ? "concluido"
-          : liberacao
+          : liberacao || dataProva
             ? "em_curso"
             : "matriculado";
   const dados: Database["public"]["Tables"]["matriculas"]["Update"] = {
@@ -179,7 +181,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     preco: lerMoeda(String(fd.get("preco") ?? "")),
     plataforma_email: provaUnica ? null : texto(fd, "plataforma_email", 150),
     prova_unica: provaUnica,
-    data_prova: provaUnica ? data(fd, "data_prova") : null,
+    data_prova: dataProva,
     ...(provaUnica ? { plataforma_senha_cifrada: null } : {}),
   };
 

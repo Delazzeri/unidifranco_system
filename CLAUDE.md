@@ -397,7 +397,7 @@ PUSH_CRON_SEGREDO=
   com uma modalidade ela vem direto; com as duas, escolhe-se (`src/components/modalidade.tsx`). Prova única
   (`matriculas.prova_unica`) não tem login, meses, prazos nem e-mail/senha da plataforma (o banco barra); só "Data da prova"
   (`data_prova`) com o formato de "Provas" ao lado, bloqueado. Passar uma matrícula com senha salva para prova única exige a
-  senha de acesso. Sem data da prova, a matrícula fica pendente (aviso `data_prova`, "Marcar data da prova"; ficha mostra "Pendente"). Aviso `prova_proxima` (Acompanhamento e sino): de 7 dias antes até o dia da prova, com WhatsApp pronto
+  senha de acesso. Com a data da prova marcada, a matrícula passa a "em curso" (como a liberação do login). Em Alunos, contador "X alunos sem data de prova" (leva ao Acompanhamento). Sem data da prova, a matrícula fica pendente (aviso `data_prova`, "Marcar data da prova"; ficha mostra "Pendente"). Aviso `prova_proxima` (Acompanhamento e sino): de 7 dias antes até o dia da prova, com WhatsApp pronto
   ("Passando para lembrar sobre sua prova no dia ..., no formato ..."); prova remarcada gera aviso novo (data na chave).
   Na linha do tempo, a etapa "Login liberado" vira "Prova".
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).

@@ -199,14 +199,15 @@ export async function cadastrarAluno(_: EstadoCadastro, fd: FormData): Promise<E
 
   // Login já liberado: o curso começou, então a matrícula nasce "em curso". As funções do banco sempre criam
   // "matriculado"; só as novas deste cadastro mudam (as antigas de um aluno mesclado já passaram).
-  if (comum.liberacao_login) {
-    await supabase
+  // Prova única: com a data da prova marcada, também começa "em curso".
+  if (comum.liberacao_login || comum.data_prova) {
+    const novas = supabase
       .from("matriculas")
       .update({ status: "em_curso" })
       .eq("aluno_id", novoId)
       .eq("status", "matriculado")
-      .eq("liberacao_login", comum.liberacao_login)
       .gte("data_inicio", comum.data_inicio ?? hojeISO());
+    await (comum.liberacao_login ? novas.eq("liberacao_login", comum.liberacao_login) : novas.eq("prova_unica", true).eq("data_prova", comum.data_prova!));
   }
 
   // As funções do banco não conhecem estes campos novos: grava logo depois (mesma sessão, RLS vale).

@@ -58,6 +58,7 @@ async function ListaAlunos({
   const comPrazoPerto = lista.filter(prazoPerto);
   const comPendencia = lista.filter((a) => a.pendentes.length > 0);
   const paraRetirar = lista.filter((a) => a.paraRetirar);
+  const semDataProva = lista.filter((a) => a.semDataProva);
 
   const filtrada = filtrarAlunos(lista, filtros);
   const exportar = link(filtros, {}).replace("/alunos", "/alunos/exportar");
@@ -137,6 +138,7 @@ async function ListaAlunos({
         <section className={`${painel} grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-7`} aria-label="Resumo">
           <Contador valor={contagemStatus.em_curso} cor="bg-azul-claro text-azul" texto="alunos" destaque="em curso" href={link({}, { situacao: "em_curso" })} />
           <Contador valor={comPendencia.length} cor="bg-alerta-claro text-alerta" texto="com documentos" destaque="pendentes" href={link({}, { pendentes: "1" })} />
+          <Contador valor={semDataProva.length} cor="bg-[#eceefb] text-marinho" texto={semDataProva.length === 1 ? "aluno sem" : "alunos sem"} destaque="data de prova" href="/acompanhamento?tipo=data_prova" />
           <Contador valor={comPrazoPerto.length} cor="bg-perigo-claro text-perigo" texto="prazo máximo" destaque="em 30 dias" />
           <Contador valor={paraRetirar.length} cor="bg-sucesso-claro text-sucesso" texto="certificados" destaque="para retirar" />
         </section>
