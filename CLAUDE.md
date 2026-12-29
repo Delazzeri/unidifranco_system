@@ -238,7 +238,7 @@ PUSH_CRON_SEGREDO=
   nova (hoje), atrasada há X dias ou feita (quando e por quem). Busca por nome e filtros de tipo e status nas colunas.
 - Atrasos (26/12/2026): aviso aberto conta dias desde que começou. Aniversário fica no sino até 3 dias depois
   (`ANIVERSARIO_DIAS_ABERTO`, só aniversários depois do cadastro do aluno) e então vira "Não feito" em Registros; os
-  outros tipos ficam até serem resolvidos ou feitos. Aniversários sempre no topo do sino (29/12/2026); depois os atrasados, em vermelho; o balão volta a cada dia de
+  outros tipos ficam até serem resolvidos ou feitos. Aniversários sempre no topo do sino (29/12/2026), logo abaixo os lembretes; depois os atrasados, em vermelho; o balão volta a cada dia de
   atraso (visto guardado com o número de dias).
 
 ## Fase 5: dashboards (concluída em 26/12/2026)

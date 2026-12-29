@@ -98,10 +98,12 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
   );
   return avisos
     .filter((a) => !ja.has(a.chave))
-    // Aniversário sempre no topo (prioridade pedida em 29/12/2026); depois os atrasados, do mais recente ao mais antigo.
+    // Aniversário sempre no topo e logo abaixo os lembretes (prioridades pedidas em 29/12/2026); depois os atrasados,
+    // do mais recente ao mais antigo.
     .sort(
       (a, b) =>
         Number(b.tipo === "aniversario") - Number(a.tipo === "aniversario") ||
+        Number(b.tipo === "lembrete") - Number(a.tipo === "lembrete") ||
         Number(b.atraso > 0) - Number(a.atraso > 0) ||
         (a.atraso > 0 ? b.desde.localeCompare(a.desde) : 0),
     );
