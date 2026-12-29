@@ -308,6 +308,9 @@ async function Ficha({
                     <Linha rotulo="Acesso à plataforma" valor={m.periodo_plataforma_meses === 0 ? "Sem acesso" : m.periodo_plataforma_meses ? `${m.periodo_plataforma_meses} meses` : null} />
                   </>
                 )}
+                {!m.data_retirada_certificado && m.retirada_agendada && (
+                  <Linha rotulo="Retirada agendada" valor={formatarData(m.retirada_agendada)} />
+                )}
                 {(m.plataforma_email || m.plataforma_senha_cifrada) && (
                   <div className="mt-2 flex flex-col gap-2 rounded-xl bg-fundo p-3">
                     <b className="text-sm">Login na plataforma</b>

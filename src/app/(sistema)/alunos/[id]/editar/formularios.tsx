@@ -265,6 +265,11 @@ export function FormMatricula({
             <CampoData name="data_retirada_certificado" max={hoje} defaultValue={m.data_retirada_certificado ?? ""} className={campo} />
           </label>
           <label className={rotulo}>
+            Retirada agendada para
+            <CampoData name="retirada_agendada" defaultValue={m.retirada_agendada ?? ""} className={campo} />
+            <span className="text-sm font-normal text-suave">Pode ser no futuro; avisa no sino 7 dias antes.</span>
+          </label>
+          <label className={rotulo}>
             Instituição certificadora
             <input
               name="instituicao_certificadora"

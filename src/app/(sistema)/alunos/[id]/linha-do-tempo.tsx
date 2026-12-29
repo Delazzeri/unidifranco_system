@@ -18,6 +18,7 @@ type Matricula = {
   certificado_solicitado_em: string | null;
   certificado_chegou_em: string | null;
   data_retirada_certificado: string | null;
+  retirada_agendada?: string | null;
   prova_unica?: boolean;
   data_prova?: string | null;
 };
@@ -48,7 +49,12 @@ export function LinhaDoTempo({ m, curso, aluno }: { m: Matricula; curso: string;
     { nome: "Concluiu", data: m.data_conclusao, acao: podeConcluir ? "concluir" : undefined, dica: prazos ? `Prazo ${prazos}` : null },
     { nome: "Certificado solicitado", data: m.certificado_solicitado_em, acao: "solicitado" },
     { nome: "Certificado chegou", data: m.certificado_chegou_em, acao: "chegou" },
-    { nome: "Entregue", data: m.data_retirada_certificado, acao: "entregue" },
+    {
+      nome: "Entregue",
+      data: m.data_retirada_certificado,
+      acao: "entregue",
+      dica: !m.data_retirada_certificado && m.retirada_agendada ? `Agendada para ${formatarData(m.retirada_agendada)}` : null,
+    },
   ];
   // Conclusão vale mesmo sem a data de login (cadastros antigos): a etapa atual é a primeira sem data
   // depois da última com data.

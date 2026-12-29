@@ -86,3 +86,18 @@ test("prova única: aviso de 7 dias antes até o dia da prova, sem pedir login",
   assert.equal(item.chave, "prova_proxima-m1-2026-12-31");
   assert.deepEqual(item.prova, { data: "2026-12-31", formato: "presencial" });
 });
+
+test("retirada agendada: aviso de 7 dias antes até o dia; no lugar do 'entregar'", () => {
+  const c = { status: "concluido", data_conclusao: "2026-11-01", certificado_solicitado_em: "2026-11-03", certificado_chegou_em: "2026-12-10" };
+  assert.deepEqual(tipos({ ...c, retirada_agendada: "2027-01-10" }), []); // 17 dias antes: nada (já está combinado)
+  assert.deepEqual(tipos({ ...c, retirada_agendada: "2026-12-31" }), ["retirada_agendada"]); // 7 dias antes
+  assert.deepEqual(tipos({ ...c, retirada_agendada: HOJE }), ["retirada_agendada"]); // no dia
+  assert.deepEqual(tipos({ ...c, retirada_agendada: "2026-12-20" }), ["entregar_certificado"]); // passou e não retirou
+  assert.deepEqual(tipos({ ...c, certificado_chegou_em: null, retirada_agendada: "2026-12-30" }).sort(), ["aguardando_certificado", "retirada_agendada"]);
+  assert.deepEqual(tipos({ ...c, status: "certificado_retirado", data_retirada_certificado: HOJE, retirada_agendada: HOJE }), []);
+  const [item] = calcularPendencias([{ ...base, ...c, retirada_agendada: "2026-12-31" }], new Map(), HOJE);
+  assert.equal(item.detalhe, "Daqui 7 dias, pré-agendou para retirar o certificado (31/12/2026)");
+  assert.equal(item.chave, "retirada_agendada-m1-2026-12-31");
+  const [noDia] = calcularPendencias([{ ...base, ...c, retirada_agendada: HOJE }], new Map(), HOJE);
+  assert.equal(noDia.acao, "entregue");
+});

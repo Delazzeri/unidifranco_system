@@ -676,6 +676,7 @@ export type Database = {
           provas: Database["public"]["Enums"]["modalidade_prova"] | null
           prova_unica: boolean
           data_prova: string | null
+          retirada_agendada: string | null
           status: Database["public"]["Enums"]["matricula_status"]
           vendedor: string | null
           vendedor_id: string | null
@@ -712,6 +713,7 @@ export type Database = {
           provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           prova_unica?: boolean
           data_prova?: string | null
+          retirada_agendada?: string | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
           vendedor_id?: string | null
@@ -747,6 +749,7 @@ export type Database = {
           provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           prova_unica?: boolean
           data_prova?: string | null
+          retirada_agendada?: string | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
           vendedor_id?: string | null

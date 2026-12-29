@@ -104,6 +104,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   const retirada = data(fd, "data_retirada_certificado");
   const solicitado = data(fd, "certificado_solicitado_em");
   const chegou = data(fd, "certificado_chegou_em");
+  const agendada = data(fd, "retirada_agendada");
   const inicio = data(fd, "data_inicio");
   if (!matriculaId || !especial) return { erro: "Matrícula inválida." };
   const supabase = await createClient();
@@ -143,6 +144,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   if (retirada && !conclusao) return { erro: "Para informar a retirada do certificado, informe também a conclusão." };
   if (conclusao && conclusao < inicio) return { erro: "A conclusão não pode ser antes do contrato." };
   if (retirada && conclusao && retirada < conclusao) return { erro: "A retirada não pode ser antes da conclusão." };
+  if (agendada && conclusao && agendada < conclusao) return { erro: "A retirada agendada não pode ser antes da conclusão." };
   if (solicitado && chegou && chegou < solicitado) return { erro: "O certificado não pode chegar antes de ser solicitado." };
   if (prazoMin && prazoMax && prazoMax < prazoMin) return { erro: "O prazo máximo precisa ser depois do mínimo." };
   if (meses !== null && (!Number.isInteger(meses) || meses < 0 || meses > 120)) {
@@ -168,6 +170,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     data_retirada_certificado: retirada,
     certificado_solicitado_em: solicitado,
     certificado_chegou_em: chegou,
+    retirada_agendada: agendada,
     polo_id: id(fd, "polo_id"),
     instituicao_id: instituicaoId,
     instituicao_certificadora: texto(fd, "instituicao_certificadora", 150),

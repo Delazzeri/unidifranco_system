@@ -439,6 +439,13 @@ PUSH_CRON_SEGREDO=
   vai junto ao salvar (nada se perde).
   A entrega do certificado (fotos, certificado e termo) saiu da aba "Entrega" da ficha e fica no fim de "Atualizar situação"
   (`alunos/[id]/entrega.tsx`); a Galeria leva para lá. Ícone de "Atualizar situação": medalha com certinho.
+  Retirada agendada (migration `retirada_agendada`): `matriculas.retirada_agendada`, em "Atualizar situação" (pode ser no futuro; a data
+  real continua em `data_retirada_certificado`). Aviso `retirada_agendada` no Acompanhamento e no sino de 7 dias antes até o dia
+  ("Daqui N dias, pré-agendou para retirar o certificado"); com retirada agendada de hoje em diante, o "Certificado para entregar" não aparece.
+  Ficha mostra "Retirada agendada" e a linha do tempo "Agendada para ...".
+  Importação da planilha de matrículas (decisão do usuário de 29/12/2026, exceção ao "sem importação em lote"): 82 alunos novos
+  (0032 a 0113, por data de matrícula); CPFs já cadastrados e linhas "Rejeitado" ficaram fora. Contrato = matriculado em; liberação
+  = +2 dias; 6 meses e prazos +3/+6; LA Educação; observação "Informar os valores"; histórico em nome de Eduardo Delazeri.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

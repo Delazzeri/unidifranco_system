@@ -44,6 +44,11 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
     descricao: "Prova única daqui a uma semana (com mensagem pronta para lembrar o aluno pelo WhatsApp).",
     padrao: true,
   },
+  retirada_agendada: {
+    ...TIPOS.retirada_agendada,
+    descricao: "O aluno pré-agendou a retirada do certificado: avisa de 7 dias antes até o dia.",
+    padrao: true,
+  },
   plataforma_acabando: { ...TIPOS.plataforma_acabando, descricao: "O acesso à plataforma termina em até 30 dias.", padrao: true },
   prazo_vencido: { ...TIPOS.prazo_vencido, descricao: "Passou do prazo máximo para concluir.", padrao: true },
   prazo_perto: { ...TIPOS.prazo_perto, descricao: "O prazo máximo vence em até 30 dias.", padrao: true },

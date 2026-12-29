@@ -7,6 +7,7 @@ export const TIPOS = {
   liberar_login: { rotulo: "Liberar login", cor: "bg-[#eceefb] text-marinho" },
   data_prova: { rotulo: "Marcar data da prova", cor: "bg-[#eceefb] text-marinho" },
   prova_proxima: { rotulo: "Prova em 7 dias", cor: "bg-[#fff1cc] text-[#7a4f00]" },
+  retirada_agendada: { rotulo: "Retirada agendada", cor: "bg-[#f0eaf8] text-[#5b2a8c]" },
   plataforma_acabando: { rotulo: "Acesso à plataforma acabando", cor: "bg-alerta-claro text-alerta" },
   prazo_vencido: { rotulo: "Prazo máximo vencido", cor: "bg-perigo-claro text-perigo" },
   prazo_perto: { rotulo: "Prazo máximo em 30 dias", cor: "bg-perigo-claro text-perigo" },
@@ -48,6 +49,8 @@ export type MatriculaAcomp = {
   prova_unica?: boolean;
   data_prova?: string | null;
   provas?: "online" | "presencial" | null;
+  /** Dia combinado para o aluno retirar o certificado (pode ser no futuro). */
+  retirada_agendada?: string | null;
 };
 
 export type Item = {
@@ -158,13 +161,33 @@ export function calcularPendencias(
       if (!venceLogo) add("pode_concluir", m, `Prazo mínimo em ${br(m.prazo_min_conclusao)}`, 60, m.prazo_min_conclusao, "concluir");
     }
 
+    // Retirada pré-agendada: avisa de 7 dias antes até o dia (some quando a retirada é marcada, pois a situação muda).
+    const agendada = m.status === "concluido" && m.retirada_agendada ? m.retirada_agendada : null;
+    if (agendada) {
+      const n = dias(hoje, agendada);
+      if (n >= 0 && n <= 7) {
+        const texto = n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Daqui ${n} dias`;
+        itens.push({
+          // A data entra na chave: retirada remarcada gera um aviso novo.
+          chave: `retirada_agendada-${m.id}-${agendada}`,
+          tipo: "retirada_agendada",
+          matricula: m,
+          detalhe: `${texto}, pré-agendou para retirar o certificado (${br(agendada)})`,
+          desde: menosDias(agendada, 7),
+          ordem: 5 + n,
+          acao: n === 0 && m.certificado_chegou_em ? "entregue" : undefined,
+        });
+      }
+    }
+
     if (m.status === "concluido") {
       if (!m.certificado_solicitado_em) {
         add("solicitar_certificado", m, `Concluído em ${m.data_conclusao ? br(m.data_conclusao) : "—"}`, 30, m.data_conclusao ?? hoje, "solicitado");
       } else if (!m.certificado_chegou_em) {
         const n = dias(m.certificado_solicitado_em, hoje);
         add("aguardando_certificado", m, `Solicitado ${quando(-n)} (${br(m.certificado_solicitado_em)})`, 70 - Math.min(n, 60), m.certificado_solicitado_em, "chegou");
-      } else {
+      } else if (!agendada || agendada < hoje) {
+        // Com retirada já agendada (hoje ou depois), o aviso é o da retirada agendada.
         add("entregar_certificado", m, `Chegou em ${br(m.certificado_chegou_em)}, avisar o aluno`, 25, m.certificado_chegou_em, "entregue");
       }
     }
