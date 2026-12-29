@@ -397,8 +397,15 @@ async function Ficha({
               <h3 className="text-sm font-bold uppercase tracking-wide text-suave">Exigidos para os cursos</h3>
               <ul className="flex flex-col divide-y divide-[#eef1f6]">
                 {exigidos.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">
-                    <span className="min-w-0 flex-1 font-semibold">{e.nome}</span>
+                  // Celular: pendente em duas linhas (nome e "Pendente" em cima; escolha, câmera e envio embaixo).
+                  <li
+                    key={e.id}
+                    className={`flex gap-2 py-2.5 ${e.cumpridaPor ? "items-center justify-between" : "flex-col sm:flex-row sm:items-center sm:justify-between"}`}
+                  >
+                    <span className="flex min-w-0 items-start justify-between gap-2 sm:flex-1">
+                      <span className="min-w-0 font-semibold break-words">{e.nome}</span>
+                      {!e.cumpridaPor && <span className="shrink-0 font-semibold text-alerta sm:hidden">Pendente</span>}
+                    </span>
                     {e.cumpridaPor ? (
                       <span className="flex shrink-0 items-center gap-1.5 text-right font-semibold text-sucesso">
                         <Icone d={ICONES.certo} />
@@ -406,7 +413,7 @@ async function Ficha({
                       </span>
                     ) : (
                       <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
-                        <span className="font-semibold text-alerta">Pendente</span>
+                        <span className="hidden font-semibold text-alerta sm:inline">Pendente</span>
                         {drivePronto &&
                           (e.tipos.length > 1 ? (
                             <AnexarEscolhendo alunoId={aluno.id} tipos={e.tipos.map((t) => ({ id: t, nome: nomeTipo.get(t) ?? "Documento" }))} />

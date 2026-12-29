@@ -13,6 +13,7 @@ import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
 import { CampoSenha, propsSemSalvar } from "@/components/campo-senha";
 import { DataProva, EscolhaModalidade, useModalidade, type InstituicaoModalidade } from "@/components/modalidade";
+import { CampoLiberacao, CampoMeses, CamposPrazos, usePrazosPlataforma } from "@/components/prazos-plataforma";
 import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarNome, formatarTelefone, hojeISO } from "@/lib/formatos";
 import { botaoPrimario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import type { Database } from "@/lib/supabase/database.types";
@@ -162,6 +163,13 @@ export function FormMatricula({
 }) {
   const [estado, acao, salvando] = useActionState(salvarMatricula, inicial);
   // Prova única: sem login, plataforma, meses e prazos; só a data da prova (formato vem de "Provas").
+  // Acesso à plataforma: meses vazio vem com 6; prazos acompanham a liberação (+3/+6 meses) até serem mudados à mão.
+  const prazos = usePrazosPlataforma({
+    meses: m.periodo_plataforma_meses == null ? null : String(m.periodo_plataforma_meses),
+    liberacao: m.liberacao_login,
+    min: m.prazo_min_conclusao,
+    max: m.prazo_max_conclusao,
+  });
   const modalidade = useModalidade(instituicoes, {
     instituicaoId: m.instituicao_id ?? "",
     modo: m.prova_unica ? "prova_unica" : m.instituicao_id ? "plataforma" : "",
@@ -230,12 +238,7 @@ export function FormMatricula({
           <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado.</p>
         )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {!modalidade.provaUnica && (
-            <label className={rotulo}>
-              Liberação do login
-              <CampoData name="liberacao_login" max={hoje} defaultValue={m.liberacao_login ?? ""} className={campo} />
-            </label>
-          )}
+          {!modalidade.provaUnica && <CampoLiberacao p={prazos} rotulo={rotulo} campo={campo} max={hoje} />}
           <label className={rotulo}>
             Conclusão
             <CampoData name="data_conclusao" max={hoje} defaultValue={m.data_conclusao ?? ""} className={campo} />
@@ -300,18 +303,8 @@ export function FormMatricula({
           <DataProva provas={provas} defaultValue={m.data_prova} rotulo={rotulo} campo={campo} />
         ) : (
           <>
-            <label className={rotulo}>
-              Acesso à plataforma (meses)
-              <input name="periodo_plataforma_meses" type="number" min={0} max={120} defaultValue={m.periodo_plataforma_meses ?? ""} className={campo} />
-            </label>
-            <label className={rotulo}>
-              Prazo mínimo
-              <CampoData name="prazo_min_conclusao" defaultValue={m.prazo_min_conclusao ?? ""} className={campo} />
-            </label>
-            <label className={rotulo}>
-              Prazo máximo
-              <CampoData name="prazo_max_conclusao" defaultValue={m.prazo_max_conclusao ?? ""} className={campo} />
-            </label>
+            <CampoMeses p={prazos} rotulo={rotulo} campo={campo} texto="Acesso à plataforma (meses)" />
+            <CamposPrazos p={prazos} rotulo={rotulo} campo={campo} textos={["Prazo mínimo", "Prazo máximo"]} />
           </>
         )}
       </div>

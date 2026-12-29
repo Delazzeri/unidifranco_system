@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/formatos";
+import { prazosDaLiberacao } from "@/lib/prazos";
 import { sincronizarDepois } from "@/lib/drive-aluno";
 import type { AcaoRapida } from "@/lib/acompanhamento";
 import type { Database } from "@/lib/supabase/database.types";
@@ -16,7 +17,7 @@ export async function acaoRapida(matriculaId: string, acao: AcaoRapida): Promise
   const supabase = await createClient();
   const { data: m } = await supabase
     .from("matriculas")
-    .select("status, data_inicio, data_conclusao, certificado_solicitado_em")
+    .select("status, data_inicio, data_conclusao, certificado_solicitado_em, prazo_min_conclusao, prazo_max_conclusao")
     .eq("id", matriculaId)
     .maybeSingle();
   if (!m) return { erro: "Matrícula não encontrada." };
@@ -27,6 +28,9 @@ export async function acaoRapida(matriculaId: string, acao: AcaoRapida): Promise
     case "liberar_login":
       if (m.status !== "matriculado") return { erro: "O login só é liberado para quem está matriculado." };
       dados = { liberacao_login: hoje, status: "em_curso" };
+      // Prazos vazios: +3 e +6 meses da liberação (os já preenchidos ficam).
+      if (!m.prazo_min_conclusao) dados.prazo_min_conclusao = prazosDaLiberacao(hoje).min;
+      if (!m.prazo_max_conclusao) dados.prazo_max_conclusao = prazosDaLiberacao(hoje).max;
       break;
     case "concluir":
       if (m.status !== "matriculado" && m.status !== "em_curso") return { erro: "Essa matrícula não está em curso." };

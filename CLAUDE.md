@@ -416,6 +416,9 @@ PUSH_CRON_SEGREDO=
   Android: links de WhatsApp do sistema abrem no WhatsApp Business (link de intent do Chrome com o pacote `com.whatsapp.w4b`;
   sem o Business, abre o WhatsApp comum). Um ouvinte no layout (`src/components/whatsapp-android.tsx`, `src/lib/whatsapp-business.ts`).
   iPhone e computador seguem com o link normal (não há como escolher o app). O Compartilhar do aniversário continua com a escolha do app.
+  Acesso à plataforma: "Acesso à plataforma (meses)" vem com 6 e os prazos mínimo e máximo vêm com +3 e +6 meses da liberação do
+  login (`src/lib/prazos.ts`, dia que não existe vira o último do mês; `src/components/prazos-plataforma.tsx`, no cadastro e na edição).
+  Prazo mudado à mão não é recalculado. "Liberar login" de um clique preenche os prazos que estiverem vazios.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

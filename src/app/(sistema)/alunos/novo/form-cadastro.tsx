@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { buscarAlunoPorCpf, cadastrarAluno, dadosParaMesclar, type DadosMesclar } from "./actions";
 import { enviarEmSegundoPlano } from "@/components/envios-fundo";
+import { GrupoPlataforma } from "@/components/prazos-plataforma";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
@@ -69,7 +70,7 @@ const FORA_DO_RASCUNHO = new Set(["plataforma_senha", "mesclar_id", "interessado
 const RESTAURADOS_POR_ESTADO = new Set([
   "nome", "cpf", "telefone", "uf", "cidade", "cidade_ibge", "bairro", "cep", "curso_id", "habilitacao_id", "preco",
   "instituicao_id", "modo", "provas", "data_prova",
-  "nascimento", "data_inicio", "liberacao_login", "prazo_min_conclusao", "prazo_max_conclusao",
+  "nascimento", "data_inicio", "liberacao_login", "prazo_min_conclusao", "prazo_max_conclusao", "periodo_plataforma_meses",
   "origem_id", "origem_detalhe_id", "origem_indicacao",
   "pag_forma", "pag_valor", "pag_parcelas", "pag_vencimento", "pag_cobranca",
 ]);
@@ -948,24 +949,19 @@ function FormCadastroInterno({
             {modalidade.provaUnica ? (
               <DataProva provas={provas} defaultValue={valorRascunho("data_prova")} rotulo={rotulo} campo={campo} chave={versao} />
             ) : (
-            <>
-            <label className={rotulo}>
-              Acesso à plataforma (meses) *
-              <input name="periodo_plataforma_meses" type="number" required min={0} max={120} inputMode="numeric" className={campo} />
-            </label>
-            <label className={rotulo}>
-              Liberação do login
-              <CampoData key={versao} name="liberacao_login" max={hojeISO()} defaultValue={valorRascunho("liberacao_login")} className={campo} />
-            </label>
-            <label className={rotulo}>
-              Prazo mínimo de conclusão
-              <CampoData key={versao} name="prazo_min_conclusao" defaultValue={valorRascunho("prazo_min_conclusao")} className={campo} />
-            </label>
-            <label className={rotulo}>
-              Prazo máximo de conclusão
-              <CampoData key={versao} name="prazo_max_conclusao" defaultValue={valorRascunho("prazo_max_conclusao")} className={campo} />
-            </label>
-            </>
+            // Acesso à plataforma: 6 meses e prazos +3/+6 meses da liberação já preenchidos (podem ser mudados).
+            <GrupoPlataforma
+              key={versao}
+              iniciais={{
+                meses: valorRascunho("periodo_plataforma_meses"),
+                liberacao: valorRascunho("liberacao_login"),
+                min: valorRascunho("prazo_min_conclusao"),
+                max: valorRascunho("prazo_max_conclusao"),
+              }}
+              rotulo={rotulo}
+              campo={campo}
+              max={hojeISO()}
+            />
             )}
           </div>
           <label className="flex items-center gap-2">
