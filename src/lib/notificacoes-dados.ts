@@ -40,7 +40,7 @@ const SELECAO_ALUNOS = "id, nome, telefone, nascimento, criado_em, matriculas(st
 
 // Avisos do sino: aniversários (do dia e dos últimos dias, até serem feitos) + o que o Acompanhamento
 // aponta, só dos tipos escolhidos (ou todos, em Registros) e sem os que alguém já marcou como feitos.
-// Atrasados primeiro, do mais recente para o mais antigo.
+// Aniversários primeiro; depois os atrasados, do mais recente para o mais antigo.
 export async function carregarAvisos(supabase: Cliente, usuarioId: string, todosOsTipos = false): Promise<Aviso[]> {
   const hoje = hojeISO();
   const [ativos, itens, { data: alunos }] = await Promise.all([
@@ -98,7 +98,13 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
   );
   return avisos
     .filter((a) => !ja.has(a.chave))
-    .sort((a, b) => Number(b.atraso > 0) - Number(a.atraso > 0) || (a.atraso > 0 ? b.desde.localeCompare(a.desde) : 0));
+    // Aniversário sempre no topo (prioridade pedida em 29/12/2026); depois os atrasados, do mais recente ao mais antigo.
+    .sort(
+      (a, b) =>
+        Number(b.tipo === "aniversario") - Number(a.tipo === "aniversario") ||
+        Number(b.atraso > 0) - Number(a.atraso > 0) ||
+        (a.atraso > 0 ? b.desde.localeCompare(a.desde) : 0),
+    );
 }
 
 // Alunos cadastrados nos últimos dias, com quem cadastrou (pelo histórico). Não aparece para o próprio autor
