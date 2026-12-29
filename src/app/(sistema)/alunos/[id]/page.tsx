@@ -295,7 +295,7 @@ async function Ficha({
                 {m.prova_unica ? (
                   <>
                     <Linha rotulo="Modalidade" valor="Somente prova única" />
-                    <Linha rotulo="Data da prova" valor={formatarData(m.data_prova)} />
+                    <Linha rotulo="Data da prova" valor={m.data_prova ? formatarData(m.data_prova) : "Pendente"} />
                   </>
                 ) : (
                   <>

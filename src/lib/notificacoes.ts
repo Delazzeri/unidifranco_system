@@ -38,6 +38,7 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
   },
   documentos: { ...TIPOS.documentos, descricao: "Faltam documentos exigidos para o curso.", padrao: true },
   liberar_login: { ...TIPOS.liberar_login, descricao: "Matriculado e o login na plataforma ainda não foi liberado.", padrao: true },
+  data_prova: { ...TIPOS.data_prova, descricao: "Prova única sem a data da prova preenchida na matrícula.", padrao: true },
   prova_proxima: {
     ...TIPOS.prova_proxima,
     descricao: "Prova única daqui a uma semana (com mensagem pronta para lembrar o aluno pelo WhatsApp).",

@@ -5,6 +5,7 @@
 export const TIPOS = {
   documentos: { rotulo: "Documentos pendentes", cor: "bg-alerta-claro text-alerta" },
   liberar_login: { rotulo: "Liberar login", cor: "bg-[#eceefb] text-marinho" },
+  data_prova: { rotulo: "Marcar data da prova", cor: "bg-[#eceefb] text-marinho" },
   prova_proxima: { rotulo: "Prova em 7 dias", cor: "bg-[#fff1cc] text-[#7a4f00]" },
   plataforma_acabando: { rotulo: "Acesso à plataforma acabando", cor: "bg-alerta-claro text-alerta" },
   prazo_vencido: { rotulo: "Prazo máximo vencido", cor: "bg-perigo-claro text-perigo" },
@@ -114,6 +115,11 @@ export function calcularPendencias(
     // Prova única (ou 0 meses de plataforma): sem login para liberar.
     if (m.status === "matriculado" && !m.liberacao_login && !m.prova_unica && m.periodo_plataforma_meses !== 0) {
       add("liberar_login", m, `Matriculado em ${br(m.data_inicio)}, login ainda não liberado`, 40 + Math.max(0, 30 - dias(m.data_inicio, hoje)), m.data_inicio, "liberar_login");
+    }
+
+    // Prova única sem data: fica pendente até alguém preencher a data da prova na matrícula.
+    if (ativa && m.prova_unica && !m.data_prova) {
+      add("data_prova", m, `Matriculado em ${br(m.data_inicio)}, data da prova ainda não informada`, 45, m.data_inicio);
     }
 
     // Prova única: lembrar o aluno uma semana antes (some depois do dia da prova).

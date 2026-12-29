@@ -78,7 +78,8 @@ test("prova única: aviso de 7 dias antes até o dia da prova, sem pedir login",
   assert.deepEqual(tipos({ ...prova, data_prova: "2026-12-31" }), ["prova_proxima"]); // 7 dias antes
   assert.deepEqual(tipos({ ...prova, data_prova: HOJE }), ["prova_proxima"]); // no dia
   assert.deepEqual(tipos({ ...prova, data_prova: "2026-12-23" }), []); // já passou
-  assert.deepEqual(tipos({ ...prova, data_prova: null }), []); // sem data
+  assert.deepEqual(tipos({ ...prova, data_prova: null }), ["data_prova"]); // sem data: pendente
+  assert.deepEqual(tipos({ ...prova, data_prova: null, status: "cancelado" }), []);
   assert.deepEqual(tipos({ ...prova, data_prova: HOJE, status: "concluido", data_conclusao: HOJE }), ["solicitar_certificado"]);
   const [item] = calcularPendencias([{ ...base, ...prova, data_prova: "2026-12-31" }], new Map(), HOJE);
   assert.equal(item.desde, HOJE);

@@ -289,12 +289,23 @@ function Linha({ lista, item, editarTudo, modalidades }: { lista: Lista; item: I
             <button
               key={m.campo}
               type="button"
+              role="checkbox"
               onClick={() => alternar(m.campo)}
               disabled={ocupado}
-              aria-pressed={!!item[m.campo]}
+              aria-checked={!!item[m.campo]}
               title={`${m.longo}: ${item[m.campo] ? "sim (toque para tirar)" : "não (toque para marcar)"}`}
-              className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${item[m.campo] ? "bg-azul-claro text-azul" : "bg-[#f1f2f5] text-suave line-through"}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-[13px] hover:bg-fundo ${item[m.campo] ? "font-semibold text-tinta" : "text-suave"}`}
             >
+              <span
+                aria-hidden="true"
+                className={`flex h-4 w-4 items-center justify-center rounded border ${item[m.campo] ? "border-azul bg-azul text-white" : "border-[#b7c1d3] bg-white"}`}
+              >
+                {item[m.campo] && (
+                  <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m3.5 8.5 3 3 6-7" />
+                  </svg>
+                )}
+              </span>
               {m.rotulo}
             </button>
           ))}

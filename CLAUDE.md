@@ -393,11 +393,11 @@ PUSH_CRON_SEGREDO=
   Acesso à plataforma aceita 0 meses (prova única, sem plataforma; migration `plataforma_meses_zero`): ficha mostra "Sem acesso" e o
   Acompanhamento não pede "Liberar login" para essas matrículas.
   Prova única (migration `prova_unica`): instituição marca "Acesso à plataforma" e/ou "Somente prova única"
-  (`tem_plataforma`, `tem_prova_unica`, ao menos uma; selos clicáveis em Configurações). No cadastro e na edição da matrícula,
+  (`tem_plataforma`, `tem_prova_unica`, ao menos uma; caixas de marcar em cada linha de Configurações). No cadastro e na edição da matrícula,
   com uma modalidade ela vem direto; com as duas, escolhe-se (`src/components/modalidade.tsx`). Prova única
   (`matriculas.prova_unica`) não tem login, meses, prazos nem e-mail/senha da plataforma (o banco barra); só "Data da prova"
   (`data_prova`) com o formato de "Provas" ao lado, bloqueado. Passar uma matrícula com senha salva para prova única exige a
-  senha de acesso. Aviso `prova_proxima` (Acompanhamento e sino): de 7 dias antes até o dia da prova, com WhatsApp pronto
+  senha de acesso. Sem data da prova, a matrícula fica pendente (aviso `data_prova`, "Marcar data da prova"; ficha mostra "Pendente"). Aviso `prova_proxima` (Acompanhamento e sino): de 7 dias antes até o dia da prova, com WhatsApp pronto
   ("Passando para lembrar sobre sua prova no dia ..., no formato ..."); prova remarcada gera aviso novo (data na chave).
   Na linha do tempo, a etapa "Login liberado" vira "Prova".
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
