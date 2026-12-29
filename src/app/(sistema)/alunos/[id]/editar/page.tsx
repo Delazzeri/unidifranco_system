@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { tituloPagina } from "@/components/estilos";
 import { FormAluno, FormMatricula, FormPagamentos } from "./formularios";
+import { EntregaCertificado } from "../entrega";
+import { driveConfigurado } from "@/lib/google/drive";
 
 export const metadata: Metadata = { title: "Editar aluno" };
 
@@ -26,7 +28,7 @@ async function Editar({ params, searchParams }: { params: Promise<{ id: string }
 
   const supabase = await createClient();
   const ordem = { ascending: true } as const;
-  const [{ data: aluno }, { data: matriculas }, { data: habilitacoes }, { data: polos }, { data: instituicoes }, { data: vendedores }, { data: pagamentos }, { data: origens }] = await Promise.all([
+  const [{ data: aluno }, { data: matriculas }, { data: habilitacoes }, { data: polos }, { data: instituicoes }, { data: vendedores }, { data: pagamentos }, { data: origens }, { data: fotos }] = await Promise.all([
     supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
     supabase.from("matriculas").select("*, curso:cursos(nome)").eq("aluno_id", id).order("data_inicio"),
     supabase.from("habilitacoes").select("id, curso_id, nome, ativo").order("nome", ordem),
@@ -35,6 +37,7 @@ async function Editar({ params, searchParams }: { params: Promise<{ id: string }
     supabase.from("vendedores").select("id, nome, ativo").order("nome", ordem),
     supabase.from("pagamentos").select("*").eq("aluno_id", id).order("criado_em"),
     supabase.from("origens").select("id, nome, ativo, pai_id, pede_nome").order("nome", ordem),
+    supabase.from("fotos_entrega").select("id, drive_file_id, nome_arquivo, enviado_em, tipo").eq("aluno_id", id).order("enviado_em"),
   ]);
   if (!aluno) notFound();
   const total = (matriculas ?? []).filter((m) => m.status !== "cancelado").reduce((s, m) => s + (m.preco ?? 0), 0);
@@ -65,6 +68,7 @@ async function Editar({ params, searchParams }: { params: Promise<{ id: string }
           parte={parte}
         />
       ))}
+      {parte === "situacao" && <EntregaCertificado alunoId={aluno.id} fotos={fotos ?? []} drivePronto={driveConfigurado()} />}
       {parte === "dados" && (
       <FormPagamentos
         alunoId={aluno.id}

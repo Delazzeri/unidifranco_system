@@ -437,6 +437,8 @@ PUSH_CRON_SEGREDO=
   situação (`?parte=situacao`: Trancado/Cancelado, liberação do login ou data da prova, conclusão, certificado e instituição
   certificadora), WhatsApp, Pasta no Drive, Imprimir / PDF. O formulário da matrícula é um só; a outra parte fica escondida e
   vai junto ao salvar (nada se perde).
+  A entrega do certificado (fotos, certificado e termo) saiu da aba "Entrega" da ficha e fica no fim de "Atualizar situação"
+  (`alunos/[id]/entrega.tsx`); a Galeria leva para lá. Ícone de "Atualizar situação": medalha com certinho.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

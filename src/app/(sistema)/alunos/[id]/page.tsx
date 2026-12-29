@@ -37,7 +37,6 @@ const ABAS = [
   { id: "resumo", rotulo: "Resumo" },
   { id: "cursos", rotulo: "Cursos" },
   { id: "documentos", rotulo: "Documentos", curto: "Docs" },
-  { id: "entrega", rotulo: "Entrega" },
   { id: "historico", rotulo: "Histórico" },
 ] as const;
 
@@ -82,7 +81,7 @@ async function Ficha({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: fotos }, { data: pagamentos }, { data: lembretes }, perfil, { data: indicados }] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: pagamentos }, { data: lembretes }, perfil, { data: indicados }] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -102,7 +101,6 @@ async function Ficha({
         .order("criado_em", { ascending: false })
         .limit(30),
       supabase.from("perfis").select("id, nome"),
-      supabase.from("fotos_entrega").select("id, drive_file_id, nome_arquivo, enviado_em, tipo").eq("aluno_id", id).order("enviado_em"),
       supabase.from("pagamentos").select("id, forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", id).order("criado_em"),
       supabase
         .from("lembretes")
@@ -186,7 +184,7 @@ async function Ficha({
         {fixos.length > 0 && <DocumentosFixos alunoId={aluno.id} itens={fixos} drivePronto={drivePronto} />}
       </section>
 
-      <nav aria-label="Seções da ficha" className={`grid grid-cols-5 gap-1 rounded-2xl bg-white p-1.5 lg:flex lg:p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
+      <nav aria-label="Seções da ficha" className={`grid grid-cols-4 gap-1 rounded-2xl bg-white p-1.5 lg:flex lg:p-3 ${colunaFixa} lg:w-56 lg:shrink-0 lg:flex-col`}>
         <Link href="/alunos" className={`${subMenuItem} shrink-0 font-semibold text-azul max-lg:hidden`}>
           ← Todos os alunos
         </Link>
@@ -231,7 +229,7 @@ async function Ficha({
           </section>
             <section className={`${painel} flex flex-wrap justify-around gap-4`} aria-label="Ações">
             <Acao href={`/alunos/${id}/editar`} interno cor="bg-alerta-claro text-alerta" rotulo="Editar informações" icone="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-            <Acao href={`/alunos/${id}/editar?parte=situacao`} interno cor="bg-[#f0eaf8] text-[#5b2a8c]" rotulo="Atualizar situação" icone="M4 12h4l3-8 4 16 3-8h2" />
+            <Acao href={`/alunos/${id}/editar?parte=situacao`} interno cor="bg-[#f0eaf8] text-[#5b2a8c]" rotulo="Atualizar situação" icone="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM9.5 9l1.8 1.8L14.8 7.3M8.2 13.9 7 22l5-3 5 3-1.2-8.1" />
             <Acao href={whatsapp} cor="" rotulo="WhatsApp" icone="" imagem={<IconeWhatsApp className="h-13 w-13" />} />
             <Acao
               href={aluno.drive_folder_id ? `https://drive.google.com/drive/folders/${aluno.drive_folder_id}` : null}
@@ -515,62 +513,6 @@ async function Ficha({
                 </ul>
               </details>
             )}
-          </section>
-          )}
-
-        {aba === "entrega" && (
-          <section id="entrega" className={`${painel} flex scroll-mt-20 flex-col gap-4`}>
-            <h2 className={tituloPainel}>Entrega do certificado</h2>
-            {!drivePronto && (
-              <p className="rounded-xl bg-alerta-claro p-3 text-sm text-alerta">
-                Os arquivos são guardados na pasta do aluno no Google Drive, que não está configurado neste servidor.
-              </p>
-            )}
-            {(
-              [
-                { tipo: "foto", titulo: "Fotos com o certificado", botao: "Enviar fotos" },
-                { tipo: "certificado", titulo: "Certificado", botao: "Enviar certificado" },
-                { tipo: "termo", titulo: "Termo de autorização de imagem", botao: "Enviar termo" },
-              ] as const
-            ).map((g) => {
-              const lista = (fotos ?? []).filter((f) => f.tipo === g.tipo);
-              return (
-                <div key={g.tipo} className="flex flex-col gap-2 border-t border-[#eef1f6] pt-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-semibold">
-                      {g.titulo} {lista.length > 0 && <span className="font-normal text-suave">({lista.length})</span>}
-                    </h3>
-                    {drivePronto && <EnviarDrive alunoId={aluno.id} destino={g.tipo} rotulo={g.botao} varios icone />}
-                  </div>
-                  {lista.length === 0 ? (
-                    // Só avisa quando importa: fotos sem o termo não podem ir para as redes.
-                    g.tipo === "termo" &&
-                    (fotos ?? []).some((f) => f.tipo === "foto") && (
-                      <p className="text-sm font-semibold text-alerta">Sem termo: não divulgar as fotos nas redes sociais.</p>
-                    )
-                  ) : (
-                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                      {lista.map((f) => (
-                        <li key={f.id} className="relative">
-                          <a
-                            href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex h-full flex-col gap-1 rounded-xl bg-fundo p-3 pr-11 hover:bg-azul-claro"
-                          >
-                            <span className="truncate font-semibold">{f.nome_arquivo}</span>
-                            <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
-                          </a>
-                          <span className="absolute top-1 right-1">
-                            <RemoverArquivo alunoId={aluno.id} origem="entrega" id={f.id} nome={f.nome_arquivo} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
           </section>
           )}
 

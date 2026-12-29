@@ -110,7 +110,7 @@ async function Galeria({ searchParams }: { searchParams: Promise<Record<string, 
               />
               <div className="flex items-start gap-1 p-3">
                 <div className="min-w-0 flex-1">
-                  <Link href={`/alunos/${f.aluno_id}?aba=entrega`} className="block truncate font-semibold text-marinho hover:underline">
+                  <Link href={`/alunos/${f.aluno_id}/editar?parte=situacao#entrega`} className="block truncate font-semibold text-marinho hover:underline">
                     {f.aluno?.nome}
                   </Link>
                   <p className="truncate text-sm text-suave">
