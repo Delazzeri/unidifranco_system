@@ -6,10 +6,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { criarSessaoUpload, driveConfigurado, moverParaLixeira } from "@/lib/google/drive";
 import { arquivoDaPasta, atualizarFichaPdf, garantirPastaAluno } from "@/lib/drive-aluno";
+import { tipoAceito } from "@/lib/tipos-arquivo";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const LIMITE = 25 * 1024 * 1024; // 25 MB por arquivo
-const DOCUMENTO = /^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/;
 
 /** Arquivos da entrega do certificado (imagem ou PDF). */
 export type Entrega = "foto" | "certificado" | "termo";
@@ -53,7 +53,9 @@ export async function iniciarEnvio(pedido: {
   if (!UUID.test(pedido.alunoId)) return { ok: false, erro: "Aluno inválido." };
   if (pedido.tamanho <= 0 || pedido.tamanho > LIMITE) return { ok: false, erro: "Arquivo vazio ou maior que 25 MB." };
   if (pedido.destino !== "documento" && !ENTREGAS.includes(pedido.destino)) return { ok: false, erro: "Destino inválido." };
-  if (!DOCUMENTO.test(pedido.tipo)) return { ok: false, erro: "Envie PDF ou imagem (JPG, PNG)." };
+  if (pedido.destino === "documento" ? !tipoAceito(pedido.tipo) : !tipoAceito(pedido.tipo, "entrega")) {
+    return { ok: false, erro: pedido.destino === "documento" ? "Envie PDF, imagem (JPG, PNG) ou Word (DOC, DOCX)." : "Envie PDF ou imagem (JPG, PNG)." };
+  }
   const origem = await origemDoSite();
   if (!origem) return { ok: false, erro: "Origem da requisição inválida." };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ACEITA_DOCUMENTO, ACEITA_ENTREGA } from "@/lib/tipos-arquivo";
 import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { removerArquivo, sincronizarDrive, type Destino } from "./drive-actions";
@@ -48,7 +49,7 @@ export function EnviarDrive({
         type="file"
         hidden
         multiple={varios}
-        accept="application/pdf,image/*"
+        accept={destino === "documento" ? ACEITA_DOCUMENTO : ACEITA_ENTREGA}
         onChange={(e) => {
           const lista = Array.from(e.target.files ?? []);
           if (lista.length) enviar(lista);

@@ -5,6 +5,7 @@ import {
   type Destino,
 } from "@/app/(sistema)/alunos/[id]/drive-actions";
 import { reduzirPdf } from "@/lib/reduzir-pdf";
+import { tipoDoArquivo } from "@/lib/tipos-arquivo";
 import { ehVersaoAntiga, MENSAGEM_VERSAO_NOVA } from "@/lib/versao";
 
 // Envio de arquivo pelo navegador: o servidor cria a sessão no Drive, o navegador manda o arquivo
@@ -57,7 +58,7 @@ async function enviar(
     destino,
     tipoId,
     nome: arquivo.name,
-    tipo: arquivo.type,
+    tipo: tipoDoArquivo(arquivo),
     tamanho: arquivo.size,
   });
   if (!sessao.ok) return { ok: false, erro: sessao.erro };

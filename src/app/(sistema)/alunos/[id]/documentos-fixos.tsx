@@ -1,5 +1,6 @@
 "use client";
 
+import { ACEITA_DOCUMENTO } from "@/lib/tipos-arquivo";
 import { useRef } from "react";
 import { enviarEmSegundoPlano } from "@/components/envios-fundo";
 import { ICONES, Icone } from "@/components/dica";
@@ -53,7 +54,7 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
         type="file"
         hidden
         multiple
-        accept="application/pdf,image/*"
+        accept={ACEITA_DOCUMENTO}
         onChange={(e) => {
           const lista = Array.from(e.target.files ?? []);
           e.target.value = "";

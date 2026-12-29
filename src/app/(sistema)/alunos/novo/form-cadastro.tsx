@@ -1,5 +1,6 @@
 "use client";
 
+import { ACEITA_DOCUMENTO, tipoAceito, tipoDoArquivo } from "@/lib/tipos-arquivo";
 import { CampoComoConheceu, type Origem } from "@/components/campo-como-conheceu";
 import { CampoData } from "@/components/campo-data";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
@@ -43,7 +44,6 @@ type Habilitacao = { id: string; curso_id: string; nome: string };
 
 const ETAPAS = ["Dados do aluno", "Cursos e contrato", "Financeiro", "Documentos", "Revisar e salvar"] as const;
 const LIMITE_ARQUIVO = 25 * 1024 * 1024;
-const TIPO_ACEITO = /^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/;
 
 function mascaraCPF(v: string) {
   const d = somenteDigitos(v).slice(0, 11);
@@ -402,12 +402,12 @@ function FormCadastroInterno({
 
   // Vários arquivos por documento (ex.: frente e verso); cada escolha soma aos anteriores.
   function anexar(tipoId: string, arquivos: File[]) {
-    const ruim = arquivos.find((a) => !TIPO_ACEITO.test(a.type) || a.size > LIMITE_ARQUIVO);
+    const ruim = arquivos.find((a) => !tipoAceito(tipoDoArquivo(a)) || a.size > LIMITE_ARQUIVO);
     if (ruim) {
       setAviso(
-        TIPO_ACEITO.test(ruim.type)
+        tipoAceito(tipoDoArquivo(ruim))
           ? `${ruim.name}: o limite é 25 MB por arquivo.`
-          : `${ruim.name}: envie PDF ou foto (JPG, PNG, WEBP ou HEIC).`,
+          : `${ruim.name}: envie PDF, foto (JPG, PNG, WEBP ou HEIC) ou Word (DOC, DOCX).`,
       );
       return;
     }
@@ -1240,7 +1240,7 @@ function EscolherArquivo({
         type="file"
         hidden
         multiple
-        accept="application/pdf,image/*"
+        accept={ACEITA_DOCUMENTO}
         onChange={(e) => {
           const lista = Array.from(e.target.files ?? []);
           if (lista.length) aoEscolher(lista);

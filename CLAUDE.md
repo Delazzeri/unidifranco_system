@@ -454,6 +454,8 @@ PUSH_CRON_SEGREDO=
   editar o campo e salvar (em branco = sem senha). Entra no backup.
   Contato do suporte (migration `plataformas_suporte`): `suporte_email` e/ou `suporte_whatsapp` (só números; 10 ou 11 dígitos ganham o 55);
   ícones de WhatsApp e e-mail no canto do cartão, ao lado do lápis.
+  Documentos do aluno (cadastro, ficha e Contrato) aceitam também Word (.doc, .docx), enviado como está (sem redução); a entrega do
+  certificado continua só PDF ou imagem. Tipos em `src/lib/tipos-arquivo.ts` (sem tipo informado pelo navegador, vale a extensão).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.
