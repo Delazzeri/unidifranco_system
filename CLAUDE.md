@@ -468,6 +468,11 @@ PUSH_CRON_SEGREDO=
   Lê os dois modelos da escola (o atual e o antigo, com "NOME COMPLETO:", "EJA REGULAR 6 MESES" e cidade sem UF, que o CEP completa).
   Leitura por padrões em `src/lib/contrato-ler.ts`; texto do PDF (pdfjs) e do .docx (zip lido à mão) em
   `src/lib/contrato-texto.ts`; teste com contrato fictício em `testes/contrato.test.mjs`.
+  Campo de data (30/12/2026): não aceita data que não existe; o dígito que formaria dia 32, mês 13, 31/04, 29/02 fora do bissexto ou
+  ano antes de 1900 é recusado na digitação com o aviso "Essa data não existe."; antes/depois do limite (ex.: depois de hoje) também avisa em vermelho.
+  Arrastar arquivos (30/12/2026, `src/components/soltar-arquivos.tsx`): no cadastro, soltar o contrato sobre o formulário da etapa 1 preenche
+  como o ícone; na etapa Documentos e na ficha (linhas de documento e cartão do Contrato) soltar o arquivo na linha anexa/envia (exigência
+  de vários documentos na ficha só pela escolha). Soltar fora da área não abre o arquivo na aba.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

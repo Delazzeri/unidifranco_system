@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { driveConfigurado } from "@/lib/google/drive";
-import { AnexarEscolhendo, BotaoSincronizar, EnviarDrive, RemoverArquivo } from "./enviar-drive";
+import { AnexarEscolhendo, BotaoSincronizar, EnviarDrive, LinhaDocumento, RemoverArquivo } from "./enviar-drive";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { ObservacaoAluno } from "./observacao";
 import {
@@ -413,8 +413,12 @@ async function Ficha({
                 )}
                 {pendentes.map((e) => (
                   // Celular: pendente em duas linhas (nome e "Pendente" em cima; escolha, câmera e envio embaixo).
-                  <li
+                  <LinhaDocumento
                     key={e.id}
+                    alunoId={aluno.id}
+                    tipoId={e.tipos[0]}
+                    nome={nomeTipo.get(e.tipos[0]) ?? e.nome}
+                    ativo={drivePronto && !e.cumpridaPor && e.tipos.length === 1}
                     className={`flex gap-2 py-2.5 ${e.cumpridaPor ? "items-center justify-between" : "flex-col sm:flex-row sm:items-center sm:justify-between"}`}
                   >
                     <span className="flex min-w-0 items-start justify-between gap-2 sm:flex-1">
@@ -437,7 +441,7 @@ async function Ficha({
                           ))}
                       </span>
                     )}
-                  </li>
+                  </LinhaDocumento>
                 ))}
                 {exigidos.length === 0 && (
                   <li className="py-2 text-suave">
@@ -458,7 +462,7 @@ async function Ficha({
                     const arquivos = arquivosDoTipo.get(t.id) ?? [];
                     return (
                       // Só o certinho fica à vista; ver, apagar e enviar mais um aparecem ao passar o mouse (no celular, ao tocar na linha).
-                      <li key={t.id} tabIndex={0} className="group flex items-center justify-between gap-2 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-azul/40">
+                      <LinhaDocumento key={t.id} alunoId={aluno.id} tipoId={t.id} nome={t.nome} ativo={drivePronto} tabIndex={0} className="group flex items-center justify-between gap-2 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-azul/40">
                         <span className="flex min-w-0 flex-1 flex-col">
                           {t.nome}
                           {(() => {
@@ -497,7 +501,7 @@ async function Ficha({
                             </span>
                           </Dica>
                         </span>
-                      </li>
+                      </LinhaDocumento>
                     );
                   })}
                 </ul>
@@ -508,10 +512,10 @@ async function Ficha({
                 <summary className="cursor-pointer font-semibold text-azul">Outros documentos ({docsOutros.length})</summary>
                 <ul className="mt-2 flex flex-col divide-y divide-[#eef1f6]">
                   {docsOutros.map((t) => (
-                    <li key={t.id} className="flex items-center justify-between gap-2 py-1.5 text-suave">
+                    <LinhaDocumento key={t.id} alunoId={aluno.id} tipoId={t.id} nome={t.nome} ativo={drivePronto} className="flex items-center justify-between gap-2 py-1.5 text-suave">
                       <span className="min-w-0 flex-1">{t.nome}</span>
                       {drivePronto && <EnviarDrive alunoId={aluno.id} destino="documento" tipoId={t.id} rotulo={`Enviar ${t.nome}`} nome={t.nome} varios icone />}
-                    </li>
+                    </LinhaDocumento>
                   ))}
                 </ul>
               </details>

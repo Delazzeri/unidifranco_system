@@ -4,7 +4,8 @@ import { ACEITA_DOCUMENTO } from "@/lib/tipos-arquivo";
 import { useRef } from "react";
 import { enviarEmSegundoPlano } from "@/components/envios-fundo";
 import { ICONES, Icone } from "@/components/dica";
-import { FotografarDocumento } from "./enviar-drive";
+import { FotografarDocumento, enviarSoltos } from "./enviar-drive";
+import { Soltar } from "@/components/soltar-arquivos";
 
 export type DocumentoFixo = {
   tipoId: string;
@@ -48,7 +49,12 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
   }
 
   return (
-    <div className="flex flex-col gap-1.5 text-left">
+    <Soltar
+      ativo={drivePronto}
+      aoSoltar={(l) => enviarSoltos(alunoId, item.tipoId, info.rotulo, l)}
+      texto={`Solte para enviar o ${info.rotulo}`}
+      className="flex flex-col gap-1.5 rounded-xl text-left"
+    >
       <input
         ref={entrada}
         type="file"
@@ -107,6 +113,6 @@ function IconeDocumento({ alunoId, item, drivePronto }: { alunoId: string; item:
           </div>
         )}
       />
-    </div>
+    </Soltar>
   );
 }

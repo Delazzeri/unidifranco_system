@@ -34,6 +34,23 @@ function mascara(valor: string) {
   return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
 }
 
+/** Recusa, já na digitação, o que não pode virar uma data: dia 32, mês 13, 31/04, 29/02 fora do bissexto, ano antes de 1900. */
+function podeSer(t: string) {
+  const n = t.replace(/\D/g, "");
+  if (n.length >= 1 && n[0] > "3") return false;
+  const dia = Number(n.slice(0, 2));
+  if (n.length >= 2 && (dia < 1 || dia > 31)) return false;
+  if (n.length >= 3 && n[2] > "1") return false;
+  const mes = Number(n.slice(2, 4));
+  if (n.length >= 4) {
+    if (mes < 1 || mes > 12) return false;
+    if (dia > new Date(Date.UTC(2000, mes, 0)).getUTCDate()) return false; // 2000 é bissexto: 29/02 espera o ano
+  }
+  if (n.length >= 5 && n[4] !== "1" && n[4] !== "2") return false;
+  if (n.length === 8) return textoParaIso(t) !== null;
+  return true;
+}
+
 const dois = (n: number) => String(n).padStart(2, "0");
 
 export function CampoData({
@@ -63,6 +80,7 @@ export function CampoData({
   const iso = controlado ? valor : isoInterno;
   const [texto, setTexto] = useState(isoParaTexto(iso));
   const [aberto, setAberto] = useState(false);
+  const [recusado, setRecusado] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const entrada = useRef<HTMLInputElement>(null);
   const idCalendario = useId();
@@ -111,42 +129,66 @@ export function CampoData({
     };
   }, [aberto]);
 
+  // Aviso visível (os formulários usam noValidate, então a validação do navegador não aparece sozinha).
+  const isoDigitado = textoParaIso(texto);
+  const mensagem = recusado
+    ? "Essa data não existe."
+    : isoDigitado && min && isoDigitado < min
+      ? `A data não pode ser antes de ${isoParaTexto(min)}.`
+      : isoDigitado && max && isoDigitado > max
+        ? `A data não pode ser depois de ${isoParaTexto(max)}.`
+        : null;
+
   return (
     <div ref={caixa} className="relative">
       <input type="hidden" name={name} value={iso} disabled={disabled} />
-      <input
-        ref={entrada}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="dd/mm/aaaa"
-        maxLength={10}
-        required={required}
-        disabled={disabled}
-        value={texto}
-        onChange={(e) => {
-          const t = mascara(e.target.value);
-          setTexto(t);
-          const i = textoParaIso(t);
-          if (i) definir(i);
-          else if (t === "") definir("");
-          else if (iso) definir("");
-        }}
-        className={`${className} pr-11`}
-      />
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setAberto((a) => !a)}
-        aria-label="Abrir calendário"
-        aria-expanded={aberto}
-        aria-controls={idCalendario}
-        className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-azul hover:bg-azul-claro disabled:text-suave"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 11h18" />
-        </svg>
-      </button>
+      <div className="relative">
+        <input
+          ref={entrada}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="dd/mm/aaaa"
+          maxLength={10}
+          required={required}
+          disabled={disabled}
+          value={texto}
+          onChange={(e) => {
+            const t = mascara(e.target.value);
+            if (!podeSer(t)) {
+              setRecusado(true);
+              return;
+            }
+            setRecusado(false);
+            setTexto(t);
+            const i = textoParaIso(t);
+            if (i) definir(i);
+            else if (t === "") definir("");
+            else if (iso) definir("");
+          }}
+          onBlur={() => setRecusado(false)}
+          aria-invalid={!!mensagem || undefined}
+          className={`${className} pr-11`}
+        />
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setAberto((a) => !a)}
+          aria-label="Abrir calendário"
+          aria-expanded={aberto}
+          aria-controls={idCalendario}
+          className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-azul hover:bg-azul-claro disabled:text-suave"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 11h18" />
+          </svg>
+        </button>
+      </div>
+      {mensagem && (
+        <p role="alert" className="mt-1 text-sm font-semibold text-perigo">
+          {mensagem}
+        </p>
+      )}
       {aberto && (
         <Calendario
           id={idCalendario}

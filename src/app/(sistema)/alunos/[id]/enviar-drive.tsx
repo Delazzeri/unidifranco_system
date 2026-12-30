@@ -1,7 +1,8 @@
 "use client";
 
-import { ACEITA_DOCUMENTO, ACEITA_ENTREGA } from "@/lib/tipos-arquivo";
-import { useId, useRef, useState, useTransition } from "react";
+import { ACEITA_DOCUMENTO, ACEITA_ENTREGA, tipoAceito, tipoDoArquivo } from "@/lib/tipos-arquivo";
+import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { Soltar } from "@/components/soltar-arquivos";
 import { useRouter } from "next/navigation";
 import { removerArquivo, sincronizarDrive, type Destino } from "./drive-actions";
 import { enviarAoDrive } from "@/lib/drive-cliente";
@@ -74,6 +75,48 @@ export function EnviarDrive({
         </button>
       )}
     </span>
+  );
+}
+
+/** Documento arrastado do computador para a ficha: confere o tipo e envia em segundo plano, como pela seta. */
+export function enviarSoltos(alunoId: string, tipoId: string, nome: string, arquivos: File[]) {
+  const ruim = arquivos.find((a) => !tipoAceito(tipoDoArquivo(a)));
+  if (ruim) {
+    avisar(`${ruim.name}: envie PDF, foto (JPG, PNG, WEBP ou HEIC) ou Word (DOC, DOCX).`);
+    return;
+  }
+  enviarEmSegundoPlano(alunoId, nome, arquivos.map((arquivo) => ({ destino: "documento" as const, tipoId, nomeTipo: arquivo.name, arquivo })));
+}
+
+/** Linha de documento da ficha que aceita arquivos soltos (sem o Drive configurado, é uma linha comum). */
+export function LinhaDocumento({
+  alunoId,
+  tipoId,
+  nome,
+  ativo,
+  className,
+  tabIndex,
+  children,
+}: {
+  alunoId: string;
+  tipoId: string;
+  nome: string;
+  ativo: boolean;
+  className?: string;
+  tabIndex?: number;
+  children: ReactNode;
+}) {
+  return (
+    <Soltar
+      as="li"
+      ativo={ativo}
+      tabIndex={tabIndex}
+      aoSoltar={(l) => enviarSoltos(alunoId, tipoId, nome, l)}
+      texto={`Solte para enviar: ${nome}`}
+      className={className}
+    >
+      {children}
+    </Soltar>
   );
 }
 

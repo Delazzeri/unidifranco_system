@@ -3,6 +3,7 @@
 import { ACEITA_DOCUMENTO, tipoAceito, tipoDoArquivo } from "@/lib/tipos-arquivo";
 import { CampoComoConheceu, type Origem } from "@/components/campo-como-conheceu";
 import { CampoData } from "@/components/campo-data";
+import { AvisoSoltar, Soltar, useSoltar } from "@/components/soltar-arquivos";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -516,6 +517,9 @@ function FormCadastroInterno({
     }
   }
 
+  // Arrastar o contrato para cima do formulário (etapa 1) faz o mesmo que o ícone ao lado de "Dados do aluno".
+  const soltarContrato = useSoltar((lista) => void preencherPeloContrato(lista[0]), etapa === 0 && !mesclado && !lendoContrato);
+
   function tirarAnexo(tipoId: string) {
     setAnexos((a) => {
       const resto = { ...a };
@@ -704,6 +708,7 @@ function FormCadastroInterno({
         onChange={agendarRascunho}
         onClick={agendarRascunho}
         noValidate
+        {...soltarContrato.props}
         onSubmit={(e) => {
           // Envio manual: com action direto o React limpa os campos mesmo quando volta erro.
           e.preventDefault();
@@ -724,7 +729,8 @@ function FormCadastroInterno({
           if (salvando) return;
           void salvar(new FormData(e.currentTarget));
         }}
-        className="flex min-w-0 flex-1 flex-col gap-4">
+        className={`relative flex min-w-0 flex-1 flex-col gap-4 ${soltarContrato.arrastando ? "rounded-2xl outline-2 outline-dashed outline-azul outline-offset-4" : ""}`}>
+        {soltarContrato.arrastando && <AvisoSoltar texto="Solte o contrato (PDF ou Word) para preencher o cadastro" />}
         {interessado && <input type="hidden" name="interessado_id" value={interessado.id} />}
         <div>
           <p className="text-suave">
@@ -1216,7 +1222,13 @@ function FormCadastroInterno({
                   const naFicha = e.tipos.find((t) => jaNaFicha.has(t));
                   const tipoAtual = escolhaExigencia[e.id] ?? e.tipos[0];
                   return (
-                    <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <Soltar
+                      as="li"
+                      key={e.id}
+                      aoSoltar={(l) => anexar(escolhido ?? tipoAtual, l)}
+                      texto={`Solte para anexar: ${nomeTipo(escolhido ?? tipoAtual)}`}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
                       <span>
                         <b>{e.nome}</b>
                         {e.tipos.length > 1 && (
@@ -1252,7 +1264,7 @@ function FormCadastroInterno({
                           <EscolherArquivo aoEscolher={(l) => anexar(tipoAtual, l)} documento={nomeTipo(tipoAtual)} />
                         </span>
                       )}
-                    </li>
+                    </Soltar>
                   );
                 })}
                 {exigidos.length === 0 && (
@@ -1265,7 +1277,13 @@ function FormCadastroInterno({
                   {tipos
                     .filter((t) => !tiposExigidos.has(t.id))
                     .map((t) => (
-                      <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <Soltar
+                        as="li"
+                        key={t.id}
+                        aoSoltar={(l) => anexar(t.id, l)}
+                        texto={`Solte para anexar: ${t.nome}`}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2"
+                      >
                         {t.nome}
                         {anexos[t.id]?.length ? (
                           <ArquivoEscolhido
@@ -1277,7 +1295,7 @@ function FormCadastroInterno({
                         ) : (
                           <EscolherArquivo aoEscolher={(l) => anexar(t.id, l)} documento={t.nome} />
                         )}
-                      </li>
+                      </Soltar>
                     ))}
                 </ul>
               </details>
