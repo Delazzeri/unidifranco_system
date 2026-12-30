@@ -457,6 +457,16 @@ PUSH_CRON_SEGREDO=
   Documentos do aluno (cadastro, ficha e Contrato) aceitam também Word (.doc, .docx), enviado como está (sem redução); a entrega do
   certificado continua só PDF ou imagem. Tipos em `src/lib/tipos-arquivo.ts` (sem tipo informado pelo navegador, vale a extensão).
   Configurações: Polos, Vendedores, Como conheceu e Instituições sempre em 2x2 no computador (antes viravam 4 numa linha em telas largas).
+  Alunos: coluna "Instituição" (intermediadora) entre Aluno e Curso; também no cartão do celular e no Excel.
+  Situação "Abandono" (migrations `situacao_abandono` e `pendencias_sem_abandono`; enum `abandono`): em Atualizar situação ao lado de
+  Trancado e Cancelado. Conta como trancado (decisão do usuário de 29/12/2026): fica nos totais do Dashboard e no aniversário; sai do
+  Acompanhamento, dos prazos e das pendências de documento. Selo laranja "Abandono".
+  Cadastro, "Preencher pelo contrato" (pedido de 30/12/2026, sem IA): anexar o contrato em PDF ou Word (.docx) com texto lê no próprio
+  aparelho nome, nascimento, CPF, WhatsApp, e-mail, endereço/CEP, curso, prova única, meses, provas, instituição, valor, forma e parcelas,
+  vencimento e data do contrato, e preenche o cadastro como um rascunho (confere-se antes de salvar; gênero, como conheceu, polo e vendedor
+  ficam para escolher). O arquivo já fica anexado como Contrato. Escaneado, foto ou .doc antigo não têm texto: só anexa e avisa.
+  Leitura por padrões do modelo da escola em `src/lib/contrato-ler.ts`; texto do PDF (pdfjs) e do .docx (zip lido à mão) em
+  `src/lib/contrato-texto.ts`; teste com contrato fictício em `testes/contrato.test.mjs`.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

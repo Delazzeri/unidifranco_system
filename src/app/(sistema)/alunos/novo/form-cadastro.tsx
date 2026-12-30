@@ -37,6 +37,11 @@ import {
   colunaFixa,
 } from "@/components/estilos";
 
+/** Compara nomes sem acento nem maiúsculas (Médio e fundamental = medio e fundamental). */
+function normalizar(s: string) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
 type Opcao = { id: string; nome: string };
 type Curso = Opcao & { modalidade: string };
 type Municipio = { id: number; nome: string };
@@ -203,6 +208,9 @@ function FormCadastroInterno({
 
   // Documentos escolhidos agora (tipo → arquivo); vão para o Drive depois de salvar.
   const [anexos, setAnexos] = useState<Record<string, File[]>>({});
+  const [lendoContrato, setLendoContrato] = useState(false);
+  const [avisoContrato, setAvisoContrato] = useState<{ ok: boolean; texto: string } | null>(null);
+  const entradaContrato = useRef<HTMLInputElement>(null);
   const [escolhaExigencia, setEscolhaExigencia] = useState<Record<string, string>>({});
 
   // Rascunho: o guardado aparece num aviso; ao continuar, os campos voltam (versao remonta os componentes).
@@ -415,6 +423,91 @@ function FormCadastroInterno({
     setAnexos((a) => ({ ...a, [tipoId]: [...(a[tipoId] ?? []), ...arquivos] }));
   }
 
+  // Contrato do aluno (PDF ou Word com texto): lê no próprio aparelho e preenche o cadastro como um rascunho; o arquivo
+  // já fica anexado como Contrato. Escaneado ou foto não tem texto: só anexa e avisa para preencher à mão.
+  async function preencherPeloContrato(arquivo: File) {
+    setLendoContrato(true);
+    setAvisoContrato(null);
+    try {
+      const [{ textoDoContrato }, { lerContrato, camposAchados, totalDoContrato }] = await Promise.all([
+        import("@/lib/contrato-texto"),
+        import("@/lib/contrato-ler"),
+      ]);
+      const d = lerContrato(await textoDoContrato(arquivo));
+      const tipoContrato = tipos.find((t) => normalizar(t.nome) === "contrato");
+      const anexou =
+        !!tipoContrato && !anexos[tipoContrato.id]?.length && tipoAceito(tipoDoArquivo(arquivo)) && arquivo.size <= LIMITE_ARQUIVO;
+      if (anexou && tipoContrato) anexar(tipoContrato.id, [arquivo]);
+      if (camposAchados(d) < 3) {
+        setAvisoContrato({
+          ok: false,
+          texto: `Não deu para ler os dados deste arquivo (contrato escaneado, foto ou outro modelo). Preencha à mão${anexou ? "; o contrato já ficou anexado na etapa Documentos" : ""}.`,
+        });
+        return;
+      }
+      const alvoCurso =
+        d.curso === "medio_fundamental" ? "medio e fundamental" : d.curso === "fundamental" ? "fundamental" : d.curso === "medio" ? "medio" : null;
+      const curso = alvoCurso ? cursos.find((c) => normalizar(c.nome) === alvoCurso) : undefined;
+      const cabecalho = normalizar(d.cabecalho);
+      const inst = instituicoes.find((i) => cabecalho.includes(normalizar(i.nome)));
+      const total = totalDoContrato(d);
+      const campos: [string, string][] = [];
+      const por = (k: string, v: string | number | null | undefined) => {
+        if (v !== null && v !== undefined && v !== "") campos.push([k, String(v)]);
+      };
+      por("nascimento", d.nascimento);
+      por("email", d.email);
+      por("data_inicio", d.dataContrato && d.dataContrato <= hoje ? d.dataContrato : null);
+      if (inst) {
+        por("instituicao_id", inst.id);
+        if (inst.tem_plataforma && inst.tem_prova_unica) por("modo", d.provaUnica ? "prova_unica" : "plataforma");
+      }
+      por("provas", d.provas);
+      if (!d.provaUnica) por("periodo_plataforma_meses", d.mesesMaximo);
+      if (d.forma) {
+        por("pag_forma", d.forma);
+        por("pag_parcelas", d.parcelas && d.parcelas <= 12 ? d.parcelas : 1);
+        por("pag_vencimento", d.forma === "boleto" ? d.vencimento : null);
+      }
+      por("pagamento_observacao", d.condicoes ? `Pelo contrato: ${d.condicoes}` : null);
+      continuarRascunho({
+        salvoEm: Date.now(),
+        etapa: 0,
+        estado: {
+          nome: d.nome ? formatarNome(d.nome) : nome,
+          cpf: d.cpf ? mascaraCPF(d.cpf) : cpf,
+          telefone: d.telefone ? mascaraTelefone(d.telefone) : telefone,
+          uf: d.uf && (UFS as readonly string[]).includes(d.uf) ? d.uf : uf,
+          cidade: d.cidade ?? cidade,
+          bairro: d.bairro ?? bairro,
+          cep: d.cep ? `${d.cep.slice(0, 5)}-${d.cep.slice(5)}` : cep,
+          quantidades: curso ? { [curso.id]: 1 } : quantidades,
+          precos: curso && total ? { [`${curso.id}-0`]: formatarMoeda(total).replace(/^R\$\s*/, "") } : precos,
+          especificos,
+        },
+        campos,
+      });
+      const faltam = [
+        !d.nome && "nome",
+        !d.cpf && "CPF",
+        !d.nascimento && "nascimento",
+        !d.telefone && "WhatsApp",
+        !curso && "curso",
+        !inst && "instituição",
+        !total && "valor do curso",
+        !d.forma && "forma de pagamento",
+      ].filter(Boolean);
+      setAvisoContrato({
+        ok: true,
+        texto: `Dados lidos do contrato${anexou ? " (o arquivo já ficou anexado como Contrato)" : ""}. Confira cada etapa antes de salvar. Falta escolher: gênero, como conheceu, polo e vendedor${faltam.length ? `. Não achei no contrato: ${faltam.join(", ")}` : ""}.`,
+      });
+    } catch {
+      setAvisoContrato({ ok: false, texto: "Não foi possível abrir este arquivo. Preencha à mão." });
+    } finally {
+      setLendoContrato(false);
+    }
+  }
+
   function tirarAnexo(tipoId: string) {
     setAnexos((a) => {
       const resto = { ...a };
@@ -594,6 +687,36 @@ function FormCadastroInterno({
               Continuar
             </button>
           </span>
+        </div>
+      )}
+
+      {!mesclado && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-azul/50 bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[15px] text-tinta">
+              <b>Tem o contrato assinado?</b>{" "}
+              <span className="text-suave">Anexe o PDF ou Word e os dados do aluno são preenchidos sozinhos.</span>
+            </p>
+            <input
+              ref={entradaContrato}
+              type="file"
+              hidden
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void preencherPeloContrato(f);
+              }}
+            />
+            <button type="button" disabled={lendoContrato} onClick={() => entradaContrato.current?.click()} className={botaoSecundario}>
+              <Icone d={ICONES.enviar} /> {lendoContrato ? "Lendo o contrato…" : "Preencher pelo contrato"}
+            </button>
+          </div>
+          {avisoContrato && (
+            <p role="status" className={`text-sm font-semibold ${avisoContrato.ok ? "text-sucesso" : "text-alerta"}`}>
+              {avisoContrato.texto}
+            </p>
+          )}
         </div>
       )}
 

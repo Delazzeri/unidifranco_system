@@ -14,7 +14,7 @@ export async function carregarAcompanhamento(supabase: SupabaseClient<Database>)
       .select(
         "id, aluno_id, status, data_inicio, liberacao_login, periodo_plataforma_meses, prazo_min_conclusao, prazo_max_conclusao, data_conclusao, certificado_solicitado_em, certificado_chegou_em, prova_unica, data_prova, provas, retirada_agendada, aluno:alunos(nome), curso:cursos(nome), habilitacao:habilitacoes(nome), polo:polos(id, nome)",
       )
-      .not("status", "in", "(cancelado,trancado)"),
+      .not("status", "in", "(cancelado,trancado,abandono)"),
     supabase.from("pendencias").select("matricula_id, documento"),
   ]);
 

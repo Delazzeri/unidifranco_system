@@ -98,8 +98,8 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
 
 export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<EstadoEdicao> {
   const matriculaId = id(fd, "matricula_id");
-  // Situação não se escolhe: só Trancado ou Cancelado. Fora isso, ela sai das datas de cada etapa (veja abaixo).
-  const especial = opcao(fd, "situacao_especial", ["normal", "trancado", "cancelado"] as const);
+  // Situação não se escolhe: só Trancado, Abandono ou Cancelado. Fora isso, ela sai das datas de cada etapa (veja abaixo).
+  const especial = opcao(fd, "situacao_especial", ["normal", "trancado", "abandono", "cancelado"] as const);
   const conclusao = data(fd, "data_conclusao");
   const retirada = data(fd, "data_retirada_certificado");
   const solicitado = data(fd, "certificado_solicitado_em");

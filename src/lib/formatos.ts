@@ -90,6 +90,8 @@ export const STATUS_MATRICULA = {
   concluido: { rotulo: "Retirar certificado", classe: "bg-[#f0eaf8] text-[#5b2a8c]" },
   certificado_retirado: { rotulo: "Concluído", classe: "bg-sucesso-claro text-sucesso" },
   trancado: { rotulo: "Trancado", classe: "bg-[#f1f2f5] text-suave" },
+  // Abandono: parou sem cancelar; conta como trancado (fica nos totais do Dashboard).
+  abandono: { rotulo: "Abandono", classe: "bg-alerta-claro text-alerta" },
   cancelado: { rotulo: "Cancelado", classe: "bg-perigo-claro text-perigo" },
 } as const;
 

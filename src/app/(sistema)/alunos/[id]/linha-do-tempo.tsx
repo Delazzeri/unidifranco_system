@@ -27,7 +27,7 @@ type Etapa = { nome: string; data: string | null; acao?: AcaoRapida; dica?: stri
 
 export function LinhaDoTempo({ m, curso, aluno }: { m: Matricula; curso: string; aluno: string }) {
   const hoje = hojeISO();
-  const parado = m.status === "trancado" || m.status === "cancelado";
+  const parado = m.status === "trancado" || m.status === "abandono" || m.status === "cancelado";
   const podeConcluir = !m.prazo_min_conclusao || m.prazo_min_conclusao <= hoje;
   const prazos = [
     m.prazo_min_conclusao && `mín. ${formatarData(m.prazo_min_conclusao)}`,

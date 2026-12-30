@@ -1244,6 +1244,7 @@ export type Database = {
         | "certificado_retirado"
         | "trancado"
         | "cancelado"
+        | "abandono"
       modalidade_prova: "online" | "presencial"
       pasta_status: "pendente" | "criada" | "erro"
     }
@@ -1382,6 +1383,7 @@ export const Constants = {
         "certificado_retirado",
         "trancado",
         "cancelado",
+        "abandono",
       ],
       modalidade_prova: ["online", "presencial"],
       pasta_status: ["pendente", "criada", "erro"],

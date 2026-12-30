@@ -40,7 +40,7 @@ export async function carregarAlunos(supabase: Awaited<ReturnType<typeof createC
     supabase
       .from("alunos")
       .select(
-        "id, nome, cpf, telefone, matricula_numero, matriculas(id, status, prazo_max_conclusao, certificado_chegou_em, prova_unica, data_prova, curso:cursos(nome), habilitacao:habilitacoes(nome), polo:polos(id, nome))",
+        "id, nome, cpf, telefone, matricula_numero, matriculas(id, status, prazo_max_conclusao, certificado_chegou_em, prova_unica, data_prova, curso:cursos(nome), habilitacao:habilitacoes(nome), polo:polos(id, nome), instituicao:instituicoes_certificadoras(nome))",
       )
       .order("matricula_numero", { ascending: false }),
     supabase.from("pendencias").select("aluno_id, documento"),
@@ -92,6 +92,11 @@ export function textoPrazo(a: AlunoDaLista): string | null {
 /** Prazo mostrado só de informação: curso já concluído, sem prazo nem prova em andamento. */
 export function prazoSoInformativo(a: AlunoDaLista) {
   return !a.prazo && !a.dataProva && !a.provaUnica && !!a.prazoEncerrado;
+}
+
+/** Instituições intermediadoras das matrículas do aluno, sem repetir. */
+export function textoInstituicoes(a: AlunoDaLista): string {
+  return [...new Set(a.matriculas.map((m) => m.instituicao?.nome).filter(Boolean))].join(", ");
 }
 
 export function prazoPerto(a: AlunoDaLista) {

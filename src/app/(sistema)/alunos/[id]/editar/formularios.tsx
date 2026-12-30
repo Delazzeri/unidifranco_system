@@ -181,8 +181,8 @@ export function FormMatricula({
   const [provas, setProvas] = useState<string>(m.provas ?? "");
   const instVisiveis = instituicoes.filter((o) => o.ativo || o.id === m.instituicao_id);
   const opcoesCurso = habilitacoes.filter((h) => h.ativo || h.id === m.habilitacao_id);
-  const [especial, setEspecial] = useState<"normal" | "trancado" | "cancelado">(
-    m.status === "trancado" || m.status === "cancelado" ? m.status : "normal",
+  const [especial, setEspecial] = useState<"normal" | "trancado" | "abandono" | "cancelado">(
+    m.status === "trancado" || m.status === "abandono" || m.status === "cancelado" ? m.status : "normal",
   );
   const hoje = hojeISO();
   const situacao = parte === "situacao";
@@ -217,11 +217,12 @@ export function FormMatricula({
           A situação muda sozinha pelas datas: {modalidade.provaUnica ? "data da prova marcada → Em curso; " : "liberação do login → Em curso; "}conclusão → Retirar certificado;
           certificado retirado → Concluído. Cada data só pode ser preenchida no dia em que acontecer (nunca depois de hoje).
         </p>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Trancar ou cancelar a matrícula">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Trancar, marcar abandono ou cancelar a matrícula">
           {(
             [
               ["normal", "Segue as datas"],
               ["trancado", "Trancado"],
+              ["abandono", "Abandono"],
               ["cancelado", "Cancelado"],
             ] as const
           ).map(([v, r]) => (
@@ -238,6 +239,9 @@ export function FormMatricula({
         </div>
         {especial === "trancado" && (
           <p className="text-sm text-alerta">Trancado: o curso fica parado. Para voltar, escolha “Segue as datas”.</p>
+        )}
+        {especial === "abandono" && (
+          <p className="text-sm text-alerta">Abandono: o aluno parou sem cancelar. Sai das pendências e dos prazos, mas continua nos números do Dashboard. Para voltar, escolha “Segue as datas”.</p>
         )}
         {especial === "cancelado" && (
           <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado.</p>

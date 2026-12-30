@@ -13,7 +13,7 @@ export type Exigencia = {
   tipos: string[];
 };
 
-const INATIVAS = ["cancelado", "trancado"];
+const INATIVAS = ["cancelado", "trancado", "abandono"];
 
 export async function carregarExigencias(supabase: SupabaseClient<Database>): Promise<Exigencia[]> {
   const { data } = await supabase

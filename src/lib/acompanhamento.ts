@@ -36,7 +36,7 @@ export type MatriculaAcomp = {
   curso: string;
   polo_id: string | null;
   polo: string | null;
-  status: "matriculado" | "em_curso" | "concluido" | "certificado_retirado" | "trancado" | "cancelado";
+  status: "matriculado" | "em_curso" | "concluido" | "certificado_retirado" | "trancado" | "abandono" | "cancelado";
   data_inicio: string;
   liberacao_login: string | null;
   periodo_plataforma_meses: number | null;
@@ -107,7 +107,7 @@ export function calcularPendencias(
     itens.push({ chave: `${tipo}-${m.id}`, tipo, matricula: m, detalhe, desde: desde > hoje ? hoje : desde, ordem, acao });
 
   for (const m of matriculas) {
-    if (m.status === "cancelado" || m.status === "trancado") continue;
+    if (m.status === "cancelado" || m.status === "trancado" || m.status === "abandono") continue;
     const ativa = m.status === "matriculado" || m.status === "em_curso";
 
     const faltando = documentosFaltando.get(m.id) ?? [];

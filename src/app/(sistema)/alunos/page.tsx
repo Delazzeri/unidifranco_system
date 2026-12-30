@@ -7,7 +7,7 @@ import { FiltrosCelular } from "@/components/filtros-celular";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { STATUS_MATRICULA, numeroMatricula, type StatusMatricula } from "@/lib/formatos";
-import { ORDENS, carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, prazoSoInformativo, primeiro, textoPrazo, type AlunoDaLista, type Filtros, type Ordem } from "./lista";
+import { ORDENS, carregarAlunos, filtrarAlunos, lerFiltros, prazoPerto, prazoSoInformativo, primeiro, textoInstituicoes, textoPrazo, type AlunoDaLista, type Filtros, type Ordem } from "./lista";
 import { OrdenarLista } from "./ordenar";
 import { BotaoExportar } from "@/components/botao-exportar";
 import {
@@ -212,12 +212,13 @@ async function ListaAlunos({
             <table className="w-full min-w-[640px] max-md:hidden border-separate border-spacing-0 text-[15px]">
               <thead>
                 <tr className="text-left text-sm text-suave">
-                  <th scope="col" className="w-[8%] border-b-2 border-borda px-3 py-2.5 font-semibold">Matr.</th>
-                  <th scope="col" className="w-[30%] border-b-2 border-borda px-3 py-2.5 font-semibold">Aluno</th>
-                  <th scope="col" className="w-[20%] border-b-2 border-borda px-3 py-2.5 font-semibold">Curso</th>
-                  <th scope="col" className="w-[14%] border-b-2 border-borda px-3 py-2.5 font-semibold">Polo</th>
-                  <th scope="col" className="w-[16%] border-b-2 border-borda px-3 py-2.5 font-semibold">Situação</th>
-                  <th scope="col" className="w-[12%] border-b-2 border-borda px-3 py-2.5 font-semibold">Prazo máx.</th>
+                  <th scope="col" className="w-[7%] border-b-2 border-borda px-3 py-2.5 font-semibold">Matr.</th>
+                  <th scope="col" className="w-[25%] border-b-2 border-borda px-3 py-2.5 font-semibold">Aluno</th>
+                  <th scope="col" className="w-[14%] border-b-2 border-borda px-3 py-2.5 font-semibold">Instituição</th>
+                  <th scope="col" className="w-[17%] border-b-2 border-borda px-3 py-2.5 font-semibold">Curso</th>
+                  <th scope="col" className="w-[12%] border-b-2 border-borda px-3 py-2.5 font-semibold">Polo</th>
+                  <th scope="col" className="w-[14%] border-b-2 border-borda px-3 py-2.5 font-semibold">Situação</th>
+                  <th scope="col" className="w-[11%] border-b-2 border-borda px-3 py-2.5 font-semibold">Prazo máx.</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,6 +235,7 @@ async function ListaAlunos({
                         </span>
                       )}
                     </td>
+                    <td className="border-b border-[#eef1f6] px-3 py-3">{textoInstituicoes(a) || "—"}</td>
                     <td className="border-b border-[#eef1f6] px-3 py-3">{[...new Set(a.matriculas.map((m) => nomeDoCurso(m)))].join(", ")}</td>
                     <td className="border-b border-[#eef1f6] px-3 py-3">{[...new Set(a.matriculas.map((m) => m.polo?.nome).filter(Boolean))].join(", ") || "—"}</td>
                     <td className="border-b border-[#eef1f6] px-3 py-3">
@@ -264,6 +266,7 @@ async function ListaAlunos({
 function CartaoAluno({ a }: { a: AlunoDaLista }) {
   const cursos = [...new Set(a.matriculas.map((m) => nomeDoCurso(m)))].join(", ");
   const polos = [...new Set(a.matriculas.map((m) => m.polo?.nome).filter(Boolean))].join(", ");
+  const instituicoes = textoInstituicoes(a);
   return (
     <Link href={`/alunos/${a.id}`} className="flex flex-col gap-1.5 rounded-xl px-3 py-3 active:bg-fundo">
       <span className="flex items-start justify-between gap-3">
@@ -272,6 +275,7 @@ function CartaoAluno({ a }: { a: AlunoDaLista }) {
       </span>
       <span className="text-[15px] text-[#33405f]">
         {cursos}
+        {instituicoes && <span className="text-suave"> · {instituicoes}</span>}
         {polos && <span className="text-suave"> · {polos}</span>}
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
