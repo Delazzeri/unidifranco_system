@@ -126,3 +126,50 @@ test("contrato em Word (.docx): o texto sai das células da tabela", async () =>
   assert.equal(d.email, "joao@exemplo.com");
   assert.equal(d.curso, "fundamental");
 });
+
+// Modelo antigo do contrato (como o pdfjs entrega): "NOME COMPLETO:", data com a letra o, cidade sem UF, "RS" no preço.
+const ANTIGO = `LADO O(A) ALUNO(A) ORA DENOMINADO(A) ALUNO, NO QUAL OS DADOS ENCONTRAM-SE A SEGUIR:
+D N: 15.o3.2004
+N OME COMPLETO : CARLOS FICTÍCIO DOS ANJOS
+CPF : 111.444.777-35 E STADO CIVIL: SOLTEIRO
+N OME M ÃE: Ana Fictícia
+B AIRRO : Jardim Teste
+AP /CASA :
+M UNICÍPIO : Gravataí
+C EP: 94000-000
+W HATS :( 51 ) 9 8888 7777
+T EL Celular ( 51 ) 9 8888 7777
+O UTRO Nº T EL ( 51 )
+E -MAIL: carlos@exemplo.com
+C URSO E SCOLHIDO : ( ) EJA Fundamental ( x ) EJA Fundamental e Médio ( ) EJA
+Médio
+O PÇÃO ESCOLHIDA : ( x ) EJA REGULAR 6 MESES ( ) EJA INTENSIVO
+– PROVA ÚNICA em 30 dias
+P REÇO DO C URSO : RS 1.200,00
+C ONDIÇÕES DE P AGTO : pago no cartão de crédito, sem entrada
+6 x R$ 200,00
+CONCLUSÃO : Instituto Exemplo
+DO OBJETO
+Cláusula 1
+Cachoeirinha , 18 de maio de 2025`;
+
+test("modelo antigo do contrato", () => {
+  const d = lerContrato(ANTIGO);
+  assert.equal(d.nome, "CARLOS FICTÍCIO DOS ANJOS");
+  assert.equal(d.nascimento, "2004-03-15");
+  assert.equal(d.cpf, "11144477735");
+  assert.equal(d.telefone, "51988887777");
+  assert.equal(d.bairro, "Jardim Teste");
+  assert.equal(d.cidade, "Gravataí");
+  assert.equal(d.uf, null);
+  assert.equal(d.cep, "94000000");
+  assert.equal(d.curso, "medio_fundamental");
+  assert.equal(d.provaUnica, false);
+  assert.equal(d.mesesMaximo, 6);
+  assert.equal(d.preco, 1200);
+  assert.equal(d.forma, "credito");
+  assert.equal(d.parcelas, 6);
+  assert.equal(d.condicoes, "pago no cartão de crédito, sem entrada, 6 x R$ 200,00");
+  assert.equal(d.dataContrato, "2025-05-18");
+  assert.equal(camposAchados(d), 8);
+});

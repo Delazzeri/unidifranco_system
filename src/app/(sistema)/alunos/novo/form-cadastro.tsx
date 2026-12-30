@@ -497,6 +497,14 @@ function FormCadastroInterno({
         !total && "valor do curso",
         !d.forma && "forma de pagamento",
       ].filter(Boolean);
+      // Modelo antigo traz só a cidade, sem a UF: o CEP acerta estado e cidade (o bairro do contrato fica).
+      if (!d.uf && d.cep) {
+        await buscarCep(d.cep);
+        if (d.bairro) {
+          setBairro(d.bairro);
+          setAvisoCep(null);
+        }
+      }
       setAvisoContrato({
         ok: true,
         texto: `Dados lidos do contrato${anexou ? " (o arquivo já ficou anexado como Contrato)" : ""}. Confira cada etapa antes de salvar. Falta escolher: gênero, como conheceu, polo e vendedor${faltam.length ? `. Não achei no contrato: ${faltam.join(", ")}` : ""}.`,

@@ -465,7 +465,8 @@ PUSH_CRON_SEGREDO=
   aparelho nome, nascimento, CPF, WhatsApp, e-mail, endereço/CEP, curso, prova única, meses, provas, instituição, valor, forma e parcelas,
   vencimento e data do contrato, e preenche o cadastro como um rascunho (confere-se antes de salvar; gênero, como conheceu, polo e vendedor
   ficam para escolher). O arquivo já fica anexado como Contrato. Escaneado, foto ou .doc antigo não têm texto: só anexa e avisa.
-  Leitura por padrões do modelo da escola em `src/lib/contrato-ler.ts`; texto do PDF (pdfjs) e do .docx (zip lido à mão) em
+  Lê os dois modelos da escola (o atual e o antigo, com "NOME COMPLETO:", "EJA REGULAR 6 MESES" e cidade sem UF, que o CEP completa).
+  Leitura por padrões em `src/lib/contrato-ler.ts`; texto do PDF (pdfjs) e do .docx (zip lido à mão) em
   `src/lib/contrato-texto.ts`; teste com contrato fictício em `testes/contrato.test.mjs`.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
