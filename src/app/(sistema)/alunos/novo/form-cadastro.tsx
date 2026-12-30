@@ -690,36 +690,6 @@ function FormCadastroInterno({
         </div>
       )}
 
-      {!mesclado && (
-        <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-azul/50 bg-white p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[15px] text-tinta">
-              <b>Tem o contrato assinado?</b>{" "}
-              <span className="text-suave">Anexe o PDF ou Word e os dados do aluno são preenchidos sozinhos.</span>
-            </p>
-            <input
-              ref={entradaContrato}
-              type="file"
-              hidden
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) void preencherPeloContrato(f);
-              }}
-            />
-            <button type="button" disabled={lendoContrato} onClick={() => entradaContrato.current?.click()} className={botaoSecundario}>
-              <Icone d={ICONES.enviar} /> {lendoContrato ? "Lendo o contrato…" : "Preencher pelo contrato"}
-            </button>
-          </div>
-          {avisoContrato && (
-            <p role="status" className={`text-sm font-semibold ${avisoContrato.ok ? "text-sucesso" : "text-alerta"}`}>
-              {avisoContrato.texto}
-            </p>
-          )}
-        </div>
-      )}
-
       <form
         ref={formRef}
         onInput={agendarRascunho}
@@ -752,7 +722,40 @@ function FormCadastroInterno({
           <p className="text-suave">
             {mesclado ? "Novo curso para aluno já cadastrado" : "Novo aluno"} · etapa {etapa + 1} de {ETAPAS.length}
           </p>
-          <h1 className={tituloPagina}>{ETAPAS[etapa]}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className={tituloPagina}>{ETAPAS[etapa]}</h1>
+            {!mesclado && etapa === 0 && (
+              <>
+                <input
+                  ref={entradaContrato}
+                  type="file"
+                  hidden
+                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) void preencherPeloContrato(f);
+                  }}
+                />
+                <Dica texto={lendoContrato ? "Lendo o contrato…" : "Preencher pelo contrato (PDF ou Word)"}>
+                  <button
+                    type="button"
+                    disabled={lendoContrato}
+                    onClick={() => entradaContrato.current?.click()}
+                    aria-label="Preencher pelo contrato"
+                    className={`${botaoIconeLista} ${lendoContrato ? "animate-pulse" : ""}`}
+                  >
+                    <Icone d={ICONES.enviar} />
+                  </button>
+                </Dica>
+              </>
+            )}
+          </div>
+          {avisoContrato && (
+            <p role="status" className={`mt-1 text-sm font-semibold ${avisoContrato.ok ? "text-sucesso" : "text-alerta"}`}>
+              {avisoContrato.texto}
+            </p>
+          )}
         </div>
 
         {mesclado && (

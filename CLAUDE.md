@@ -461,7 +461,7 @@ PUSH_CRON_SEGREDO=
   Situação "Abandono" (migrations `situacao_abandono` e `pendencias_sem_abandono`; enum `abandono`): em Atualizar situação ao lado de
   Trancado e Cancelado. Conta como trancado (decisão do usuário de 29/12/2026): fica nos totais do Dashboard e no aniversário; sai do
   Acompanhamento, dos prazos e das pendências de documento. Selo laranja "Abandono".
-  Cadastro, "Preencher pelo contrato" (pedido de 30/12/2026, sem IA): anexar o contrato em PDF ou Word (.docx) com texto lê no próprio
+  Cadastro, "Preencher pelo contrato" (pedido de 30/12/2026, sem IA; ícone de enviar ao lado do título "Dados do aluno"): anexar o contrato em PDF ou Word (.docx) com texto lê no próprio
   aparelho nome, nascimento, CPF, WhatsApp, e-mail, endereço/CEP, curso, prova única, meses, provas, instituição, valor, forma e parcelas,
   vencimento e data do contrato, e preenche o cadastro como um rascunho (confere-se antes de salvar; gênero, como conheceu, polo e vendedor
   ficam para escolher). O arquivo já fica anexado como Contrato. Escaneado, foto ou .doc antigo não têm texto: só anexa e avisa.
