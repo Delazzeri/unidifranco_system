@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/formatos";
 import { contemPalavras } from "@/lib/busca";
 import { SITUACOES, lerMes, limitesDoMes, type Situacao } from "@/lib/financeiro";
-import { botaoSecundario, campo, tituloPagina } from "@/components/estilos";
+import { botaoSecundario, campo } from "@/components/estilos";
 import { EsqueletoLista } from "@/components/esqueleto";
 import { FiltrosBotoes } from "@/components/filtros-botoes";
 import { EscolherMes } from "../mes";
@@ -19,10 +19,7 @@ const POR_MES = new Set<Situacao>(["aberta", "paga"]);
 export default function Page(props: PageProps<"/financeiro/recebimentos">) {
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className={tituloPagina}>Recebimentos</h1>
-        <p className="text-suave">Pix, dinheiro e cartão entram como recebidos no cadastro. Os boletos ficam aqui até você marcar que foram pagos.</p>
-      </div>
+      <p className="text-suave">Pix, dinheiro e cartão entram como recebidos no cadastro. Os boletos ficam aqui até você marcar que foram pagos.</p>
       <Suspense fallback={<EsqueletoLista resumo={false} />}>
         <Carregar searchParams={props.searchParams} />
       </Suspense>

@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/formatos";
 import { lerMes, limitesDoMes, situacaoDespesa } from "@/lib/financeiro";
-import { tituloPagina } from "@/components/estilos";
 import { EsqueletoLista } from "@/components/esqueleto";
 import { FiltrosBotoes } from "@/components/filtros-botoes";
 import type { GrupoFiltro } from "@/components/filtros-celular";
@@ -18,7 +17,6 @@ type Filtro = keyof typeof SITUACAO;
 export default function Page(props: PageProps<"/financeiro/despesas">) {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className={tituloPagina}>Despesas</h1>
       <Suspense fallback={<EsqueletoLista resumo={false} />}>
         <Carregar searchParams={props.searchParams} />
       </Suspense>

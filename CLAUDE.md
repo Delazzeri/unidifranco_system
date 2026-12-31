@@ -569,6 +569,8 @@ ASAAS_WEBHOOK_TOKEN=
   - Desistências fora do quadro e dos filtros: só no ícone com contagem ao lado de "Novo lead" (abre a lista; aceita o cartão arrastado). A ideia
     é não insistir com quem desistiu.
 
+- **Aba Métricas removida em 31/12/2026, a pedido do usuário** (não faz sentido por enquanto; código no Git, commit `1ee6739`). No banco ficaram
+  a função `metricas_financeiro`, sem uso, e a coluna `categorias_despesa.aquisicao` ("traz alunos", também tirada das telas). O texto abaixo é só o registro de como era.
 - Etapa 6 publicada (31/12/2026, migration `metricas_financeiro`): aba Métricas no Financeiro (`/financeiro/metricas`), para toda a equipe, contando desde
   01/01/2027 (`INICIO_METRICAS` em `src/lib/metricas.ts`). O "i" de cada número abre um balão curto:
   uma frase e as três situações; passar o mouse (ou tocar) em cada uma mostra o que falta para chegar nela (`comoMudar`).
@@ -579,7 +581,12 @@ ASAAS_WEBHOOK_TOKEN=
   - Pendente do usuário: valor e momento do repasse à instituição, para descontar do LTV.
 
 - Ajustes do financeiro, "Categorias de despesa" (31/12/2026, pedido do usuário): "+ Nova despesa" lança ali mesmo com só despesa (da lista ou
-  nome novo, que cria a categoria), valor, polo e "Traz alunos" (vale para a categoria inteira). Entra em Despesas como paga hoje.
+  nome novo, que cria a categoria), valor e polo. É despesa recorrente: repete todo mês,
+  a pagar, no dia em que foi lançada (o dia muda em Despesas). Categorias Impostos, Repasse à instituição e Salários removidas a pedido do usuário.
+
+- Financeiro em uma tela só no menu (31/12/2026, pedido do usuário): item "Financeiro" com o ícone $, sem submenu. No topo da tela, o filtro
+  Mensal (a antiga Visão geral, abre primeiro), Recebimentos e Despesas, que leva o mês escolhido de uma para a outra, e a engrenagem dos
+  Ajustes (`financeiro/layout.tsx` e `filtro.tsx`). Os endereços não mudaram.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

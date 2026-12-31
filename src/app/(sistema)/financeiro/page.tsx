@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/formatos";
 import { lerMes } from "@/lib/financeiro";
-import { painel, tituloPagina } from "@/components/estilos";
+import { painel } from "@/components/estilos";
 import { EsqueletoPaineis } from "@/components/esqueleto";
 import { PainelResumo, type Resumo } from "./resumo";
 
@@ -12,7 +12,6 @@ export const metadata: Metadata = { title: "Financeiro" };
 export default function Page(props: PageProps<"/financeiro">) {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className={tituloPagina}>Visão geral</h1>
       <Suspense fallback={<EsqueletoPaineis n={2} />}>
         <Carregar searchParams={props.searchParams} />
       </Suspense>

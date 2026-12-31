@@ -141,7 +141,7 @@ export async function descartarComprovante(caminho: string): Promise<void> {
 
 // ===== Ajustes =====
 
-/** Despesa rápida dos Ajustes: categoria (ou nome novo), valor, polo e se traz alunos. Entra como paga hoje. */
+/** Despesa rápida dos Ajustes: categoria (ou nome novo), valor e polo. Repete todo mês, no dia de hoje, a pagar. */
 export async function lancarDespesa(fd: FormData): Promise<Resultado> {
   const escolhida = String(fd.get("categoria_id") ?? "");
   const nova = escolhida === "nova";
@@ -151,26 +151,24 @@ export async function lancarDespesa(fd: FormData): Promise<Resultado> {
   const valor = lerMoeda(String(fd.get("valor") ?? ""));
   if (!valor || valor > 99_999_999) return { erro: "Informe o valor." };
   const polo = String(fd.get("polo_id") ?? "");
-  const aquisicao = fd.get("aquisicao") === "on";
 
   const supabase = await createClient();
   const { data: categoria, error: e1 } = nova
-    ? await supabase.from("categorias_despesa").insert({ nome, aquisicao }).select("id, nome").single()
-    : await supabase.from("categorias_despesa").update({ aquisicao }).eq("id", escolhida).select("id, nome").single();
+    ? await supabase.from("categorias_despesa").insert({ nome }).select("id, nome").single()
+    : await supabase.from("categorias_despesa").select("id, nome").eq("id", escolhida).single();
   if (e1) return { erro: e1.code === "23505" ? "Essa despesa já existe. Escolha na lista." : FALHA };
-  const hoje = hojeISO();
   const { error } = await supabase.rpc("salvar_despesa", {
     dados: {
       descricao: categoria.nome,
       categoria_id: categoria.id,
       polo_id: UUID.test(polo) ? polo : null,
       valor,
-      vencimento: hoje,
-      pago_em: hoje,
+      vencimento: hojeISO(),
+      pago_em: null,
       observacao: null,
       comprovante_path: null,
     },
-    repetir: false,
+    repetir: true,
     proximas: false,
   });
   if (error) {
@@ -182,14 +180,14 @@ export async function lancarDespesa(fd: FormData): Promise<Resultado> {
   return { erro: null };
 }
 
-export async function salvarCategoria(id: string | null, nome: string, aquisicao: boolean): Promise<Resultado> {
+export async function salvarCategoria(id: string | null, nome: string): Promise<Resultado> {
   const limpo = nome.trim().replace(/\s+/g, " ").slice(0, 60);
   if (limpo.length < 2) return { erro: "Informe o nome da categoria." };
   if (id !== null && !UUID.test(id)) return { erro: "Categoria inválida." };
   const supabase = await createClient();
   const { error } = id
-    ? await supabase.from("categorias_despesa").update({ nome: limpo, aquisicao }).eq("id", id)
-    : await supabase.from("categorias_despesa").insert({ nome: limpo, aquisicao });
+    ? await supabase.from("categorias_despesa").update({ nome: limpo }).eq("id", id)
+    : await supabase.from("categorias_despesa").insert({ nome: limpo });
   if (error) return { erro: error.code === "23505" ? "Já existe uma categoria com esse nome." : FALHA };
   atualizar();
   return { erro: null };

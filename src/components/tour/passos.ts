@@ -207,6 +207,11 @@ const TELAS: Record<string, Passo[]> = {
       titulo: "O dinheiro do mês",
       texto: "Aqui está quanto entrou, quanto saiu e quanto sobrou no mês. Use as setas para ver outro mês.",
     },
+    {
+      alvo: 'nav[aria-label="Telas do financeiro"]',
+      titulo: "Recebimentos e despesas",
+      texto: "Toque em Recebimentos para ver os boletos dos alunos e em Despesas para ver as contas da escola. A engrenagem ao lado abre os ajustes.",
+    },
   ],
   "/financeiro/recebimentos": [
     {
@@ -224,12 +229,6 @@ const TELAS: Record<string, Passo[]> = {
       alvo: '[data-tour="nova-despesa"]',
       titulo: "Lançar uma despesa",
       texto: "Toque aqui para anotar uma conta da escola. Se ela vem todo mês, como o aluguel, marque Repetir todo mês.\n\nO sino avisa 3 dias antes de vencer e no dia.",
-    },
-  ],
-  "/financeiro/metricas": [
-    {
-      titulo: "Métricas",
-      texto: "Mostra quanto custa trazer cada aluno, quanto cada um rende, quantos leads se matriculam e quanto sobra. Toque no “i” de cada quadro para ver se está bom, médio ou ruim e o que falta para mudar.",
     },
   ],
   "/financeiro/ajustes": [

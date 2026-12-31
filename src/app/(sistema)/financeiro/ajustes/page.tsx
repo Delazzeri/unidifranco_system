@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { tituloPagina } from "@/components/estilos";
+import { tituloPainel } from "@/components/estilos";
 import { EsqueletoPaineis } from "@/components/esqueleto";
 import { ambienteAsaas } from "@/lib/asaas";
 import { PainelAsaas } from "./asaas";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Ajustes do financeiro" };
 export default function Page() {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className={tituloPagina}>Ajustes do financeiro</h1>
+      <h2 className={tituloPainel}>Ajustes do financeiro</h2>
       <Suspense fallback={<EsqueletoPaineis n={2} />}>
         <Carregar />
       </Suspense>
@@ -27,7 +27,7 @@ async function Carregar() {
   const supabase = await createClient();
   const [{ data: taxas }, { data: categorias }, { data: polos }] = await Promise.all([
     supabase.from("taxas_cartao").select("forma, parcelas, taxa").order("forma").order("parcelas"),
-    supabase.from("categorias_despesa").select("id, nome, aquisicao").order("nome"),
+    supabase.from("categorias_despesa").select("id, nome").order("nome"),
     supabase.from("polos").select("id, nome").order("nome"),
   ]);
   return (

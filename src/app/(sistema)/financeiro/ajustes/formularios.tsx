@@ -74,7 +74,7 @@ export function Taxas({ taxas }: { taxas: Taxa[] }) {
   );
 }
 
-type Categoria = { id: string; nome: string; aquisicao: boolean };
+type Categoria = { id: string; nome: string };
 
 export function Categorias({ categorias, polos }: { categorias: Categoria[]; polos: { id: string; nome: string }[] }) {
   const [editando, setEditando] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export function Categorias({ categorias, polos }: { categorias: Categoria[]; pol
     <section className={`${painel} flex flex-col gap-3`}>
       <div>
         <h2 className={tituloPainel}>Categorias de despesa</h2>
-        <p className="text-suave">Marque “traz alunos” no que é gasto para conquistar aluno, como placas. Entra no custo por aluno, em Métricas.</p>
+        <p className="text-suave">Contas da escola que se repetem todo mês.</p>
       </div>
       {editando === "nova" ? (
         <NovaDespesa categorias={categorias} polos={polos} fechar={() => setEditando(null)} />
@@ -101,7 +101,6 @@ export function Categorias({ categorias, polos }: { categorias: Categoria[]; pol
             <li key={c.id} className="group flex items-center gap-2 py-1.5">
               <span className="min-w-0 flex-1 truncate">
                 {c.nome}
-                {c.aquisicao && <span className="text-sm text-suave"> · traz alunos</span>}
               </span>
               <span className="acoes-hover flex">
                 <Dica texto="Alterar">
@@ -137,10 +136,8 @@ export function Categorias({ categorias, polos }: { categorias: Categoria[]; pol
 
 function NovaDespesa({ categorias, polos, fechar }: { categorias: Categoria[]; polos: { id: string; nome: string }[]; fechar: () => void }) {
   const [escolhida, setEscolhida] = useState("");
-  const [aquisicao, setAquisicao] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
-  const categoria = categorias.find((c) => c.id === escolhida);
   return (
     <form
       onSubmit={(e) => {
@@ -163,10 +160,7 @@ function NovaDespesa({ categorias, polos, fechar }: { categorias: Categoria[]; p
           required
           autoFocus
           value={escolhida}
-          onChange={(e) => {
-            setEscolhida(e.target.value);
-            setAquisicao(categorias.find((c) => c.id === e.target.value)?.aquisicao ?? false);
-          }}
+          onChange={(e) => setEscolhida(e.target.value)}
           className={campo}
         >
           <option value="" disabled>Escolha</option>
@@ -191,13 +185,7 @@ function NovaDespesa({ categorias, polos, fechar }: { categorias: Categoria[]; p
           {polos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
         </select>
       </label>
-      <label className="flex items-center gap-2 font-semibold text-[#33405f] sm:col-span-2">
-        <input type="checkbox" name="aquisicao" checked={aquisicao} onChange={(e) => setAquisicao(e.target.checked)} className="h-5 w-5 accent-marinho" /> Traz alunos
-      </label>
-      {categoria && categoria.aquisicao !== aquisicao && (
-        <p className="text-sm text-suave sm:col-span-2">Essa mudança vale para todas as despesas de “{categoria.nome}”, também as antigas.</p>
-      )}
-      <p className="text-sm text-suave sm:col-span-2">Entra em Despesas como paga hoje.</p>
+      <p className="text-sm text-suave sm:col-span-2">Aparece em Despesas todo mês, a pagar, com vencimento no dia de hoje.</p>
       {erro && <p role="alert" className="font-semibold text-perigo sm:col-span-2">{erro}</p>}
       <div className="flex justify-end gap-2 sm:col-span-2">
         <button type="button" onClick={fechar} className={botaoSecundario}>Cancelar</button>
@@ -216,7 +204,7 @@ function Editor({ inicial, pronto, cancelar }: { inicial: Categoria; pronto: () 
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         iniciar(async () => {
-          const r = await salvarCategoria(inicial.id, String(fd.get("nome") ?? ""), fd.get("aquisicao") === "on");
+          const r = await salvarCategoria(inicial.id, String(fd.get("nome") ?? ""));
           if (r.erro) return setErro(r.erro);
           avisar("Salvo");
           pronto();
@@ -225,9 +213,6 @@ function Editor({ inicial, pronto, cancelar }: { inicial: Categoria; pronto: () 
       className="flex flex-wrap items-center gap-3"
     >
       <input name="nome" required minLength={2} maxLength={60} defaultValue={inicial.nome} aria-label="Nome da categoria" autoFocus autoComplete="off" className={`${campo} flex-1 basis-40`} />
-      <label className="flex items-center gap-2 font-semibold text-[#33405f]">
-        <input type="checkbox" name="aquisicao" defaultChecked={inicial.aquisicao} className="h-5 w-5 accent-marinho" /> Traz alunos
-      </label>
       <button type="submit" disabled={salvando} className={botaoPrimario}>Salvar</button>
       <button type="button" onClick={cancelar} className={botaoSecundario}>Cancelar</button>
       {erro && <p role="alert" className="w-full font-semibold text-perigo">{erro}</p>}
