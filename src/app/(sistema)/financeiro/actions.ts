@@ -63,13 +63,25 @@ export async function desfazerRecebida(id: string): Promise<Resultado> {
 
 // ===== Despesas =====
 
+type Banco = Awaited<ReturnType<typeof createClient>>;
+
+/** Categoria pelo nome escrito (sem ligar para acento ou maiúscula); se não existe, cria. */
+async function acharCategoria(supabase: Banco, nome: string): Promise<{ id: string; nova: boolean } | null> {
+  const { data } = await supabase.from("categorias_despesa").select("id, nome");
+  if (!data) return null;
+  const existente = data.find((c) => semAcento(c.nome) === semAcento(nome));
+  if (existente) return { id: existente.id, nova: false };
+  const { data: criada } = await supabase.from("categorias_despesa").insert({ nome }).select("id").single();
+  return criada && { id: criada.id, nova: true };
+}
+
 export async function salvarDespesa(fd: FormData): Promise<Resultado> {
   const idLido = String(fd.get("id") ?? "");
   const id = UUID.test(idLido) ? idLido : null;
   const descricao = texto(fd, "descricao", 150)?.replace(/\s+/g, " ");
   if (!descricao || descricao.length < 2) return { erro: "Informe a descrição." };
-  const categoria = String(fd.get("categoria_id") ?? "");
-  if (!UUID.test(categoria)) return { erro: "Escolha a categoria." };
+  const nomeCategoria = texto(fd, "categoria", 60)?.replace(/\s+/g, " ") ?? "";
+  if (nomeCategoria.length < 2) return { erro: "Informe a categoria." };
   const polo = String(fd.get("polo_id") ?? "");
   const valor = lerMoeda(String(fd.get("valor") ?? ""));
   if (!valor || valor > 99_999_999) return { erro: "Informe o valor." };
@@ -88,10 +100,12 @@ export async function salvarDespesa(fd: FormData): Promise<Resultado> {
   const supabase = await createClient();
   const antigo = id ? (await supabase.from("despesas").select("comprovante_path").eq("id", id).maybeSingle()).data : null;
   if (id && !antigo) return { erro: "Despesa não encontrada." };
+  const categoria = await acharCategoria(supabase, nomeCategoria);
+  if (!categoria) return { erro: FALHA };
   const { error } = await supabase.rpc("salvar_despesa", {
     dados: {
       descricao,
-      categoria_id: categoria,
+      categoria_id: categoria.id,
       polo_id: UUID.test(polo) ? polo : null,
       valor,
       vencimento,
@@ -103,7 +117,10 @@ export async function salvarDespesa(fd: FormData): Promise<Resultado> {
     repetir,
     proximas: fd.get("proximas") === "on",
   });
-  if (error) return { erro: FALHA };
+  if (error) {
+    if (categoria.nova) await supabase.from("categorias_despesa").delete().eq("id", categoria.id);
+    return { erro: FALHA };
+  }
   if (antigo?.comprovante_path && antigo.comprovante_path !== arquivo) {
     await supabase.storage.from("comprovantes").remove([antigo.comprovante_path]);
   }
@@ -142,66 +159,67 @@ export async function descartarComprovante(caminho: string): Promise<void> {
 
 // ===== Ajustes =====
 
-/** Despesa rápida dos Ajustes: nome escrito, polo e valor. Nome igual ao de uma categoria (sem ligar para acento ou maiúscula) usa ela; senão, cria. Repete todo mês, no dia de hoje, a pagar. */
-export async function lancarDespesa(fd: FormData): Promise<Resultado> {
+/** Custo fixo dos Ajustes: nome escrito, polo (ou Geral) e valor. Novo: repete todo mês, no dia de hoje, a pagar.
+ *  Alterar muda também as contas ainda não pagas que vencem de hoje em diante; pagas e vencidas ficam como estão. */
+export async function salvarCustoFixo(id: string | null, fd: FormData): Promise<Resultado> {
+  if (id !== null && !UUID.test(id)) return { erro: "Custo inválido." };
   const nome = texto(fd, "nome", 60)?.replace(/\s+/g, " ") ?? "";
-  if (nome.length < 2) return { erro: "Informe o nome da despesa." };
+  if (nome.length < 2) return { erro: "Informe o nome do custo." };
   const valor = lerMoeda(String(fd.get("valor") ?? ""));
   if (!valor || valor > 99_999_999) return { erro: "Informe o valor." };
-  const polo = String(fd.get("polo_id") ?? "");
+  const lido = String(fd.get("polo_id") ?? "");
+  const polo_id = UUID.test(lido) ? lido : null;
 
   const supabase = await createClient();
-  const { data: categorias, error: e0 } = await supabase.from("categorias_despesa").select("id, nome");
-  if (e0) return { erro: FALHA };
-  const existente = categorias.find((c) => semAcento(c.nome) === semAcento(nome));
-  const { data: criada } = existente
-    ? { data: null }
-    : await supabase.from("categorias_despesa").insert({ nome }).select("id, nome").single();
-  const categoria = existente ?? criada;
+  const antigo = id ? (await supabase.from("despesas_fixas").select("descricao, categoria_id").eq("id", id).maybeSingle()).data : null;
+  if (id && !antigo) return { erro: "Custo não encontrado." };
+  const categoria = antigo?.descricao === nome ? { id: antigo.categoria_id, nova: false } : await acharCategoria(supabase, nome);
   if (!categoria) return { erro: FALHA };
+  const dados = { descricao: nome, categoria_id: categoria.id, polo_id, valor };
+
+  if (id) {
+    const { error } = await supabase.from("despesas_fixas").update(dados).eq("id", id);
+    if (error) return { erro: FALHA };
+    const { error: e2 } = await supabase
+      .from("despesas")
+      .update({ ...dados, valor_previsto: valor })
+      .eq("fixa_id", id)
+      .is("pago_em", null)
+      .gte("vencimento", hojeISO());
+    atualizar();
+    return { erro: e2 ? FALHA : null };
+  }
+
   const { error } = await supabase.rpc("salvar_despesa", {
-    dados: {
-      descricao: categoria.nome,
-      categoria_id: categoria.id,
-      polo_id: UUID.test(polo) ? polo : null,
-      valor,
-      vencimento: hojeISO(),
-      pago_em: null,
-      observacao: null,
-      comprovante_path: null,
-    },
+    dados: { ...dados, vencimento: hojeISO(), pago_em: null, observacao: null, comprovante_path: null },
     repetir: true,
     proximas: false,
   });
   if (error) {
-    // Sem a despesa, a categoria recém-criada impediria tentar de novo com o mesmo nome.
-    if (criada) await supabase.from("categorias_despesa").delete().eq("id", categoria.id);
+    if (categoria.nova) await supabase.from("categorias_despesa").delete().eq("id", categoria.id);
     return { erro: FALHA };
   }
   atualizar();
   return { erro: null };
 }
 
-export async function salvarCategoria(id: string | null, nome: string): Promise<Resultado> {
-  const limpo = nome.trim().replace(/\s+/g, " ").slice(0, 60);
-  if (limpo.length < 2) return { erro: "Informe o nome da categoria." };
-  if (id !== null && !UUID.test(id)) return { erro: "Categoria inválida." };
+/** Para de repetir e tira as contas não pagas que vencem de hoje em diante. Pagas e vencidas ficam. */
+export async function excluirCustoFixo(id: string): Promise<Resultado> {
+  if (!UUID.test(id)) return { erro: "Custo inválido." };
   const supabase = await createClient();
-  const { error } = id
-    ? await supabase.from("categorias_despesa").update({ nome: limpo }).eq("id", id)
-    : await supabase.from("categorias_despesa").insert({ nome: limpo });
-  if (error) return { erro: error.code === "23505" ? "Já existe uma categoria com esse nome." : FALHA };
+  const { error } = await supabase.from("despesas_fixas").update({ ativa: false }).eq("id", id);
+  if (error) return { erro: "Não foi possível excluir. Tente de novo." };
+  const { data, error: e2 } = await supabase
+    .from("despesas")
+    .delete()
+    .eq("fixa_id", id)
+    .is("pago_em", null)
+    .gte("vencimento", hojeISO())
+    .select("comprovante_path");
+  const arquivos = (data ?? []).flatMap((d) => d.comprovante_path ?? []);
+  if (arquivos.length) await supabase.storage.from("comprovantes").remove(arquivos);
   atualizar();
-  return { erro: null };
-}
-
-export async function excluirCategoria(id: string): Promise<Resultado> {
-  if (!UUID.test(id)) return { erro: "Categoria inválida." };
-  const supabase = await createClient();
-  const { error } = await supabase.from("categorias_despesa").delete().eq("id", id);
-  if (error) return { erro: error.code === "23503" ? "Essa categoria é usada em despesas e não pode ser excluída." : FALHA };
-  atualizar();
-  return { erro: null };
+  return { erro: e2 ? "Parou de repetir, mas as próximas contas não saíram. Exclua em Despesas." : null };
 }
 
 export async function salvarTaxas(fd: FormData): Promise<Resultado> {

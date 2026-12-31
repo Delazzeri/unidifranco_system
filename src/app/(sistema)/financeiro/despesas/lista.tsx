@@ -14,7 +14,6 @@ export type Despesa = {
   id: string;
   fixa: boolean;
   descricao: string;
-  categoriaId: string;
   categoria: string;
   poloId: string | null;
   polo: string;
@@ -266,10 +265,10 @@ function Formulario({
           </label>
           <label className={rotulo}>
             Categoria *
-            <select name="categoria_id" required defaultValue={item?.categoriaId ?? ""} className={campo}>
-              <option value="" disabled>Escolha</option>
-              {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
+            <input name="categoria" list="categorias-despesa" required minLength={2} maxLength={60} defaultValue={item?.categoria} placeholder="Ex.: Luz" className={campo} autoComplete="off" />
+            <datalist id="categorias-despesa">
+              {categorias.map((c) => <option key={c.id} value={c.nome} />)}
+            </datalist>
           </label>
           <label className={rotulo}>
             Polo

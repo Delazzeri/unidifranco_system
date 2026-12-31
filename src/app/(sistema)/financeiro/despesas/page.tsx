@@ -45,7 +45,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
   const { de, ate } = limitesDoMes(mes);
   let consulta = supabase
     .from("despesas")
-    .select("id, fixa_id, descricao, categoria_id, polo_id, valor, vencimento, pago_em, observacao, comprovante_path, categoria:categorias_despesa(nome), polo:polos(nome)");
+    .select("id, fixa_id, descricao, polo_id, valor, vencimento, pago_em, observacao, comprovante_path, categoria:categorias_despesa(nome), polo:polos(nome)");
   consulta = filtro === "vencida" ? consulta.is("pago_em", null).lt("vencimento", hoje) : consulta.gte("vencimento", de).lt("vencimento", ate);
   if (polo) consulta = consulta.eq("polo_id", polo);
   const [{ data, error }, { data: categorias }, { data: polos }] = await Promise.all([
@@ -59,7 +59,6 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
       id: d.id,
       fixa: d.fixa_id !== null,
       descricao: d.descricao,
-      categoriaId: d.categoria_id,
       categoria: d.categoria?.nome ?? "—",
       poloId: d.polo_id,
       polo: d.polo?.nome ?? "Geral",

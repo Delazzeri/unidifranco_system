@@ -580,9 +580,10 @@ ASAAS_WEBHOOK_TOKEN=
   - Menos de 5 alunos novos, menos de 10 leads ou sem despesa paga: "Cedo para avaliar".
   - Pendente do usuário: valor e momento do repasse à instituição, para descontar do LTV.
 
-- Ajustes do financeiro, "Categorias de despesa" (31/12/2026, pedido do usuário): "+ Nova despesa" lança ali mesmo com só o nome da
-  despesa (escrito, sem lista; igual a uma categoria usa ela, senão cria), polo ou Geral e valor. É despesa recorrente: repete todo mês,
-  a pagar, no dia em que foi lançada (o dia muda em Despesas). Categorias Impostos, Repasse à instituição e Salários removidas a pedido do usuário.
+- Ajustes do financeiro, "Custos fixos" (31/12/2026, pedido do usuário; era "Categorias de despesa"): lista `despesas_fixas` ativas com polo (ou Geral),
+  valor, dia e total por mês. Só o que tem o mesmo valor todo mês; luz e água, que variam, vão em Despesas. Nome escrito, sem lista. Novo repete
+  todo mês, a pagar, no dia em que foi lançado. Alterar ou excluir vale para as contas não pagas de hoje em diante; pagas e vencidas ficam.
+  Categorias não têm mais tela própria: em Despesas a categoria é escrita (com sugestões) e criada se não existir. O usuário apagou as iniciais.
 
 - Financeiro em uma tela só no menu (31/12/2026, pedido do usuário): item "Financeiro" com o ícone $, sem submenu. No topo da tela, o filtro
   Mensal (a antiga Visão geral, abre primeiro), Recebimentos e Despesas, que leva o mês escolhido de uma para a outra, e a engrenagem dos

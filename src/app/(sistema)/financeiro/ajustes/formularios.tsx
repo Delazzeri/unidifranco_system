@@ -6,7 +6,7 @@ import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { botaoPrimario, botaoSecundario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import { formatarMoeda, lerMoeda } from "@/lib/formatos";
 import { valorLiquido } from "@/lib/financeiro";
-import { excluirCategoria, lancarDespesa, salvarCategoria, salvarTaxas } from "../actions";
+import { excluirCustoFixo, salvarCustoFixo, salvarTaxas } from "../actions";
 
 type Taxa = { forma: string; parcelas: number; taxa: number | null };
 
@@ -74,67 +74,77 @@ export function Taxas({ taxas }: { taxas: Taxa[] }) {
   );
 }
 
-type Categoria = { id: string; nome: string };
+export type CustoFixo = { id: string; nome: string; poloId: string | null; polo: string; valor: number; dia: number };
+type Polo = { id: string; nome: string };
 
-export function Categorias({ categorias, polos }: { categorias: Categoria[]; polos: { id: string; nome: string }[] }) {
+export function CustosFixos({ custos, polos }: { custos: CustoFixo[]; polos: Polo[] }) {
   const [editando, setEditando] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
+  const fechar = () => setEditando(null);
 
   return (
     <section className={`${painel} flex flex-col gap-3`}>
       <div>
-        <h2 className={tituloPainel}>Categorias de despesa</h2>
-        <p className="text-suave">Contas da escola que se repetem todo mês.</p>
+        <h2 className={tituloPainel}>Custos fixos</h2>
+        <p className="text-suave">Contas com o mesmo valor todo mês. As que variam, como luz e água, são lançadas em Despesas.</p>
       </div>
-      {editando === "nova" ? (
-        <NovaDespesa polos={polos} fechar={() => setEditando(null)} />
+      {editando === "novo" ? (
+        <FormularioCusto polos={polos} fechar={fechar} />
       ) : (
-        <button type="button" onClick={() => setEditando("nova")} className={`${botaoPrimario} self-start`}>+ Nova despesa</button>
+        <button type="button" onClick={() => setEditando("novo")} className={`${botaoPrimario} self-start`}>+ Novo custo fixo</button>
       )}
-      <ul className="flex flex-col divide-y divide-[#eef1f6]">
-        {categorias.map((c) =>
-          editando === c.id ? (
-            <li key={c.id} className="py-2">
-              <Editor inicial={c} pronto={() => setEditando(null)} cancelar={() => setEditando(null)} />
-            </li>
-          ) : (
-            <li key={c.id} className="group flex items-center gap-2 py-1.5">
-              <span className="min-w-0 flex-1 truncate">
-                {c.nome}
-              </span>
-              <span className="acoes-hover flex">
-                <Dica texto="Alterar">
-                  <button type="button" onClick={() => setEditando(c.id)} aria-label={`Alterar ${c.nome}`} className={botaoIconeLista}>
-                    <Icone d={ICONES.lapis} />
-                  </button>
-                </Dica>
-                <Dica texto="Excluir">
-                  <button
-                    type="button"
-                    disabled={ocupado}
-                    aria-label={`Excluir ${c.nome}`}
-                    onClick={() => {
-                      if (!confirm(`Excluir a categoria “${c.nome}”?`)) return;
-                      iniciar(async () => {
-                        const r = await excluirCategoria(c.id);
-                        avisar(r.erro ?? "Categoria excluída");
-                      });
-                    }}
-                    className={`${botaoIconeLista} hover:text-perigo`}
-                  >
-                    <Icone d={ICONES.lixeira} />
-                  </button>
-                </Dica>
-              </span>
-            </li>
-          ),
-        )}
-      </ul>
+      {custos.length > 0 && (
+        <ul className="flex flex-col divide-y divide-[#eef1f6]">
+          {custos.map((c) =>
+            editando === c.id ? (
+              <li key={c.id} className="py-2">
+                <FormularioCusto inicial={c} polos={polos} fechar={fechar} />
+              </li>
+            ) : (
+              <li key={c.id} className="group flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{c.nome}</span>
+                  <span className="text-sm text-suave">{c.polo} · vence dia {c.dia}</span>
+                </div>
+                <b className="tabular-nums">{formatarMoeda(c.valor)}</b>
+                <span className="acoes-hover flex">
+                  <Dica texto="Alterar">
+                    <button type="button" onClick={() => setEditando(c.id)} aria-label={`Alterar ${c.nome}`} className={botaoIconeLista}>
+                      <Icone d={ICONES.lapis} />
+                    </button>
+                  </Dica>
+                  <Dica texto="Excluir">
+                    <button
+                      type="button"
+                      disabled={ocupado}
+                      aria-label={`Excluir ${c.nome}`}
+                      onClick={() => {
+                        if (!confirm(`Excluir “${c.nome}”? Ele para de repetir e as próximas contas saem de Despesas. As pagas e as vencidas ficam.`)) return;
+                        iniciar(async () => {
+                          const r = await excluirCustoFixo(c.id);
+                          avisar(r.erro ?? "Custo excluído");
+                        });
+                      }}
+                      className={`${botaoIconeLista} hover:text-perigo`}
+                    >
+                      <Icone d={ICONES.lixeira} />
+                    </button>
+                  </Dica>
+                </span>
+              </li>
+            ),
+          )}
+          <li className="flex justify-between gap-3 pt-3 font-semibold">
+            <span>Total por mês</span>
+            <span className="tabular-nums">{formatarMoeda(custos.reduce((s, c) => s + c.valor, 0))}</span>
+          </li>
+        </ul>
+      )}
     </section>
   );
 }
 
-function NovaDespesa({ polos, fechar }: { polos: { id: string; nome: string }[]; fechar: () => void }) {
+function FormularioCusto({ inicial, polos, fechar }: { inicial?: CustoFixo; polos: Polo[]; fechar: () => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
   return (
@@ -144,60 +154,37 @@ function NovaDespesa({ polos, fechar }: { polos: { id: string; nome: string }[];
         const fd = new FormData(e.currentTarget);
         setErro(null);
         iniciar(async () => {
-          const r = await lancarDespesa(fd);
+          const r = await salvarCustoFixo(inicial?.id ?? null, fd);
           if (r.erro) return setErro(r.erro);
-          avisar("Despesa adicionada");
+          avisar(inicial ? "Salvo" : "Custo adicionado");
           fechar();
         });
       }}
       className="grid gap-3 rounded-xl border border-[#eef1f6] p-4 sm:grid-cols-2"
     >
       <label className={`${rotulo} sm:col-span-2`}>
-        Despesa
-        <input name="nome" required minLength={2} maxLength={60} autoFocus autoComplete="off" placeholder="Ex.: Aluguel" className={campo} />
+        Custo
+        <input name="nome" required minLength={2} maxLength={60} defaultValue={inicial?.nome} autoFocus autoComplete="off" placeholder="Ex.: Aluguel" className={campo} />
       </label>
       <label className={rotulo}>
         Polo
-        <select name="polo_id" defaultValue="" className={campo}>
+        <select name="polo_id" defaultValue={inicial?.poloId ?? ""} className={campo}>
           <option value="">Geral</option>
           {polos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
         </select>
       </label>
       <label className={rotulo}>
         Valor (R$)
-        <input name="valor" required inputMode="decimal" placeholder="0,00" autoComplete="off" className={campo} />
+        <input name="valor" required inputMode="decimal" defaultValue={inicial?.valor.toFixed(2).replace(".", ",")} placeholder="0,00" autoComplete="off" className={campo} />
       </label>
-      <p className="text-sm text-suave sm:col-span-2">Aparece em Despesas todo mês, a pagar, com vencimento no dia de hoje.</p>
+      <p className="text-sm text-suave sm:col-span-2">
+        {inicial ? "Muda também as próximas contas ainda não pagas." : "Aparece em Despesas todo mês, a pagar, com vencimento no dia de hoje."}
+      </p>
       {erro && <p role="alert" className="font-semibold text-perigo sm:col-span-2">{erro}</p>}
       <div className="flex justify-end gap-2 sm:col-span-2">
         <button type="button" onClick={fechar} className={botaoSecundario}>Cancelar</button>
         <button type="submit" disabled={salvando} className={botaoPrimario}>{salvando ? "Salvando…" : "Salvar"}</button>
       </div>
-    </form>
-  );
-}
-
-function Editor({ inicial, pronto, cancelar }: { inicial: Categoria; pronto: () => void; cancelar: () => void }) {
-  const [erro, setErro] = useState<string | null>(null);
-  const [salvando, iniciar] = useTransition();
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const fd = new FormData(e.currentTarget);
-        iniciar(async () => {
-          const r = await salvarCategoria(inicial.id, String(fd.get("nome") ?? ""));
-          if (r.erro) return setErro(r.erro);
-          avisar("Salvo");
-          pronto();
-        });
-      }}
-      className="flex flex-wrap items-center gap-3"
-    >
-      <input name="nome" required minLength={2} maxLength={60} defaultValue={inicial.nome} aria-label="Nome da categoria" autoFocus autoComplete="off" className={`${campo} flex-1 basis-40`} />
-      <button type="submit" disabled={salvando} className={botaoPrimario}>Salvar</button>
-      <button type="button" onClick={cancelar} className={botaoSecundario}>Cancelar</button>
-      {erro && <p role="alert" className="w-full font-semibold text-perigo">{erro}</p>}
     </form>
   );
 }
