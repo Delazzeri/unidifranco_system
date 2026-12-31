@@ -580,8 +580,8 @@ ASAAS_WEBHOOK_TOKEN=
   - Menos de 5 alunos novos, menos de 10 leads ou sem despesa paga: "Cedo para avaliar".
   - Pendente do usuário: valor e momento do repasse à instituição, para descontar do LTV.
 
-- Ajustes do financeiro, "Categorias de despesa" (31/12/2026, pedido do usuário): "+ Nova despesa" lança ali mesmo com só despesa (da lista ou
-  nome novo, que cria a categoria), valor e polo. É despesa recorrente: repete todo mês,
+- Ajustes do financeiro, "Categorias de despesa" (31/12/2026, pedido do usuário): "+ Nova despesa" lança ali mesmo com só o nome da
+  despesa (escrito, sem lista; igual a uma categoria usa ela, senão cria), polo ou Geral e valor. É despesa recorrente: repete todo mês,
   a pagar, no dia em que foi lançada (o dia muda em Despesas). Categorias Impostos, Repasse à instituição e Salários removidas a pedido do usuário.
 
 - Financeiro em uma tela só no menu (31/12/2026, pedido do usuário): item "Financeiro" com o ícone $, sem submenu. No topo da tela, o filtro

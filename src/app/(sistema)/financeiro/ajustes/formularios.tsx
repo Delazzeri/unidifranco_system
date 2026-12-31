@@ -87,7 +87,7 @@ export function Categorias({ categorias, polos }: { categorias: Categoria[]; pol
         <p className="text-suave">Contas da escola que se repetem todo mês.</p>
       </div>
       {editando === "nova" ? (
-        <NovaDespesa categorias={categorias} polos={polos} fechar={() => setEditando(null)} />
+        <NovaDespesa polos={polos} fechar={() => setEditando(null)} />
       ) : (
         <button type="button" onClick={() => setEditando("nova")} className={`${botaoPrimario} self-start`}>+ Nova despesa</button>
       )}
@@ -134,8 +134,7 @@ export function Categorias({ categorias, polos }: { categorias: Categoria[]; pol
   );
 }
 
-function NovaDespesa({ categorias, polos, fechar }: { categorias: Categoria[]; polos: { id: string; nome: string }[]; fechar: () => void }) {
-  const [escolhida, setEscolhida] = useState("");
+function NovaDespesa({ polos, fechar }: { polos: { id: string; nome: string }[]; fechar: () => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
   return (
@@ -155,28 +154,7 @@ function NovaDespesa({ categorias, polos, fechar }: { categorias: Categoria[]; p
     >
       <label className={`${rotulo} sm:col-span-2`}>
         Despesa
-        <select
-          name="categoria_id"
-          required
-          autoFocus
-          value={escolhida}
-          onChange={(e) => setEscolhida(e.target.value)}
-          className={campo}
-        >
-          <option value="" disabled>Escolha</option>
-          {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          <option value="nova">Outra (escrever o nome)</option>
-        </select>
-      </label>
-      {escolhida === "nova" && (
-        <label className={`${rotulo} sm:col-span-2`}>
-          Nome
-          <input name="nome" required minLength={2} maxLength={60} autoComplete="off" className={campo} />
-        </label>
-      )}
-      <label className={rotulo}>
-        Valor (R$)
-        <input name="valor" required inputMode="decimal" placeholder="0,00" autoComplete="off" className={campo} />
+        <input name="nome" required minLength={2} maxLength={60} autoFocus autoComplete="off" placeholder="Ex.: Aluguel" className={campo} />
       </label>
       <label className={rotulo}>
         Polo
@@ -184,6 +162,10 @@ function NovaDespesa({ categorias, polos, fechar }: { categorias: Categoria[]; p
           <option value="">Geral</option>
           {polos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
         </select>
+      </label>
+      <label className={rotulo}>
+        Valor (R$)
+        <input name="valor" required inputMode="decimal" placeholder="0,00" autoComplete="off" className={campo} />
       </label>
       <p className="text-sm text-suave sm:col-span-2">Aparece em Despesas todo mês, a pagar, com vencimento no dia de hoje.</p>
       {erro && <p role="alert" className="font-semibold text-perigo sm:col-span-2">{erro}</p>}

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO, lerMoeda } from "@/lib/formatos";
+import { semAcento } from "@/lib/busca";
 
 export type Resultado = { erro: string | null };
 
@@ -141,22 +142,23 @@ export async function descartarComprovante(caminho: string): Promise<void> {
 
 // ===== Ajustes =====
 
-/** Despesa rápida dos Ajustes: categoria (ou nome novo), valor e polo. Repete todo mês, no dia de hoje, a pagar. */
+/** Despesa rápida dos Ajustes: nome escrito, polo e valor. Nome igual ao de uma categoria (sem ligar para acento ou maiúscula) usa ela; senão, cria. Repete todo mês, no dia de hoje, a pagar. */
 export async function lancarDespesa(fd: FormData): Promise<Resultado> {
-  const escolhida = String(fd.get("categoria_id") ?? "");
-  const nova = escolhida === "nova";
-  if (!nova && !UUID.test(escolhida)) return { erro: "Escolha a despesa." };
   const nome = texto(fd, "nome", 60)?.replace(/\s+/g, " ") ?? "";
-  if (nova && nome.length < 2) return { erro: "Informe o nome da despesa." };
+  if (nome.length < 2) return { erro: "Informe o nome da despesa." };
   const valor = lerMoeda(String(fd.get("valor") ?? ""));
   if (!valor || valor > 99_999_999) return { erro: "Informe o valor." };
   const polo = String(fd.get("polo_id") ?? "");
 
   const supabase = await createClient();
-  const { data: categoria, error: e1 } = nova
-    ? await supabase.from("categorias_despesa").insert({ nome }).select("id, nome").single()
-    : await supabase.from("categorias_despesa").select("id, nome").eq("id", escolhida).single();
-  if (e1) return { erro: e1.code === "23505" ? "Essa despesa já existe. Escolha na lista." : FALHA };
+  const { data: categorias, error: e0 } = await supabase.from("categorias_despesa").select("id, nome");
+  if (e0) return { erro: FALHA };
+  const existente = categorias.find((c) => semAcento(c.nome) === semAcento(nome));
+  const { data: criada } = existente
+    ? { data: null }
+    : await supabase.from("categorias_despesa").insert({ nome }).select("id, nome").single();
+  const categoria = existente ?? criada;
+  if (!categoria) return { erro: FALHA };
   const { error } = await supabase.rpc("salvar_despesa", {
     dados: {
       descricao: categoria.nome,
@@ -173,7 +175,7 @@ export async function lancarDespesa(fd: FormData): Promise<Resultado> {
   });
   if (error) {
     // Sem a despesa, a categoria recém-criada impediria tentar de novo com o mesmo nome.
-    if (nova) await supabase.from("categorias_despesa").delete().eq("id", categoria.id);
+    if (criada) await supabase.from("categorias_despesa").delete().eq("id", categoria.id);
     return { erro: FALHA };
   }
   atualizar();
