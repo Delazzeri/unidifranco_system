@@ -64,3 +64,15 @@ export function cruzarPagamentos<A extends Base & { id: string }, N extends Base
   const incluir = resto.filter((n) => !tirar(n, () => true));
   return { pares, incluir, excluir: livres };
 }
+
+/** Texto do WhatsApp com o link do boleto. */
+export function mensagemBoleto(b: { nome: string; numero: number; total: number; valor: number; vencimento: string; link: string; atrasado: boolean }): string {
+  const p = b.nome.trim().split(/\s+/)[0] ?? "";
+  const nome = p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  const valor = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(b.valor);
+  const data = b.vencimento.split("-").reverse().join("/");
+  const parcela = b.total > 1 ? ` ${b.numero}/${b.total}` : "";
+  return b.atrasado
+    ? `Olá, ${nome}! Aqui é da UniDiFranco. O boleto${parcela}, de ${valor}, venceu em ${data} e ainda aparece em aberto para nós. Se já pagou, pode desconsiderar. O link é este:\n\n${b.link}`
+    : `Olá, ${nome}! Aqui é da UniDiFranco. Segue o seu boleto${parcela}, de ${valor}, que vence em ${data}:\n\n${b.link}`;
+}

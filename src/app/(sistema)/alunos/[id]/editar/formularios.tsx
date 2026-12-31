@@ -244,7 +244,7 @@ export function FormMatricula({
           <p className="text-sm text-alerta">Abandono: o aluno parou sem cancelar. Sai das pendências e dos prazos, mas continua nos números do Dashboard. Para voltar, escolha “Segue as datas”.</p>
         )}
         {especial === "cancelado" && (
-          <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado.</p>
+          <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado. Se houver boletos abertos no Asaas, a ficha pergunta se quer cancelar.</p>
         )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {modalidade.provaUnica ? (

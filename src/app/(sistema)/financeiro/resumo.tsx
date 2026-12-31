@@ -53,7 +53,7 @@ export function PainelResumo({ r, mes }: { r: Resumo; mes: string }) {
           titulo="Entrou"
           valor={r.liquido}
           cor="text-sucesso"
-          nota={taxas > 0 ? `${formatarMoeda(r.recebido)} menos ${formatarMoeda(taxas)} de cartão` : undefined}
+          nota={taxas > 0 ? `${formatarMoeda(r.recebido)} menos ${formatarMoeda(taxas)} de taxas` : undefined}
         />
         <Numero titulo="Saiu" valor={r.despesas_pagas} />
         <Numero titulo={saldo < 0 ? "Faltou" : "Sobrou"} valor={Math.abs(saldo)} cor={saldo < 0 ? "text-perigo" : "text-marinho"} />

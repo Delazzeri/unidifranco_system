@@ -3,7 +3,12 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { tituloPagina } from "@/components/estilos";
 import { EsqueletoPaineis } from "@/components/esqueleto";
+import { ambienteAsaas } from "@/lib/asaas";
+import { PainelAsaas } from "./asaas";
 import { Categorias, Taxas } from "./formularios";
+
+// Conferir com o Asaas lê todas as cobranças da conta.
+export const maxDuration = 60;
 
 export const metadata: Metadata = { title: "Ajustes do financeiro" };
 
@@ -27,7 +32,10 @@ async function Carregar() {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <Taxas taxas={taxas ?? []} />
-      <Categorias categorias={categorias ?? []} />
+      <div className="flex flex-col gap-4">
+        <PainelAsaas ambiente={ambienteAsaas()} />
+        <Categorias categorias={categorias ?? []} />
+      </div>
     </div>
   );
 }

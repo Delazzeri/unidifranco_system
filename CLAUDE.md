@@ -58,6 +58,9 @@ PLATAFORMA_CHAVE=
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 PUSH_CRON_SEGREDO=
+# Etapa 3 da expansão (node scripts/asaas-configurar.mjs)
+ASAAS_API_KEY=
+ASAAS_WEBHOOK_TOKEN=
 ```
 
 ## Fase 1: base, schema e login (concluída)
@@ -510,6 +513,19 @@ PUSH_CRON_SEGREDO=
   - Despesa que repete: `despesas_fixas` lança até 2 meses à frente (pg_cron `despesas-fixas`, dia 1º). Comprovante no bucket privado
     `comprovantes`. Categoria com `aquisicao` ("traz alunos") entra no CAC da etapa 6.
   - Sino: `conta_pagar`, de 3 dias antes até pagar; "Feito" marca a despesa como paga hoje.
+
+- Etapa 3 publicada (31/12/2026, migration `asaas_boletos`; testada só na conta de testes; falta a chave da conta da escola na Vercel e o aviso): boletos pelo Asaas.
+  Decisões do usuário: gerar por botão na ficha, depois de conferir; ligar os boletos que já existem no Asaas e dar baixa sozinho; sem
+  multa nem juros por enquanto; a equipe avisa o aluno pelo WhatsApp (cliente novo é criado com os avisos do Asaas desligados); aluno
+  cancelado: a ficha pergunta se quer cancelar os boletos abertos. Pix no boleto depende da conta do Asaas.
+  - Uma cobrança por parcela (`externalReference` = id da parcela; `parcelas.asaas_id`, `asaas_link`, `tarifa`). Só o servidor fala com o
+    Asaas (`src/lib/asaas.ts`); regras puras em `src/lib/asaas-regras.ts`. Vai para o Asaas só nome, CPF, valor e vencimento.
+  - Aviso (webhook) em `/api/asaas`, protegido por `ASAAS_WEBHOOK_TOKEN`: só diz qual cobrança mudou; a situação é lida na API.
+  - Parcela com boleto aberto no Asaas não é apagada nem muda de valor (gatilho `proteger_boleto_asaas`, erro `boleto_asaas_aberto`):
+    cancela o boleto primeiro. Parcela ligada não recebe baixa à mão.
+  - Financeiro > Ajustes, "Conferir com o Asaas": mostra o que vai mudar, liga os boletos às parcelas pelo CPF, valor e vencimento e dá baixa
+    nos pagos. Recebida aqui e aberta lá só aparece na lista, não muda.
+  - Chaves: `node scripts/asaas-configurar.mjs` (a chave fica no .env.local sem o "$"; o tipo dela define testes ou produção).
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

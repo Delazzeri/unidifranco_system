@@ -1189,11 +1189,14 @@ export type Database = {
       parcelas: {
         Row: {
           aluno_id: string
+          asaas_id: string | null
+          asaas_link: string | null
           conferir: boolean
           id: string
           numero: number
           pagamento_id: string
           pago_em: string | null
+          tarifa: number | null
           taxa: number | null
           valor: number
           valor_liquido: number | null
@@ -1202,11 +1205,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aluno_id: string
+          asaas_id?: string | null
+          asaas_link?: string | null
           conferir?: boolean
           id?: string
           numero: number
           pagamento_id: string
           pago_em?: string | null
+          tarifa?: number | null
           taxa?: number | null
           valor: number
           valor_liquido?: never
@@ -1214,11 +1220,14 @@ export type Database = {
         }
         Update: {
           aluno_id?: string
+          asaas_id?: string | null
+          asaas_link?: string | null
           conferir?: boolean
           id?: string
           numero?: number
           pagamento_id?: string
           pago_em?: string | null
+          tarifa?: number | null
           taxa?: number | null
           valor?: number
           valor_liquido?: never
@@ -1614,6 +1623,8 @@ export type Database = {
       parcelas_lista: {
         Row: {
           aluno_id: string | null
+          asaas_id: string | null
+          asaas_link: string | null
           forma: Database["public"]["Enums"]["forma_pagamento"] | null
           id: string | null
           matricula_numero: number | null
@@ -1663,6 +1674,7 @@ export type Database = {
         Args: { aluno: Json; alvo: string; matricula: Json; pagamentos: Json }
         Returns: string
       }
+      aplicar_asaas: { Args: { itens: Json }; Returns: number }
       cadastrar_aluno:
         | { Args: { aluno: Json; matricula: Json }; Returns: string }
         | {

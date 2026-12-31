@@ -2,7 +2,9 @@ import { EsqueletoFicha } from "@/components/esqueleto";
 import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
-import { SITUACOES, type Situacao } from "@/lib/financeiro";
+import type { Situacao } from "@/lib/financeiro";
+import { ambienteAsaas } from "@/lib/asaas";
+import { BoletosAluno } from "./boletos";
 import Link from "next/link";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { IconeDrive } from "@/components/icone-drive";
@@ -113,7 +115,7 @@ async function Ficha({
       supabase.from("alunos").select("id").eq("indicado_por_id", id),
       supabase
         .from("parcelas_lista")
-        .select("id, numero, total, valor, vencimento, pago_em, situacao")
+        .select("id, numero, total, valor, vencimento, pago_em, situacao, asaas_id, asaas_link")
         .eq("aluno_id", id)
         .eq("forma", "boleto")
         .order("vencimento")
@@ -355,22 +357,23 @@ async function Ficha({
               </div>
             ))}
             {(parcelas ?? []).length > 0 && (
-              <ul className="flex flex-col divide-y divide-[#eef1f6] rounded-xl bg-fundo px-3 py-1 text-sm">
-                {(parcelas ?? []).map((p) => {
-                  const s = SITUACOES[(p.situacao ?? "aberta") as Situacao];
-                  return (
-                    <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
-                      <span>
-                        Boleto {p.numero}/{p.total} · {p.pago_em ? `recebido em ${formatarData(p.pago_em)}` : p.vencimento ? `vence ${formatarData(p.vencimento)}` : "sem vencimento"}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                        {formatarMoeda(p.valor)}
-                        <span className={`rounded-md px-2 py-0.5 font-semibold ${s.classe}`}>{s.um}</span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <BoletosAluno
+                alunoId={aluno.id}
+                nome={aluno.nome}
+                telefone={aluno.telefone}
+                asaas={ambienteAsaas() !== null}
+                boletos={(parcelas ?? []).map((p) => ({
+                  id: p.id ?? "",
+                  numero: p.numero ?? 1,
+                  total: p.total ?? 1,
+                  valor: p.valor ?? 0,
+                  vencimento: p.vencimento,
+                  pagoEm: p.pago_em,
+                  situacao: (p.situacao ?? "aberta") as Situacao,
+                  noAsaas: p.asaas_id !== null,
+                  link: p.asaas_link,
+                }))}
+              />
             )}
             {aluno.pagamento_observacao && <Linha rotulo="Observações" valor={aluno.pagamento_observacao} />}
           </section>

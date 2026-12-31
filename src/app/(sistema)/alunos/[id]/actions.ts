@@ -56,6 +56,7 @@ export async function excluirAluno(_: EstadoExclusao, fd: FormData): Promise<Est
     if (error.code === "P0002" && error.message.includes("senha")) {
       return { erro: "A senha de exclusão ainda não foi definida no banco." };
     }
+    if (error.message.includes("boleto_asaas_aberto")) return { erro: "O aluno tem boleto aberto no Asaas. Cancele os boletos na ficha, em Cursos, antes de excluir." };
     if (error.code === "42501") return { erro: "Sua conta não tem permissão." };
     return { erro: "Não foi possível excluir. Tente de novo." };
   }

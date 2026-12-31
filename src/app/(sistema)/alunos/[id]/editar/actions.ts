@@ -252,14 +252,20 @@ export async function salvarPagamentos(_: EstadoEdicao, fd: FormData): Promise<E
 
   const { pares, incluir, excluir } = cruzarPagamentos(antigos ?? [], pagamentos);
   // Boleto com parcela recebida não pode sumir nem ficar menor do que já entrou.
-  const { data: pagas, error: e6 } = await supabase
+  const { data: atuais, error: e6 } = await supabase
     .from("parcelas")
-    .select("pagamento_id, valor")
-    .eq("aluno_id", alunoId)
-    .not("pago_em", "is", null);
+    .select("pagamento_id, valor, pago_em, asaas_id")
+    .eq("aluno_id", alunoId);
   if (e6) return { erro: erroBanco(e6.code) };
+  const pagas = (atuais ?? []).filter((x) => x.pago_em);
+  // Boleto aberto no Asaas continuaria valendo com o valor antigo: primeiro cancela, depois muda.
+  const noAsaas = new Set((atuais ?? []).filter((x) => x.asaas_id && !x.pago_em).map((x) => x.pagamento_id));
+  const muda = pares.filter((p) => p.antigo.valor !== p.novo.valor || p.antigo.parcelas !== p.novo.parcelas || p.antigo.primeiro_vencimento !== p.novo.primeiro_vencimento);
+  if (excluir.some((p) => noAsaas.has(p.id)) || muda.some((p) => noAsaas.has(p.antigo.id))) {
+    return { erro: "Este pagamento tem boletos abertos no Asaas. Cancele os boletos na ficha, em Cursos, mude o pagamento e gere de novo." };
+  }
   const recebido = (pagamentoId: string) =>
-    Math.round((pagas ?? []).filter((x) => x.pagamento_id === pagamentoId).reduce((s, x) => s + x.valor, 0) * 100) / 100;
+    Math.round(pagas.filter((x) => x.pagamento_id === pagamentoId).reduce((s, x) => s + x.valor, 0) * 100) / 100;
   if (excluir.some((p) => p.forma === "boleto" && recebido(p.id) > 0)) {
     return { erro: "Este boleto já tem parcela recebida. Desfaça o recebimento em Financeiro, Recebimentos, antes de tirar ou trocar a forma." };
   }

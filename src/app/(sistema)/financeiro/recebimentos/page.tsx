@@ -53,7 +53,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
   for (let i = 0; ; i += 1000) {
     let consulta = supabase
       .from("parcelas_lista")
-      .select("id, aluno_id, nome, matricula_numero, numero, total, forma, valor, valor_liquido, taxa, vencimento, pago_em, situacao")
+      .select("id, aluno_id, nome, matricula_numero, numero, total, forma, valor, valor_liquido, taxa, vencimento, pago_em, situacao, telefone, asaas_id, asaas_link")
       .eq("situacao", situacao);
     if (porMes) {
       const coluna = situacao === "paga" ? "pago_em" : "vencimento";
@@ -83,6 +83,9 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
         taxa: p.taxa,
         vencimento: p.vencimento,
         pagoEm: p.pago_em,
+        telefone: p.telefone,
+        noAsaas: p.asaas_id !== null,
+        link: p.asaas_link,
       });
     }
     if (!data || data.length < 1000) break;

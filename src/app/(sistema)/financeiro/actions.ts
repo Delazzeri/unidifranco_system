@@ -28,6 +28,9 @@ export async function marcarRecebidas(ids: string[], data: string | null): Promi
   if (!ids.length || ids.length > 500 || !ids.every((i) => UUID.test(i))) return { erro: "Escolha as parcelas." };
   if (data !== null && (!DATA.test(data) || data > hojeISO())) return { erro: "A data não pode ser depois de hoje." };
   const supabase = await createClient();
+  const { count, error: e1 } = await supabase.from("parcelas").select("id", { count: "exact", head: true }).in("id", ids).not("asaas_id", "is", null);
+  if (e1) return { erro: FALHA };
+  if (count) return { erro: "Boleto do Asaas recebe a baixa sozinho. Se foi pago de outro jeito, cancele o boleto na ficha do aluno antes de marcar." };
   const { error } = await supabase.rpc("marcar_parcelas_pagas", { ids, ...(data ? { em: data } : {}) });
   if (error) return { erro: FALHA };
   atualizar();
@@ -48,8 +51,9 @@ export async function marcarNaoPagas(ids: string[]): Promise<Resultado> {
 export async function desfazerRecebida(id: string): Promise<Resultado> {
   if (!UUID.test(id)) return { erro: "Parcela inválida." };
   const supabase = await createClient();
-  const { data } = await supabase.from("parcelas_lista").select("forma").eq("id", id).maybeSingle();
+  const { data } = await supabase.from("parcelas_lista").select("forma, asaas_id").eq("id", id).maybeSingle();
   if (data?.forma !== "boleto") return { erro: "Só parcela de boleto pode ser desfeita." };
+  if (data.asaas_id) return { erro: "Este recebimento veio do Asaas e só muda por lá." };
   const { error } = await supabase.from("parcelas").update({ pago_em: null }).eq("id", id);
   if (error) return { erro: FALHA };
   atualizar();

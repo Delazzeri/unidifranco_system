@@ -7,7 +7,9 @@ import { CampoData } from "@/components/campo-data";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { botaoPrimario, botaoSecundario, campo, painel } from "@/components/estilos";
 import { FORMA_PAGAMENTO, formatarData, formatarMoeda, numeroMatricula } from "@/lib/formatos";
-import type { Situacao } from "@/lib/financeiro";
+import { IconeWhatsApp } from "@/components/icone-whatsapp";
+import { mensagemBoleto, type Situacao } from "@/lib/financeiro";
+import { linkWhatsApp } from "@/lib/notificacoes";
 import { desfazerRecebida, marcarNaoPagas, marcarRecebidas, type Resultado } from "../actions";
 
 export type Parcela = {
@@ -23,6 +25,9 @@ export type Parcela = {
   taxa: number | null;
   vencimento: string | null;
   pagoEm: string | null;
+  telefone: string | null;
+  noAsaas: boolean;
+  link: string | null;
 };
 
 const VAZIO: Partial<Record<Situacao, string>> = {
@@ -37,7 +42,9 @@ export function ListaRecebimentos({ parcelas, situacao, hoje }: { parcelas: Parc
   const [escolhidas, setEscolhidas] = useState<Set<string>>(new Set());
   const [data, setData] = useState(hoje);
   const [ocupado, iniciar] = useTransition();
-  const marcavel = situacao !== "paga";
+  // Boleto ligado ao Asaas recebe a baixa sozinho: não se marca à mão.
+  const manuais = parcelas.filter((p) => !p.noAsaas);
+  const marcavel = situacao !== "paga" && manuais.length > 0;
   // Só o que ainda está na tela (a lista muda depois de cada baixa).
   const marcadas = parcelas.filter((p) => escolhidas.has(p.id));
   const soma = (l: Parcela[]) => l.reduce((s, p) => s + p.valor, 0);
@@ -68,8 +75,8 @@ export function ListaRecebimentos({ parcelas, situacao, hoje }: { parcelas: Parc
           <label className="flex items-center gap-3 font-semibold">
             <input
               type="checkbox"
-              checked={marcadas.length === parcelas.length}
-              onChange={(e) => alternar(parcelas.map((p) => p.id), e.target.checked)}
+              checked={marcadas.length === manuais.length}
+              onChange={(e) => alternar(manuais.map((p) => p.id), e.target.checked)}
               className="h-5 w-5 accent-marinho"
             />
             Marcar todas
@@ -88,6 +95,7 @@ export function ListaRecebimentos({ parcelas, situacao, hoje }: { parcelas: Parc
             {marcavel && (
               <input
                 type="checkbox"
+                disabled={p.noAsaas}
                 checked={escolhidas.has(p.id)}
                 onChange={(e) => alternar([p.id], e.target.checked)}
                 aria-label={`Escolher parcela ${p.numero} de ${p.nome}`}
@@ -102,13 +110,27 @@ export function ListaRecebimentos({ parcelas, situacao, hoje }: { parcelas: Parc
                 {numeroMatricula(p.matricula)} · {FORMA_PAGAMENTO[p.forma]}
                 {p.total > 1 && (p.forma === "boleto" ? ` ${p.numero}/${p.total}` : ` ${p.total}x`)}
                 {p.pagoEm ? ` · recebido em ${formatarData(p.pagoEm)}` : p.vencimento ? ` · vence ${formatarData(p.vencimento)}` : ""}
+                {p.noAsaas && " · Asaas"}
               </span>
             </div>
             <div className="text-right tabular-nums">
               <b>{formatarMoeda(p.valor)}</b>
               {p.taxa !== null && p.taxa > 0 && <span className="block text-sm text-suave">fica {formatarMoeda(p.liquido)}</span>}
             </div>
-            {situacao === "paga" && p.forma === "boleto" && (
+            {!p.pagoEm && p.link && p.vencimento && linkWhatsApp(p.telefone, "x") && (
+              <Dica texto="Enviar o boleto pelo WhatsApp">
+                <a
+                  href={linkWhatsApp(p.telefone, mensagemBoleto({ ...p, vencimento: p.vencimento, link: p.link, atrasado: situacao === "atrasada" })) ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Enviar o boleto de ${p.nome} pelo WhatsApp`}
+                  className={botaoIconeLista}
+                >
+                  <IconeWhatsApp className="h-5 w-5" />
+                </a>
+              </Dica>
+            )}
+            {situacao === "paga" && p.forma === "boleto" && !p.noAsaas && (
               <Dica texto="Desfazer">
                 <button
                   type="button"
