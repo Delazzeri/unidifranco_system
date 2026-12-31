@@ -601,6 +601,13 @@ ASAAS_WEBHOOK_TOKEN=
   - Falta: modelo em branco de cada instituição intermediadora (a princípio um contrato por instituição); como Frank assina (hoje quase todas têm uma pessoa só); menor de idade; se o link
     funciona sem o envio pela plataforma (`sendForSignature` manda e-mail ou WhatsApp ao aluno). Depois: telas, migration e aviso (webhook).
 
+- Mapa das placas (31/12/2026, pedido do usuário; migration `placas_mapa`): `/placas`, no grupo Comercial, para toda a equipe. Tabela `placas` (nome,
+  endereço, cidade, ponto, observação). Pinos num mapa de Porto Alegre, Cachoeirinha e região, contador no canto e total por cidade. Nova placa: buscar o
+  endereço ou tocar no mapa, e arrastar o pino. Leaflet + OpenStreetMap, sem chave nem custo (`src/lib/placas.ts`): os créditos no canto do mapa são
+  obrigatórios; a busca (Nominatim) aceita 1 consulta por segundo e só pelo botão, nunca a cada letra. Serviço gratuito, sem garantia: se sair do ar, trocar o fornecedor.
+  Rendimento (pedido do usuário): `placas.origem_id` liga a placa à opção dela no tópico Placas de Como conheceu (uma opção, uma placa); o número do pino são os
+  alunos dela (view `alunos_por_opcao`, mesma regra do Dashboard, todo o período). Opção sem lugar aparece em "Falta colocar no mapa"; placa nova pode criar a opção.
+
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).

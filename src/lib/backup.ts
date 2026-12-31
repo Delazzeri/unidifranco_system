@@ -29,6 +29,7 @@ const TABELAS: { nome: Tabela; ordem: string }[] = [
   { nome: "motivos_desistencia", ordem: "nome" },
   { nome: "mensagens_leads", ordem: "chave" },
   { nome: "plataformas", ordem: "nome" },
+  { nome: "placas", ordem: "id" },
   { nome: "ex_alunos_contatos", ordem: "contatado_em" },
   { nome: "cursos", ordem: "nome" },
   { nome: "habilitacoes", ordem: "id" },

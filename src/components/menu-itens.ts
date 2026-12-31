@@ -33,6 +33,7 @@ export const GRUPOS: Grupo[] = [
     telas: [
       { href: "/leads", rotulo: "Leads", curto: "Leads", icone: "M15 19c0-3-2.5-5-6-5s-6 2-6 5M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" },
       { href: "/indicacoes", rotulo: "Indicações", curto: "Indicações", icone: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4" },
+      { href: "/placas", rotulo: "Placas", curto: "Placas", icone: "M12 22s8-7.5 8-13a8 8 0 1 0-16 0c0 5.5 8 13 8 13zM12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" },
     ],
   },
   {

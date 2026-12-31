@@ -238,6 +238,18 @@ const TELAS: Record<string, Passo[]> = {
       texto: "Escreva aqui quanto o banco desconta em cada venda no cartão. O sistema calcula sozinho quanto sobra.",
     },
   ],
+  "/placas": [
+    {
+      alvo: '[data-tour="mapa-placas"]',
+      titulo: "Mapa das placas",
+      texto: "Cada pino azul é uma placa da escola. O número dentro do pino é quantos alunos vieram por ela, pelo que foi marcado em Como conheceu no cadastro.",
+    },
+    {
+      alvo: '[data-tour="nova-placa"]',
+      titulo: "Colocar uma placa",
+      texto: "Toque aqui, escreva a rua e a cidade e toque em Buscar. Se preferir, toque direto no mapa.\n\nDepois, arraste o pino vermelho para o lugar exato e salve.",
+    },
+  ],
   "/registros": [
     {
       alvo: '[data-tour="tabela-registros"]',

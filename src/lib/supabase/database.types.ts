@@ -1417,6 +1417,64 @@ export type Database = {
         }
         Relationships: []
       }
+      placas: {
+        Row: {
+          atualizado_em: string
+          cidade: string
+          criado_em: string
+          criado_por: string | null
+          endereco: string | null
+          id: string
+          latitude: number
+          longitude: number
+          nome: string
+          observacao: string | null
+          origem_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          cidade: string
+          criado_em?: string
+          criado_por?: string | null
+          endereco?: string | null
+          id?: string
+          latitude: number
+          longitude: number
+          nome: string
+          observacao?: string | null
+          origem_id?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          cidade?: string
+          criado_em?: string
+          criado_por?: string | null
+          endereco?: string | null
+          id?: string
+          latitude?: number
+          longitude?: number
+          nome?: string
+          observacao?: string | null
+          origem_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "placas_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "placas_origem_id_fkey"
+            columns: ["origem_id"]
+            isOneToOne: true
+            referencedRelation: "origens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plataformas: {
         Row: {
           atualizado_em: string
@@ -1770,6 +1828,13 @@ export type Database = {
       }
     }
     Views: {
+      alunos_por_opcao: {
+        Row: {
+          alunos: number | null
+          origem_id: string | null
+        }
+        Relationships: []
+      }
       parcelas_lista: {
         Row: {
           aluno_id: string | null
