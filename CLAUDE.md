@@ -24,6 +24,7 @@ use os nomes, "donos" ou "equipe".
 - Chave secreta do Supabase e credenciais do Google nunca vão para o cliente nem para o Git.
 - Aluno real que sai: status `cancelado`. Excluir só pela função `excluir_aluno` (botão na ficha, senha de
   exclusão conferida no banco; decisão de 24/12/2026 para testes com alunos fictícios). Apaga também a pasta no Drive.
+  O próximo cadastro segue do maior número em uso (31/12/2026): excluir o último libera o número dele; número do meio não é reaproveitado.
 - `historico` é escrito apenas por trigger e só é apagado junto com o aluno, por `excluir_aluno`.
   `atividades` nunca é alterado nem apagado.
 - Schema só muda por migration em `supabase/migrations/`.
