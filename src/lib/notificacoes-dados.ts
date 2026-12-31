@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { formatarData, hojeISO } from "@/lib/formatos";
+import { formatarData, formatarMoeda, hojeISO } from "@/lib/formatos";
 import { carregarAcompanhamento } from "@/lib/acompanhamento-dados";
 import { aniversarios } from "@/lib/aniversario";
 import {
@@ -73,6 +73,7 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
   if (ativos.has("novo_aluno")) avisos.push(...(await novosAlunos(supabase, usuarioId, hoje)));
   if (ativos.has("lembrete")) avisos.push(...(await lembretesDoDia(supabase, hoje)));
   if (ativos.has("interessado")) avisos.push(...(await interessadosDoDia(supabase, hoje)));
+  if (ativos.has("conta_pagar")) avisos.push(...(await contasAPagar(supabase, hoje)));
   for (const i of itens) {
     if (!ativos.has(i.tipo)) continue;
     avisos.push(
@@ -198,6 +199,40 @@ async function interessadosDoDia(supabase: Cliente, hoje: string): Promise<Aviso
       whatsapp: fone.length >= 10 ? `https://api.whatsapp.com/send?phone=55${fone}&text=${encodeURIComponent(texto)}` : null,
       link: `/interessados?abrir=${i.id}`,
     } satisfies Aviso];
+  });
+}
+
+const CONTA_DIAS_ANTES = 3;
+
+function somarDias(data: string, n: number) {
+  return new Date(Date.parse(`${data}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+}
+
+// Despesas em aberto que vencem em até 3 dias ou já venceram.
+async function contasAPagar(supabase: Cliente, hoje: string): Promise<Aviso[]> {
+  const { data } = await supabase
+    .from("despesas")
+    .select("id, descricao, valor, vencimento")
+    .is("pago_em", null)
+    .lte("vencimento", somarDias(hoje, CONTA_DIAS_ANTES))
+    .order("vencimento");
+  return (data ?? []).map((d) => {
+    const venceu = d.vencimento < hoje;
+    const venceHoje = d.vencimento === hoje;
+    return {
+      chave: `conta_pagar-${d.id}`,
+      tipo: "conta_pagar",
+      alunoId: null,
+      matriculaId: null,
+      nome: d.descricao,
+      titulo: `Conta para pagar: ${d.descricao}`,
+      detalhe: `${formatarMoeda(d.valor)} · ${venceHoje ? "vence hoje" : `${venceu ? "venceu" : "vence"} em ${formatarData(d.vencimento)}`}`,
+      desde: venceu ? d.vencimento : somarDias(d.vencimento, -CONTA_DIAS_ANTES),
+      atraso: venceu ? diasDesde(d.vencimento, hoje) : 0,
+      whatsapp: null,
+      link: `/financeiro/despesas?mes=${d.vencimento.slice(0, 7)}`,
+      venceHoje,
+    } satisfies Aviso;
   });
 }
 

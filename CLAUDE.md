@@ -484,6 +484,33 @@ PUSH_CRON_SEGREDO=
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.
 
+## Expansão: comercial, financeiro e integrações (plano aprovado em 31/12/2026)
+- Etapas: 1 busca e menu; 2 despesas e recebimentos; 3 Asaas (boletos); 4 CRM em Interessados; 5 cross-sell; 6 métricas (CAC, LTV...);
+  7 Assine Mais; 8 Meta. Cada etapa só começa com o pedido do usuário.
+- WhatsApp: segue sem API da Meta (opção A, custo zero): botão abre a conversa e o lead é cadastrado à mão.
+- Assine Mais: API em `https://app.assinemais.com/api/rest/`, cabeçalho `api-key` (chave vale até 1 ano); tem conta de testes. O aviso
+  (webhook) não tem assinatura documentada: antes de dar baixa, consultar a API. Falta confirmar se o plano de R$ 32 inclui API.
+- Etapa 1 feita (31/12/2026): busca sem acento e por palavras soltas ("joao silva" acha "João da Silva") em Alunos, Registros e
+  "Nome de quem indicou" (`src/lib/busca.ts`). Menu em grupos (`src/components/menu-itens.ts`): Alunos (lista, galeria, plataformas),
+  Acompanhamento (pendências, registros), Comercial (interessados, ex-alunos, indicações) e Dashboard; o Financeiro entra na etapa 2.
+  Computador: recolhido, as telas aparecem num quadro ao lado do ícone; aberto, o grupo abre no lugar, um por vez. Celular: Alunos,
+  Comercial, Financeiro (etapa 2), Dashboard e Mais (Acompanhamento, Registros, Configurações, Notificações); as telas do grupo são
+  abas no topo (`AbasDoGrupo`). Substitui a organização do menu descrita em 27 e 28/12/2026.
+
+- Etapa 2 feita (31/12/2026, migration `financeiro_despesas_recebimentos`): grupo Financeiro no menu,
+  visível para toda a equipe por enquanto: `/financeiro` (entrou, saiu e sobrou no mês), `/recebimentos`, `/despesas` e `/ajustes`.
+  Decisões do usuário: vendedor não tem comissão; repasse à instituição é por aluno (valor e momento a definir; por ora é uma categoria
+  de despesa lançada à mão); despesa com polo opcional ("Geral"); só boleto espera baixa, as outras formas entram como recebidas.
+  - `pagamentos` segue sendo o combinado; `parcelas` é o que entra de fato, criada só por gatilho em `pagamentos` (o app altera apenas
+    `pago_em`, `conferir` e `taxa`). Editar pagamento altera a linha existente (`cruzarPagamentos` em `src/lib/financeiro.ts`), nunca
+    apaga e recria: parcela recebida fica e o que falta é redividido. Boleto com parcela recebida não sai nem troca de forma.
+  - Boleto que já estava vencido ao entrar no sistema fica "A conferir" (não conta como atrasado) até alguém dizer se foi pago; o
+    usuário confere pelo Asaas à mão.
+  - Cartão: o banco adianta o valor e fica com uma %. `taxas_cartao` (débito e crédito de 1 a 12x); a taxa do dia fica gravada na parcela.
+  - Despesa que repete: `despesas_fixas` lança até 2 meses à frente (pg_cron `despesas-fixas`, dia 1º). Comprovante no bucket privado
+    `comprovantes`. Categoria com `aquisicao` ("traz alunos") entra no CAC da etapa 6.
+  - Sino: `conta_pagar`, de 3 dias antes até pagar; "Feito" marca a despesa como paga hoje.
+
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).

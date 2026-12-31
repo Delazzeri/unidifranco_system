@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { LISTA_TIPOS_AVISO, tipoAvisoValido } from "@/lib/notificacoes";
+import { hojeISO } from "@/lib/formatos";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -29,6 +30,7 @@ export async function marcarFeito(t: {
   if (!tipoAvisoValido(t.tipo) || !t.chave.startsWith(`${t.tipo}-`)) return { erro: "Tipo inválido." };
   if (t.tipo === "lembrete") return concluirLembrete(t.chave.slice("lembrete-".length));
   if (t.tipo === "interessado") return concluirRetorno(t.chave.slice("interessado-".length));
+  if (t.tipo === "conta_pagar") return pagarConta(t.chave.slice("conta_pagar-".length));
   if (!t.alunoId || !UUID.test(t.alunoId) || (t.matriculaId !== null && !UUID.test(t.matriculaId))) return { erro: "Aluno inválido." };
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(t.desde) ? t.desde : null;
   const { supabase, id } = await usuario();
@@ -61,6 +63,17 @@ async function concluirRetorno(interessadoId: string): Promise<Resultado> {
     .from("interessados")
     .update({ retorno_em: null, situacao: data.situacao === "novo" ? "conversa" : data.situacao })
     .eq("id", interessadoId);
+  if (error) return { erro: "Não foi possível registrar. Tente de novo." };
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
+
+// Conta para pagar: "Feito" marca a despesa como paga hoje.
+async function pagarConta(despesaId: string): Promise<Resultado> {
+  if (!UUID.test(despesaId)) return { erro: "Despesa inválida." };
+  const { supabase, id } = await usuario();
+  if (!id) return { erro: "Sessão expirada. Entre de novo." };
+  const { error } = await supabase.from("despesas").update({ pago_em: hojeISO() }).eq("id", despesaId).is("pago_em", null);
   if (error) return { erro: "Não foi possível registrar. Tente de novo." };
   revalidatePath("/", "layout");
   return { erro: null };

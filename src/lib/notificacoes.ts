@@ -5,7 +5,7 @@ import { TIPOS, type TipoPendencia } from "@/lib/acompanhamento";
 
 export { ANIVERSARIO_DIAS_ABERTO, diasDesde, fazAniversario, ultimoAniversario } from "@/lib/aniversario";
 
-export type TipoAviso = "aniversario" | "novo_aluno" | "lembrete" | "interessado" | TipoPendencia;
+export type TipoAviso = "aniversario" | "novo_aluno" | "lembrete" | "interessado" | "conta_pagar" | TipoPendencia;
 
 /** Dias que o aviso de novo aluno fica no sino (depois some sozinho, sem virar atrasado). */
 export const NOVO_ALUNO_DIAS_ABERTO = 3;
@@ -34,6 +34,12 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
     rotulo: "Falar com interessado",
     descricao: "Chegou o dia de falar de novo com alguém da lista de Interessados.",
     cor: "bg-[#e3f4ec] text-[#1d6b45]",
+    padrao: true,
+  },
+  conta_pagar: {
+    rotulo: "Conta para pagar",
+    descricao: "Despesa que vence em até 3 dias, vence hoje ou já venceu.",
+    cor: "bg-perigo-claro text-perigo",
     padrao: true,
   },
   documentos: { ...TIPOS.documentos, descricao: "Faltam documentos exigidos para o curso.", padrao: true },
@@ -84,6 +90,8 @@ export type Aviso = {
   whatsapp: string | null;
   /** Para onde "Abrir" leva quando não há ficha de aluno (ex.: interessado). */
   link?: string;
+  /** Conta que vence hoje: o balão aparece de novo, mesmo já visto nos dias antes. */
+  venceHoje?: boolean;
   /** Novo aluno: quem cadastrou (esse usuário não recebe o aviso). */
   autorId?: string;
 };

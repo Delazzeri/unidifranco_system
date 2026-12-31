@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { cifrarSenha, conferirLiberacao, plataformaConfigurada } from "@/lib/cripto/plataforma";
-import { cpfValido, formatarNome, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
+import { cpfValido, formatarMoeda, formatarNome, hojeISO, lerMoeda, somenteDigitos, UFS } from "@/lib/formatos";
 import { Constants, type Database } from "@/lib/supabase/database.types";
 import { conferirSoma, lerPagamentos } from "@/lib/pagamentos";
+import { cruzarPagamentos } from "@/lib/financeiro";
 import { lerComoConheceu } from "@/lib/como-conheceu";
 import { sincronizarDepois } from "@/lib/drive-aluno";
 
@@ -231,8 +232,8 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   return { erro: null, ok: true };
 }
 
-// Troca as formas de pagamento do aluno: grava as novas e só depois apaga as antigas,
-// para não perder nada se algo falhar no meio. Tudo fica no histórico e no registro de atividades.
+// Altera as formas de pagamento do aluno. O que já existe é alterado, não recriado: as parcelas de boleto já
+// recebidas ficam (o banco redivide só o que falta). Inclui antes de apagar, para não perder nada se algo falhar. Tudo fica no histórico e no registro de atividades.
 export async function salvarPagamentos(_: EstadoEdicao, fd: FormData): Promise<EstadoEdicao> {
   const alunoId = id(fd, "aluno_id");
   if (!alunoId) return { erro: "Aluno inválido." };
@@ -242,16 +243,44 @@ export async function salvarPagamentos(_: EstadoEdicao, fd: FormData): Promise<E
   const supabase = await createClient();
   const [{ data: matriculas, error: e1 }, { data: antigos, error: e2 }] = await Promise.all([
     supabase.from("matriculas").select("preco, status").eq("aluno_id", alunoId),
-    supabase.from("pagamentos").select("id").eq("aluno_id", alunoId),
+    supabase.from("pagamentos").select("id, forma, valor, parcelas, primeiro_vencimento, cobranca").eq("aluno_id", alunoId).order("criado_em").order("id"),
   ]);
   if (e1 || e2) return { erro: erroBanco((e1 ?? e2)?.code) };
   const total = (matriculas ?? []).filter((m) => m.status !== "cancelado").reduce((s, m) => s + (m.preco ?? 0), 0);
   const erroSoma = conferirSoma(pagamentos, total);
   if (erroSoma) return { erro: erroSoma };
 
-  const { error: e3 } = await supabase.from("pagamentos").insert(pagamentos.map((p) => ({ ...p, aluno_id: alunoId })));
-  if (e3) return { erro: erroBanco(e3.code) };
-  const ids = (antigos ?? []).map((p) => p.id);
+  const { pares, incluir, excluir } = cruzarPagamentos(antigos ?? [], pagamentos);
+  // Boleto com parcela recebida não pode sumir nem ficar menor do que já entrou.
+  const { data: pagas, error: e6 } = await supabase
+    .from("parcelas")
+    .select("pagamento_id, valor")
+    .eq("aluno_id", alunoId)
+    .not("pago_em", "is", null);
+  if (e6) return { erro: erroBanco(e6.code) };
+  const recebido = (pagamentoId: string) =>
+    Math.round((pagas ?? []).filter((x) => x.pagamento_id === pagamentoId).reduce((s, x) => s + x.valor, 0) * 100) / 100;
+  if (excluir.some((p) => p.forma === "boleto" && recebido(p.id) > 0)) {
+    return { erro: "Este boleto já tem parcela recebida. Desfaça o recebimento em Financeiro, Recebimentos, antes de tirar ou trocar a forma." };
+  }
+  const menor = pares.find((p) => p.antigo.forma === "boleto" && p.novo.valor < recebido(p.antigo.id));
+  if (menor) return { erro: `O boleto já recebeu ${formatarMoeda(recebido(menor.antigo.id))}; o valor não pode ser menor do que isso.` };
+
+  for (const { antigo, novo } of pares) {
+    const igual =
+      antigo.valor === novo.valor &&
+      antigo.parcelas === novo.parcelas &&
+      antigo.primeiro_vencimento === novo.primeiro_vencimento &&
+      antigo.cobranca === novo.cobranca;
+    if (igual) continue;
+    const { error } = await supabase.from("pagamentos").update(novo).eq("id", antigo.id);
+    if (error) return { erro: erroBanco(error.code) };
+  }
+  if (incluir.length) {
+    const { error: e3 } = await supabase.from("pagamentos").insert(incluir.map((p) => ({ ...p, aluno_id: alunoId })));
+    if (e3) return { erro: erroBanco(e3.code) };
+  }
+  const ids = excluir.map((p) => p.id);
   if (ids.length) {
     const { error: e4 } = await supabase.from("pagamentos").delete().in("id", ids);
     if (e4) return { erro: erroBanco(e4.code) };

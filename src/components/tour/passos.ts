@@ -26,8 +26,8 @@ export function tourCompleto(nome: string): Passo[] {
       pagina: "/alunos",
       alvo: MENU,
       titulo: "Este é o menu",
-      texto: "Cada desenho leva a uma parte do sistema. Pare o mouse em cima de um desenho para ver o nome dele.",
-      celular: "Ele fica aqui embaixo. Toque num desenho para mudar de tela.\n\nO último, Mais, abre as outras telas: ex-alunos, indicações, galeria, registros, notificações e configurações.",
+      texto: "Cada desenho é uma parte do sistema. Pare o mouse em cima de um desenho para ver as telas que ficam dentro dele e clique na que você quer.",
+      celular: "Ele fica aqui embaixo. Toque num desenho para mudar de tela. Quando a parte tem mais de uma tela, os nomes aparecem no alto da página.\n\nO último, Mais, abre o acompanhamento, os registros, as notificações e as configurações.",
     },
     {
       pagina: "/alunos",
@@ -48,6 +48,8 @@ export function tourCompleto(nome: string): Passo[] {
       titulo: "Acompanhamento",
       texto:
         "Aqui aparece tudo o que precisa de atenção: documento faltando, prazo chegando, certificado para entregar. O mais urgente fica em cima.",
+      celular:
+        "Aqui aparece tudo o que precisa de atenção: documento faltando, prazo chegando, certificado para entregar. O mais urgente fica em cima.\n\nNo celular, chegue aqui pelo botão Mais.",
     },
     {
       pagina: "/acompanhamento",
@@ -196,6 +198,38 @@ const TELAS: Record<string, Passo[]> = {
       alvo: '[aria-label="Totais"]',
       titulo: "Totais",
       texto: "Os números principais. Mais abaixo vêm os gráficos por curso, vendedor, cidade e idade.",
+    },
+  ],
+  "/financeiro": [
+    {
+      alvo: '[data-tour="resumo-financeiro"]',
+      titulo: "O dinheiro do mês",
+      texto: "Aqui está quanto entrou, quanto saiu e quanto sobrou no mês. Use as setas para ver outro mês.",
+    },
+  ],
+  "/financeiro/recebimentos": [
+    {
+      titulo: "Recebimentos",
+      texto: "Aqui ficam os boletos dos alunos. Em Mostrar, escolha se quer ver os que faltam receber, os atrasados ou os já recebidos.",
+    },
+    {
+      alvo: '[data-tour="lista-recebimentos"]',
+      titulo: "Marcar como recebido",
+      texto: "Marque o quadradinho dos boletos que foram pagos. Embaixo aparece o botão para dizer em que dia o dinheiro entrou.",
+    },
+  ],
+  "/financeiro/despesas": [
+    {
+      alvo: '[data-tour="nova-despesa"]',
+      titulo: "Lançar uma despesa",
+      texto: "Toque aqui para anotar uma conta da escola. Se ela vem todo mês, como o aluguel, marque Repetir todo mês.\n\nO sino avisa 3 dias antes de vencer e no dia.",
+    },
+  ],
+  "/financeiro/ajustes": [
+    {
+      alvo: '[data-tour="taxas-cartao"]',
+      titulo: "Porcentagem do cartão",
+      texto: "Escreva aqui quanto o banco desconta em cada venda no cartão. O sistema calcula sozinho quanto sobra.",
     },
   ],
   "/registros": [

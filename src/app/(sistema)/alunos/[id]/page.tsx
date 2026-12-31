@@ -2,6 +2,7 @@ import { EsqueletoFicha } from "@/components/esqueleto";
 import { nomeDoCurso } from "@/lib/formatos";
 import type { Metadata } from "next";
 import { descreverPagamento } from "@/lib/pagamentos";
+import { SITUACOES, type Situacao } from "@/lib/financeiro";
 import Link from "next/link";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { IconeDrive } from "@/components/icone-drive";
@@ -81,7 +82,7 @@ async function Ficha({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: pagamentos }, { data: lembretes }, perfil, { data: indicados }] =
+  const [{ data: aluno }, { data: matriculas }, { data: tipos }, { data: documentos }, exigencias, { data: historico }, { data: perfis }, { data: pagamentos }, { data: lembretes }, perfil, { data: indicados }, { data: parcelas }] =
     await Promise.all([
       supabase.from("alunos").select("*").eq("id", id).maybeSingle(),
       supabase
@@ -110,6 +111,13 @@ async function Ficha({
         .order("data"),
       obterPerfil(),
       supabase.from("alunos").select("id").eq("indicado_por_id", id),
+      supabase
+        .from("parcelas_lista")
+        .select("id, numero, total, valor, vencimento, pago_em, situacao")
+        .eq("aluno_id", id)
+        .eq("forma", "boleto")
+        .order("vencimento")
+        .order("numero"),
     ]);
 
   if (!aluno) notFound();
@@ -346,6 +354,24 @@ async function Ficha({
                 )}
               </div>
             ))}
+            {(parcelas ?? []).length > 0 && (
+              <ul className="flex flex-col divide-y divide-[#eef1f6] rounded-xl bg-fundo px-3 py-1 text-sm">
+                {(parcelas ?? []).map((p) => {
+                  const s = SITUACOES[(p.situacao ?? "aberta") as Situacao];
+                  return (
+                    <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
+                      <span>
+                        Boleto {p.numero}/{p.total} · {p.pago_em ? `recebido em ${formatarData(p.pago_em)}` : p.vencimento ? `vence ${formatarData(p.vencimento)}` : "sem vencimento"}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2 tabular-nums">
+                        {formatarMoeda(p.valor)}
+                        <span className={`rounded-md px-2 py-0.5 font-semibold ${s.classe}`}>{s.um}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
             {aluno.pagamento_observacao && <Linha rotulo="Observações" valor={aluno.pagamento_observacao} />}
           </section>
             </>

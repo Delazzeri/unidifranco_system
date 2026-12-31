@@ -6,96 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { sair } from "@/lib/auth/actions";
+import { GRUPOS, SISTEMA, grupoAtivo, hrefAtivo, type Grupo, type Item } from "./menu-itens";
 import chapeu from "../../public/marca/chapeu.png";
-
-/** soComputador: fica fora da barra inferior do celular (lá o acesso é pelo botão "Mais"). */
-type Item = { href: string; rotulo: string; curto: string; icone: string; soComputador?: boolean };
-
-// Ícones no estilo do Lucide (licença ISC).
-const PRINCIPAL: Item[] = [
-  {
-    href: "/alunos",
-    rotulo: "Alunos",
-    curto: "Alunos",
-    icone: "M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-5.5",
-  },
-  {
-    href: "/acompanhamento",
-    rotulo: "Acompanhamento",
-    curto: "Acompanhar",
-    icone: "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9",
-  },
-  {
-    href: "/dashboard",
-    rotulo: "Dashboard",
-    curto: "Dashboard",
-    icone: "M4 20V10M10 20V4M16 20v-7M22 20H2",
-  },
-  {
-    href: "/registros",
-    rotulo: "Registros",
-    curto: "Registros",
-    icone: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 14l2 2 4-4",
-    soComputador: true,
-  },
-  {
-    href: "/alunos/galeria",
-    rotulo: "Galeria de formandos",
-    curto: "Galeria",
-    icone: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21",
-    soComputador: true,
-  },
-  {
-    href: "/interessados",
-    rotulo: "Interessados",
-    curto: "Interessados",
-    icone: "M15 19c0-3-2.5-5-6-5s-6 2-6 5M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6",
-  },
-  {
-    href: "/ex-alunos",
-    rotulo: "Ex-alunos",
-    curto: "Ex-alunos",
-    icone: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5",
-    soComputador: true,
-  },
-  {
-    href: "/indicacoes",
-    rotulo: "Indicações",
-    curto: "Indicações",
-    icone: "M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4",
-    soComputador: true,
-  },
-  {
-    href: "/plataformas",
-    rotulo: "Acesso às plataformas",
-    curto: "Plataformas",
-    icone: "M2.59 17.41A2 2 0 0 0 2 18.83V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.17a2 2 0 0 0 1.42-.59l.81-.81a6.5 6.5 0 1 0-4-4zM16.5 7.5h.01",
-    soComputador: true,
-  },
-];
-
-const SISTEMA: Item[] = [
-  {
-    href: "/configuracoes",
-    rotulo: "Configurações",
-    curto: "Ajustes",
-    icone:
-      "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  },
-  {
-    href: "/notificacoes",
-    rotulo: "Notificações",
-    curto: "Avisos",
-    icone: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
-    soComputador: true,
-  },
-];
-
-/** Item ativo: o de endereço mais longo que combina (Galeria fica dentro de /alunos). */
-function hrefAtivo(pathname: string, itens: Item[]): string | null {
-  const combinam = itens.filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
-  return combinam.sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
-}
 
 const SAIR = "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9";
 
@@ -125,6 +37,9 @@ function Dica({ texto, acima = false }: { texto: string; acima?: boolean }) {
 export function MenuLateral({ nome, foto }: { nome: string; foto: string | null }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
+  const [grupoAberto, setGrupoAberto] = useState<string | null>(null);
+  const alvo = hrefAtivo(pathname);
+  const grupoDaTela = grupoAtivo(pathname)?.id ?? null;
 
   useEffect(() => {
     if (!aberto) return;
@@ -133,23 +48,81 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [aberto]);
 
-  function link({ href, rotulo, curto, icone, soComputador }: Item) {
-    const ativo = hrefAtivo(pathname, [...PRINCIPAL, ...SISTEMA]) === href;
+  const classeLinha = "relative flex h-[clamp(2.25rem,5.5dvh,2.75rem)] w-full items-center gap-3 rounded-xl text-[15px] font-medium";
+  const cor = (ativo: boolean) => (ativo ? "bg-white/12 text-white" : "text-[#aeb9e3] hover:bg-white/8 hover:text-white");
+
+  // Menu aberto: o grupo abre e fecha no lugar, um por vez. Recolhido: o ícone leva à primeira tela e as outras aparecem
+  // num quadro ao lado (mouse ou teclado; em tela de toque, as abas no topo da página fazem esse papel).
+  function grupo(g: Grupo) {
+    const ativo = g.id === grupoDaTela;
+    const unica = g.telas.length === 1;
+    if (aberto && !unica) {
+      const expandido = grupoAberto === g.id;
+      return (
+        <div key={g.id}>
+          <button
+            type="button"
+            aria-expanded={expandido}
+            aria-controls={`menu-${g.id}`}
+            onClick={() => setGrupoAberto(expandido ? null : g.id)}
+            className={`${classeLinha} px-3.5 ${cor(ativo && !expandido)} ${ativo ? "text-white" : ""}`}
+          >
+            <Icone d={g.icone} />
+            <span className="flex-1 truncate text-left">{g.rotulo}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${expandido ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <ul id={`menu-${g.id}`} hidden={!expandido} className="ml-6 border-l border-white/15 pl-2">
+            {g.telas.map((t) => (
+              <li key={t.href}>
+                <Link
+                  href={t.href}
+                  onClick={() => setAberto(false)}
+                  aria-current={t.href === alvo ? "page" : undefined}
+                  className={`flex h-[clamp(2rem,5dvh,2.5rem)] items-center rounded-lg px-3 text-[15px] ${cor(t.href === alvo)}`}
+                >
+                  <span className="truncate">{t.rotulo}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
     return (
-      <Link
-        key={href}
-        href={href}
-        onClick={() => setAberto(false)}
-        aria-current={ativo ? "page" : undefined}
-        aria-label={aberto ? undefined : rotulo}
-        className={`group relative flex w-18 flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold md:h-[clamp(2.25rem,5.5dvh,2.75rem)] md:w-auto md:shrink-0 md:flex-row md:gap-3 md:px-3.5 md:py-0 md:text-[15px] md:font-medium ${
-          ativo ? "bg-white/12 text-white" : "text-[#aeb9e3] hover:bg-white/8 hover:text-white"
-        } ${aberto ? "" : "md:justify-center md:px-0"} ${soComputador ? "max-md:hidden" : ""}`}
-      >
-        <Icone d={icone} />
-        <span className={`md:hidden`}>{curto}</span>
-        {aberto ? <span className="hidden truncate md:inline">{rotulo}</span> : <Dica texto={rotulo} />}
-      </Link>
+      <div key={g.id} className="group relative">
+        <Link
+          href={g.telas[0].href}
+          onClick={() => setAberto(false)}
+          aria-current={g.telas[0].href === alvo ? "page" : undefined}
+          aria-label={aberto ? undefined : g.rotulo}
+          className={`${classeLinha} ${aberto ? "px-3.5" : "justify-center"} ${cor(ativo)}`}
+        >
+          <Icone d={g.icone} />
+          {aberto && <span className="truncate">{g.rotulo}</span>}
+        </Link>
+        {!aberto && unica && <Dica texto={g.rotulo} />}
+        {!aberto && !unica && (
+          <div className="absolute top-0 left-full z-50 hidden pl-3 group-focus-within:block group-hover:block pointer-coarse:!hidden">
+            <div className="w-56 rounded-xl bg-[#0b1033] p-2 shadow-lg">
+              <p className="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8f9bd0]">{g.rotulo}</p>
+              {g.telas.map((t) => (
+                <Link
+                  key={t.href}
+                  href={t.href}
+                  // Tira o foco para o quadro fechar depois da escolha.
+                  onClick={(e) => e.currentTarget.blur()}
+                  aria-current={t.href === alvo ? "page" : undefined}
+                  className={`flex h-10 items-center rounded-lg px-3 text-[15px] font-medium ${cor(t.href === alvo)}`}
+                >
+                  {t.rotulo}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -157,7 +130,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
   // lado no pé do menu, com o nome no balão acima.
   const classeRodape = `group relative flex h-[clamp(2.25rem,5.5dvh,2.75rem)] items-center justify-center rounded-xl ${aberto ? "flex-1" : "w-full"}`;
   function linkRodape({ href, rotulo, icone }: Item) {
-    const ativo = hrefAtivo(pathname, [...PRINCIPAL, ...SISTEMA]) === href;
+    const ativo = alvo === href;
     return (
       <Link
         key={href}
@@ -204,7 +177,10 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
 
         <button
           type="button"
-          onClick={() => setAberto((a) => !a)}
+          onClick={() => {
+            setGrupoAberto(grupoDaTela);
+            setAberto(!aberto);
+          }}
           aria-expanded={aberto}
           aria-label={aberto ? "Recolher menu" : "Expandir menu"}
           className="absolute -right-3.5 top-7 z-10 hidden h-7 w-7 items-center justify-center rounded-full border border-borda bg-white text-marinho shadow-md hover:bg-fundo md:flex"
@@ -237,7 +213,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
 
         <div className="relative flex flex-col gap-0.5">
           {titulo("Principal")}
-          {PRINCIPAL.map(link)}
+          {GRUPOS.map(grupo)}
         </div>
         <div
           className={`relative mt-2 flex gap-0.5 border-t border-white/10 pt-2 ${aberto ? "mt-auto flex-row" : "flex-col"}`}
@@ -260,11 +236,36 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
   );
 }
 
-// Celular: o que não está na barra fica no painel do botão "Mais", nesta ordem.
-const ORDEM_MAIS = ["/ex-alunos", "/indicacoes", "/plataformas", "/alunos/galeria", "/registros", "/notificacoes", "/configuracoes"];
-const TODOS = [...PRINCIPAL, ...SISTEMA];
-const NO_MAIS = ORDEM_MAIS.flatMap((href) => TODOS.filter((i) => i.href === href));
-const NA_BARRA = TODOS.filter((i) => !ORDEM_MAIS.includes(i.href));
+// Abas com as telas do grupo, no topo da página: celular e telas de toque (no computador, o menu já mostra).
+// Só nas telas do próprio menu; na ficha e no cadastro não aparecem.
+export function AbasDoGrupo() {
+  const pathname = usePathname();
+  const g = grupoAtivo(pathname);
+  if (!g || g.telas.length < 2 || !g.telas.some((t) => t.href === pathname)) return null;
+  return (
+    <nav aria-label={`Telas de ${g.rotulo}`} className="mb-4 flex gap-1 rounded-2xl bg-white p-1.5 md:hidden md:pointer-coarse:flex print:hidden">
+      {g.telas.map((t) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          aria-current={t.href === pathname ? "page" : undefined}
+          className={`flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl px-1 text-sm font-semibold ${
+            t.href === pathname ? "bg-marinho text-white" : "text-[#2a3352] active:bg-fundo"
+          }`}
+        >
+          {t.curto}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+// Celular: a barra leva à primeira tela de cada grupo (as outras ficam nas abas no topo); o resto fica no painel "Mais".
+const NA_BARRA: Item[] = GRUPOS.filter((g) => !g.noMais).map((g) => ({ href: g.telas[0].href, rotulo: g.rotulo, curto: g.rotulo, icone: g.icone }));
+const NO_MAIS: Item[] = [
+  ...GRUPOS.filter((g) => g.noMais).flatMap((g) => g.telas.map((t, i) => (i === 0 ? { ...t, rotulo: g.rotulo } : t))),
+  ...SISTEMA,
+];
 const ICONE_MAIS = "M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z";
 const COLUNAS = NA_BARRA.length + 1;
 
@@ -275,9 +276,10 @@ export function BarraCelular({ pathname }: { pathname: string }) {
   const painel = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [maisAberto, setMaisAberto] = useState(false);
-  const alvo = hrefAtivo(pathname, TODOS);
+  const alvo = hrefAtivo(pathname);
+  const grupo = grupoAtivo(pathname);
   const maisAtivo = NO_MAIS.some((i) => i.href === alvo);
-  const ativoTela = maisAtivo ? NA_BARRA.length : NA_BARRA.findIndex((i) => i.href === alvo);
+  const ativoTela = maisAtivo ? NA_BARRA.length : NA_BARRA.findIndex((i) => i.href === grupo?.telas[0].href);
 
   // Arrasto: dedo = posição do dedo na barra (0 a 1); destino = coluna escolhida ao soltar, até a tela nova abrir.
   const [dedo, setDedo] = useState<number | null>(null);
@@ -444,7 +446,7 @@ export function BarraCelular({ pathname }: { pathname: string }) {
             <Icone d="M6 6l12 12M18 6 6 18" />
           </button>
         </div>
-        <nav aria-label="Mais telas" className="grid grid-cols-2 gap-3 min-[360px]:grid-cols-3">
+        <nav aria-label="Mais telas" className="grid grid-cols-2 gap-3">
           {NO_MAIS.map((item) => (
             <Link
               key={item.href}
@@ -458,7 +460,7 @@ export function BarraCelular({ pathname }: { pathname: string }) {
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
                 <path d={item.icone} />
               </svg>
-              {item.href === "/alunos/galeria" ? item.curto : item.rotulo}
+              {item.rotulo}
             </Link>
           ))}
         </nav>

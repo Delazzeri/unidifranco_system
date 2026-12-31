@@ -41,7 +41,7 @@ function guardarVistos(usuarioId: string, chaves: string[]) {
 
 // Atrasado ganha um "visto" por dia de atraso: o balão volta a lembrar a cada dia até ser feito.
 function idVisto(a: Aviso) {
-  return a.atraso > 0 ? `${a.chave}@${a.atraso}` : a.chave;
+  return a.atraso > 0 || a.venceHoje ? `${a.chave}@${a.atraso}` : a.chave;
 }
 
 function textoAtraso(dias: number) {

@@ -1,0 +1,66 @@
+// Regras do Financeiro sem acesso ao banco (usadas nas telas, nas ações e nos testes).
+
+export const SITUACOES = {
+  atrasada: { rotulo: "Atrasadas", um: "Atrasada", classe: "bg-perigo-claro text-perigo" },
+  conferir: { rotulo: "A conferir", um: "A conferir", classe: "bg-alerta-claro text-alerta" },
+  aberta: { rotulo: "A receber", um: "A receber", classe: "bg-azul-claro text-[#005a8e]" },
+  paga: { rotulo: "Recebidas", um: "Recebida", classe: "bg-sucesso-claro text-sucesso" },
+  sem_data: { rotulo: "Sem vencimento", um: "Sem vencimento", classe: "bg-[#f1f2f5] text-suave" },
+  cancelada: { rotulo: "Canceladas", um: "Cancelada", classe: "bg-[#f1f2f5] text-suave" },
+} as const;
+export type Situacao = keyof typeof SITUACOES;
+
+const NOMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** "aaaa-mm" do endereço; inválido ou ausente = mês de `hoje` ("aaaa-mm-dd"). */
+export function lerMes(v: unknown, hoje: string): string {
+  return typeof v === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(v) ? v : hoje.slice(0, 7);
+}
+
+export function somarMeses(mes: string, n: number): string {
+  const [a, m] = mes.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function nomeDoMes(mes: string): string {
+  const [a, m] = mes.split("-").map(Number);
+  return `${NOMES[m - 1]} de ${a}`;
+}
+
+/** Primeiro dia do mês e primeiro dia do mês seguinte. */
+export function limitesDoMes(mes: string): { de: string; ate: string } {
+  return { de: `${mes}-01`, ate: `${somarMeses(mes, 1)}-01` };
+}
+
+export function situacaoDespesa(d: { vencimento: string; pago_em: string | null }, hoje: string): "paga" | "vencida" | "aberta" {
+  if (d.pago_em) return "paga";
+  return d.vencimento < hoje ? "vencida" : "aberta";
+}
+
+/** O que sobra do cartão depois da porcentagem do banco. */
+export function valorLiquido(valor: number, taxa: number | null): number {
+  return Math.round(valor * (100 - (taxa ?? 0))) / 100;
+}
+
+type Base = { forma: string; valor: number; parcelas: number; primeiro_vencimento: string | null };
+
+/**
+ * Liga cada pagamento do formulário ao que já existe, para alterar em vez de apagar e criar de novo (as parcelas já
+ * recebidas ficam). Primeiro os iguais, depois os da mesma forma. O que não casa entra como novo; o que sobra sai.
+ */
+export function cruzarPagamentos<A extends Base & { id: string }, N extends Base>(antigos: A[], novos: N[]) {
+  const livres = [...antigos];
+  const pares: { antigo: A; novo: N }[] = [];
+  const tirar = (n: N, igual: (a: A) => boolean) => {
+    const i = livres.findIndex((a) => a.forma === n.forma && igual(a));
+    if (i < 0) return false;
+    pares.push({ antigo: livres.splice(i, 1)[0], novo: n });
+    return true;
+  };
+  const resto = novos.filter(
+    (n) => !tirar(n, (a) => a.valor === n.valor && a.parcelas === n.parcelas && a.primeiro_vencimento === n.primeiro_vencimento),
+  );
+  const incluir = resto.filter((n) => !tirar(n, () => true));
+  return { pares, incluir, excluir: livres };
+}

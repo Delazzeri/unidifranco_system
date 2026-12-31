@@ -66,7 +66,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     vendedor: i.vendedor?.nome ?? null,
     observacao: i.observacao,
     retorno: i.retorno_em,
-    situacao: i.situacao,
+    situacao: i.situacao as Interessado["situacao"], // o banco só aceita esses quatro valores
     motivo: i.motivo,
     alunoId: i.aluno_id,
     criadoEm: i.criado_em,

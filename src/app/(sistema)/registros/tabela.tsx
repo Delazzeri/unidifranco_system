@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { contemPalavras } from "@/lib/busca";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { useMemo, useState } from "react";
 import { formatarData, formatarDataHora } from "@/lib/formatos";
@@ -21,10 +22,6 @@ type FiltroSituacao = "" | "abertas" | "atrasadas" | "feitas" | "nao_feitas";
 
 const POR_PAGINA = 100;
 
-function semAcento(t: string) {
-  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
 const filtro =
   "h-9 rounded-lg border border-[#cfd7e4] bg-white px-2 text-sm font-normal text-tinta outline-none focus:border-azul focus:ring-2 focus:ring-azul/25";
 
@@ -35,7 +32,7 @@ export function TabelaRegistros({ linhas }: { linhas: Linha[] }) {
   const [limite, setLimite] = useState(POR_PAGINA);
 
   const filtradas = useMemo(() => {
-    const termo = semAcento(busca.trim());
+    const termo = busca.trim();
     return linhas.filter((l) => {
       if (tipo && l.tipo !== tipo) return false;
       if (situacao === "feitas" && !l.situacao.feito) return false;
@@ -43,7 +40,7 @@ export function TabelaRegistros({ linhas }: { linhas: Linha[] }) {
       if (situacao === "nao_feitas" && !naoFeita) return false;
       if (situacao === "abertas" && (l.situacao.feito || naoFeita)) return false;
       if (situacao === "atrasadas" && (l.situacao.feito || naoFeita || l.situacao.dias === 0)) return false;
-      return !termo || semAcento(l.aluno).includes(termo);
+      return !termo || contemPalavras(l.aluno, termo);
     });
   }, [linhas, busca, tipo, situacao]);
 

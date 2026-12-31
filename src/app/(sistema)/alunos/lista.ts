@@ -1,5 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
+import { contemPalavras } from "@/lib/busca";
 import { STATUS_MATRICULA, diasAte, formatarData, somenteDigitos, type StatusMatricula } from "@/lib/formatos";
 
 // Lista de alunos com os mesmos filtros da tela; usada pela página e pela exportação para Excel.
@@ -128,14 +129,14 @@ export function filtrarAlunos(lista: AlunoDaLista[], filtros: Filtros) {
 }
 
 function filtrarSemOrdem(lista: AlunoDaLista[], filtros: Filtros) {
-  const termo = filtros.q?.toLocaleLowerCase("pt-BR");
+  const termo = filtros.q;
   const digitos = filtros.q ? somenteDigitos(filtros.q) : "";
   return lista.filter((a) => {
     if (filtros.situacao && !a.statuses.includes(filtros.situacao as StatusMatricula)) return false;
     if (filtros.polo && !a.matriculas.some((m) => m.polo?.id === filtros.polo)) return false;
     if (filtros.pendentes && a.pendentes.length === 0) return false;
     if (termo) {
-      const porNome = a.nome.toLocaleLowerCase("pt-BR").includes(termo);
+      const porNome = contemPalavras(a.nome, termo);
       // Até 4 dígitos (ex.: 0040) é número de matrícula; a partir de 5, também procura no CPF.
       const porNumero =
         digitos !== "" &&

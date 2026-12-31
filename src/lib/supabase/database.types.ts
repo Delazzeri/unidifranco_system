@@ -49,12 +49,9 @@ export type Database = {
         Row: {
           atualizado_em: string
           bairro: string | null
+          cep: string | null
           cidade: string | null
           cidade_ibge: number | null
-          cep: string | null
-          ficha_drive_id: string | null
-          observacao: string | null
-          pagamento_observacao: string | null
           como_conheceu: string | null
           consentimento_marketing_em: string | null
           cpf: string
@@ -63,17 +60,20 @@ export type Database = {
           email: string | null
           escolaridade: string | null
           extras: NonNullable<Json>
+          ficha_drive_id: string | null
           foto_drive_id: string | null
           genero: string | null
           id: string
+          indicado_por_id: string | null
           interesse_outro_curso: string | null
           matricula_numero: number
           nascimento: string
+          nome: string
+          observacao: string | null
           origem_detalhe_id: string | null
           origem_id: string | null
           origem_indicacao: string | null
-          indicado_por_id: string | null
-          nome: string
+          pagamento_observacao: string | null
           pasta_status: Database["public"]["Enums"]["pasta_status"]
           telefone: string | null
           uf: string | null
@@ -82,12 +82,9 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           bairro?: string | null
+          cep?: string | null
           cidade?: string | null
           cidade_ibge?: number | null
-          cep?: string | null
-          ficha_drive_id?: string | null
-          observacao?: string | null
-          pagamento_observacao?: string | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null
           cpf: string
@@ -96,17 +93,20 @@ export type Database = {
           email?: string | null
           escolaridade?: string | null
           extras?: NonNullable<Json>
+          ficha_drive_id?: string | null
           foto_drive_id?: string | null
           genero?: string | null
           id?: string
+          indicado_por_id?: string | null
           interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento: string
+          nome: string
+          observacao?: string | null
           origem_detalhe_id?: string | null
           origem_id?: string | null
           origem_indicacao?: string | null
-          indicado_por_id?: string | null
-          nome: string
+          pagamento_observacao?: string | null
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
           uf?: string | null
@@ -114,12 +114,9 @@ export type Database = {
         Update: {
           atualizado_em?: string
           bairro?: string | null
+          cep?: string | null
           cidade?: string | null
           cidade_ibge?: number | null
-          cep?: string | null
-          ficha_drive_id?: string | null
-          observacao?: string | null
-          pagamento_observacao?: string | null
           como_conheceu?: string | null
           consentimento_marketing_em?: string | null
           cpf?: string
@@ -128,22 +125,32 @@ export type Database = {
           email?: string | null
           escolaridade?: string | null
           extras?: NonNullable<Json>
+          ficha_drive_id?: string | null
           foto_drive_id?: string | null
           genero?: string | null
           id?: string
+          indicado_por_id?: string | null
           interesse_outro_curso?: string | null
           matricula_numero?: never
           nascimento?: string
+          nome?: string
+          observacao?: string | null
           origem_detalhe_id?: string | null
           origem_id?: string | null
           origem_indicacao?: string | null
-          indicado_por_id?: string | null
-          nome?: string
+          pagamento_observacao?: string | null
           pasta_status?: Database["public"]["Enums"]["pasta_status"]
           telefone?: string | null
           uf?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "alunos_indicado_por_id_fkey"
+            columns: ["indicado_por_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "alunos_origem_detalhe_fkey"
             columns: ["origem_detalhe_id", "origem_id"]
@@ -158,13 +165,7 @@ export type Database = {
             referencedRelation: "origens"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "alunos_indicado_por_id_fkey"
-            columns: ["indicado_por_id"]
-            isOneToOne: false
-            referencedRelation: "alunos"
-            referencedColumns: ["id"]
-          },]
+        ]
       }
       atividades: {
         Row: {
@@ -211,11 +212,12 @@ export type Database = {
           ok: boolean
           origem: string
         }
+        ComputedFields: never
         Insert: {
           arquivo_id?: string | null
           criado_em?: string
           erro?: string | null
-          id?: number
+          id?: never
           linhas?: number | null
           nome?: string | null
           ok: boolean
@@ -225,11 +227,30 @@ export type Database = {
           arquivo_id?: string | null
           criado_em?: string
           erro?: string | null
-          id?: number
+          id?: never
           linhas?: number | null
           nome?: string | null
           ok?: boolean
           origem?: string
+        }
+        Relationships: []
+      }
+      categorias_despesa: {
+        Row: {
+          aquisicao: boolean
+          id: string
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          aquisicao?: boolean
+          id?: string
+          nome: string
+        }
+        Update: {
+          aquisicao?: boolean
+          id?: string
+          nome?: string
         }
         Relationships: []
       }
@@ -257,6 +278,149 @@ export type Database = {
           nome?: string
         }
         Relationships: []
+      }
+      despesas: {
+        Row: {
+          atualizado_em: string
+          categoria_id: string
+          comprovante_path: string | null
+          criado_em: string
+          criado_por: string | null
+          descricao: string
+          fixa_id: string | null
+          id: string
+          observacao: string | null
+          pago_em: string | null
+          polo_id: string | null
+          valor: number
+          valor_previsto: number
+          vencimento: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          categoria_id: string
+          comprovante_path?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          descricao: string
+          fixa_id?: string | null
+          id?: string
+          observacao?: string | null
+          pago_em?: string | null
+          polo_id?: string | null
+          valor: number
+          valor_previsto: number
+          vencimento: string
+        }
+        Update: {
+          atualizado_em?: string
+          categoria_id?: string
+          comprovante_path?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          descricao?: string
+          fixa_id?: string | null
+          id?: string
+          observacao?: string | null
+          pago_em?: string | null
+          polo_id?: string | null
+          valor?: number
+          valor_previsto?: number
+          vencimento?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "despesas_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "categorias_despesa"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_fixa_id_fkey"
+            columns: ["fixa_id"]
+            isOneToOne: false
+            referencedRelation: "despesas_fixas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_polo_id_fkey"
+            columns: ["polo_id"]
+            isOneToOne: false
+            referencedRelation: "polos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      despesas_fixas: {
+        Row: {
+          ativa: boolean
+          categoria_id: string
+          criado_em: string
+          criado_por: string | null
+          descricao: string
+          dia: number
+          gerado_ate: string
+          id: string
+          polo_id: string | null
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativa?: boolean
+          categoria_id: string
+          criado_em?: string
+          criado_por?: string | null
+          descricao: string
+          dia: number
+          gerado_ate: string
+          id?: string
+          polo_id?: string | null
+          valor: number
+        }
+        Update: {
+          ativa?: boolean
+          categoria_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          descricao?: string
+          dia?: number
+          gerado_ate?: string
+          id?: string
+          polo_id?: string | null
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "despesas_fixas_categoria_id_fkey"
+            columns: ["categoria_id"]
+            isOneToOne: false
+            referencedRelation: "categorias_despesa"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_fixas_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_fixas_polo_id_fkey"
+            columns: ["polo_id"]
+            isOneToOne: false
+            referencedRelation: "polos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       documentos: {
         Row: {
@@ -320,22 +484,23 @@ export type Database = {
       }
       ex_alunos_contatos: {
         Row: {
-          id: number
           aluno_id: string
-          contatado_por: string
           contatado_em: string
+          contatado_por: string
+          id: number
         }
+        ComputedFields: never
         Insert: {
-          id?: never
           aluno_id: string
-          contatado_por?: string
           contatado_em?: string
+          contatado_por?: string
+          id?: never
         }
         Update: {
-          id?: never
           aluno_id?: string
-          contatado_por?: string
           contatado_em?: string
+          contatado_por?: string
+          id?: never
         }
         Relationships: [
           {
@@ -355,30 +520,110 @@ export type Database = {
         ]
       }
       exigencia_cursos: {
-        Row: { curso_id: string; exigencia_id: string; id: string }
+        Row: {
+          curso_id: string
+          exigencia_id: string
+          id: string
+        }
         ComputedFields: never
-        Insert: { curso_id: string; exigencia_id: string; id?: string }
-        Update: { curso_id?: string; exigencia_id?: string; id?: string }
+        Insert: {
+          curso_id: string
+          exigencia_id: string
+          id?: string
+        }
+        Update: {
+          curso_id?: string
+          exigencia_id?: string
+          id?: string
+        }
         Relationships: [
-          { foreignKeyName: "exigencia_cursos_curso_id_fkey"; columns: ["curso_id"]; isOneToOne: false; referencedRelation: "cursos"; referencedColumns: ["id"] },
-          { foreignKeyName: "exigencia_cursos_exigencia_id_fkey"; columns: ["exigencia_id"]; isOneToOne: false; referencedRelation: "exigencias"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "exigencia_cursos_curso_id_fkey"
+            columns: ["curso_id"]
+            isOneToOne: false
+            referencedRelation: "cursos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exigencia_cursos_exigencia_id_fkey"
+            columns: ["exigencia_id"]
+            isOneToOne: false
+            referencedRelation: "exigencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exigencia_cursos_exigencia_id_fkey"
+            columns: ["exigencia_id"]
+            isOneToOne: false
+            referencedRelation: "pendencias"
+            referencedColumns: ["exigencia_id"]
+          },
         ]
       }
       exigencia_documentos: {
-        Row: { exigencia_id: string; id: string; tipo_id: string }
+        Row: {
+          exigencia_id: string
+          id: string
+          tipo_id: string
+        }
         ComputedFields: never
-        Insert: { exigencia_id: string; id?: string; tipo_id: string }
-        Update: { exigencia_id?: string; id?: string; tipo_id?: string }
+        Insert: {
+          exigencia_id: string
+          id?: string
+          tipo_id: string
+        }
+        Update: {
+          exigencia_id?: string
+          id?: string
+          tipo_id?: string
+        }
         Relationships: [
-          { foreignKeyName: "exigencia_documentos_exigencia_id_fkey"; columns: ["exigencia_id"]; isOneToOne: false; referencedRelation: "exigencias"; referencedColumns: ["id"] },
-          { foreignKeyName: "exigencia_documentos_tipo_id_fkey"; columns: ["tipo_id"]; isOneToOne: false; referencedRelation: "tipos_documento"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "exigencia_documentos_exigencia_id_fkey"
+            columns: ["exigencia_id"]
+            isOneToOne: false
+            referencedRelation: "exigencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exigencia_documentos_exigencia_id_fkey"
+            columns: ["exigencia_id"]
+            isOneToOne: false
+            referencedRelation: "pendencias"
+            referencedColumns: ["exigencia_id"]
+          },
+          {
+            foreignKeyName: "exigencia_documentos_tipo_id_fkey"
+            columns: ["tipo_id"]
+            isOneToOne: false
+            referencedRelation: "tipos_documento"
+            referencedColumns: ["id"]
+          },
         ]
       }
       exigencias: {
-        Row: { ativo: boolean; criado_em: string; id: string; nome: string; todos_cursos: boolean }
+        Row: {
+          ativo: boolean
+          criado_em: string
+          id: string
+          nome: string
+          todos_cursos: boolean
+        }
         ComputedFields: never
-        Insert: { ativo?: boolean; criado_em?: string; id?: string; nome: string; todos_cursos?: boolean }
-        Update: { ativo?: boolean; criado_em?: string; id?: string; nome?: string; todos_cursos?: boolean }
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          id?: string
+          nome: string
+          todos_cursos?: boolean
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          id?: string
+          nome?: string
+          todos_cursos?: boolean
+        }
         Relationships: []
       }
       fotos_entrega: {
@@ -418,15 +663,50 @@ export type Database = {
             referencedRelation: "alunos"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "fotos_entrega_matricula_id_aluno_id_fkey"
+            columns: ["matricula_id", "aluno_id"]
+            isOneToOne: false
+            referencedRelation: "matriculas"
+            referencedColumns: ["id", "aluno_id"]
+          },
+          {
+            foreignKeyName: "fotos_entrega_matricula_id_aluno_id_fkey"
+            columns: ["matricula_id", "aluno_id"]
+            isOneToOne: false
+            referencedRelation: "pendencias"
+            referencedColumns: ["matricula_id", "aluno_id"]
+          },
         ]
       }
       habilitacoes: {
-        Row: { ativo: boolean; curso_id: string; id: string; nome: string }
+        Row: {
+          ativo: boolean
+          curso_id: string
+          id: string
+          nome: string
+        }
         ComputedFields: never
-        Insert: { ativo?: boolean; curso_id: string; id?: string; nome: string }
-        Update: { ativo?: boolean; curso_id?: string; id?: string; nome?: string }
+        Insert: {
+          ativo?: boolean
+          curso_id: string
+          id?: string
+          nome: string
+        }
+        Update: {
+          ativo?: boolean
+          curso_id?: string
+          id?: string
+          nome?: string
+        }
         Relationships: [
-          { foreignKeyName: "habilitacoes_curso_id_fkey"; columns: ["curso_id"]; isOneToOne: false; referencedRelation: "cursos"; referencedColumns: ["id"] },
+          {
+            foreignKeyName: "habilitacoes_curso_id_fkey"
+            columns: ["curso_id"]
+            isOneToOne: false
+            referencedRelation: "cursos"
+            referencedColumns: ["id"]
+          },
         ]
       }
       historico: {
@@ -498,55 +778,56 @@ export type Database = {
       }
       interessados: {
         Row: {
-          id: string
-          nome: string
-          telefone: string | null
-          curso_id: string | null
-          origem_id: string | null
-          vendedor_id: string | null
-          observacao: string | null
-          retorno_em: string | null
-          situacao: "novo" | "conversa" | "matriculou" | "desistiu"
-          motivo: string | null
           aluno_id: string | null
-          ex_aluno_id: string | null
-          criado_por: string | null
-          criado_em: string
           atualizado_em: string
-        }
-        Insert: {
-          id?: string
+          criado_em: string
+          criado_por: string | null
+          curso_id: string | null
+          ex_aluno_id: string | null
+          id: string
+          motivo: string | null
           nome: string
-          telefone?: string | null
-          curso_id?: string | null
-          origem_id?: string | null
-          vendedor_id?: string | null
-          observacao?: string | null
-          retorno_em?: string | null
-          situacao?: "novo" | "conversa" | "matriculou" | "desistiu"
-          motivo?: string | null
+          observacao: string | null
+          origem_id: string | null
+          retorno_em: string | null
+          situacao: string
+          telefone: string | null
+          vendedor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
           aluno_id?: string | null
-          ex_aluno_id?: string | null
-          criado_por?: string | null
-          criado_em?: string
           atualizado_em?: string
+          criado_em?: string
+          criado_por?: string | null
+          curso_id?: string | null
+          ex_aluno_id?: string | null
+          id?: string
+          motivo?: string | null
+          nome: string
+          observacao?: string | null
+          origem_id?: string | null
+          retorno_em?: string | null
+          situacao?: string
+          telefone?: string | null
+          vendedor_id?: string | null
         }
         Update: {
-          id?: string
-          nome?: string
-          telefone?: string | null
-          curso_id?: string | null
-          origem_id?: string | null
-          vendedor_id?: string | null
-          observacao?: string | null
-          retorno_em?: string | null
-          situacao?: "novo" | "conversa" | "matriculou" | "desistiu"
-          motivo?: string | null
           aluno_id?: string | null
-          ex_aluno_id?: string | null
-          criado_por?: string | null
-          criado_em?: string
           atualizado_em?: string
+          criado_em?: string
+          criado_por?: string | null
+          curso_id?: string | null
+          ex_aluno_id?: string | null
+          id?: string
+          motivo?: string | null
+          nome?: string
+          observacao?: string | null
+          origem_id?: string | null
+          retorno_em?: string | null
+          situacao?: string
+          telefone?: string | null
+          vendedor_id?: string | null
         }
         Relationships: [
           {
@@ -557,10 +838,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "interessados_ex_aluno_id_fkey"
-            columns: ["ex_aluno_id"]
+            foreignKeyName: "interessados_criado_por_fkey"
+            columns: ["criado_por"]
             isOneToOne: false
-            referencedRelation: "alunos"
+            referencedRelation: "perfis"
             referencedColumns: ["id"]
           },
           {
@@ -568,6 +849,13 @@ export type Database = {
             columns: ["curso_id"]
             isOneToOne: false
             referencedRelation: "cursos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_ex_aluno_id_fkey"
+            columns: ["ex_aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
             referencedColumns: ["id"]
           },
           {
@@ -584,13 +872,6 @@ export type Database = {
             referencedRelation: "vendedores"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "interessados_criado_por_fkey"
-            columns: ["criado_por"]
-            isOneToOne: false
-            referencedRelation: "perfis"
-            referencedColumns: ["id"]
-          },
         ]
       }
       lembretes: {
@@ -604,6 +885,7 @@ export type Database = {
           id: string
           texto: string
         }
+        ComputedFields: never
         Insert: {
           aluno_id?: string | null
           criado_em?: string
@@ -658,30 +940,30 @@ export type Database = {
           certificado_chegou_em: string | null
           certificado_solicitado_em: string | null
           curso_id: string
-          habilitacao_id: string | null
           data_conclusao: string | null
           data_inicio: string
+          data_prova: string | null
           data_retirada_certificado: string | null
           forma_pagamento: Database["public"]["Enums"]["forma_pagamento"] | null
+          habilitacao_id: string | null
           id: string
           instituicao_certificadora: string | null
           instituicao_id: string | null
           liberacao_login: string | null
           nivelamento: boolean
           periodo_plataforma_meses: number | null
+          plataforma_email: string | null
+          plataforma_senha_cifrada: string | null
           polo_id: string | null
           prazo_max_conclusao: string | null
           prazo_min_conclusao: string | null
           preco: number | null
-          provas: Database["public"]["Enums"]["modalidade_prova"] | null
           prova_unica: boolean
-          data_prova: string | null
+          provas: Database["public"]["Enums"]["modalidade_prova"] | null
           retirada_agendada: string | null
           status: Database["public"]["Enums"]["matricula_status"]
           vendedor: string | null
           vendedor_id: string | null
-          plataforma_email: string | null
-          plataforma_senha_cifrada: string | null
         }
         ComputedFields: never
         Insert: {
@@ -693,32 +975,32 @@ export type Database = {
           certificado_chegou_em?: string | null
           certificado_solicitado_em?: string | null
           curso_id: string
-          habilitacao_id?: string | null
           data_conclusao?: string | null
           data_inicio?: string
+          data_prova?: string | null
           data_retirada_certificado?: string | null
           forma_pagamento?:
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
+          habilitacao_id?: string | null
           id?: string
           instituicao_certificadora?: string | null
           instituicao_id?: string | null
           liberacao_login?: string | null
           nivelamento?: boolean
           periodo_plataforma_meses?: number | null
+          plataforma_email?: string | null
+          plataforma_senha_cifrada?: string | null
           polo_id?: string | null
           prazo_max_conclusao?: string | null
           prazo_min_conclusao?: string | null
           preco?: number | null
-          provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           prova_unica?: boolean
-          data_prova?: string | null
+          provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           retirada_agendada?: string | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
           vendedor_id?: string | null
-          plataforma_email?: string | null
-          plataforma_senha_cifrada?: string | null
         }
         Update: {
           aluno_id?: string
@@ -729,41 +1011,34 @@ export type Database = {
           certificado_chegou_em?: string | null
           certificado_solicitado_em?: string | null
           curso_id?: string
-          habilitacao_id?: string | null
           data_conclusao?: string | null
           data_inicio?: string
+          data_prova?: string | null
           data_retirada_certificado?: string | null
           forma_pagamento?:
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
+          habilitacao_id?: string | null
           id?: string
           instituicao_certificadora?: string | null
           instituicao_id?: string | null
           liberacao_login?: string | null
           nivelamento?: boolean
           periodo_plataforma_meses?: number | null
+          plataforma_email?: string | null
+          plataforma_senha_cifrada?: string | null
           polo_id?: string | null
           prazo_max_conclusao?: string | null
           prazo_min_conclusao?: string | null
           preco?: number | null
-          provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           prova_unica?: boolean
-          data_prova?: string | null
+          provas?: Database["public"]["Enums"]["modalidade_prova"] | null
           retirada_agendada?: string | null
           status?: Database["public"]["Enums"]["matricula_status"]
           vendedor?: string | null
           vendedor_id?: string | null
-          plataforma_email?: string | null
-          plataforma_senha_cifrada?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "matriculas_habilitacao_fkey"
-            columns: ["habilitacao_id", "curso_id"]
-            isOneToOne: false
-            referencedRelation: "habilitacoes"
-            referencedColumns: ["id", "curso_id"]
-          },
           {
             foreignKeyName: "matriculas_aluno_id_fkey"
             columns: ["aluno_id"]
@@ -779,17 +1054,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "matriculas_habilitacao_fkey"
+            columns: ["habilitacao_id", "curso_id"]
+            isOneToOne: false
+            referencedRelation: "habilitacoes"
+            referencedColumns: ["id", "curso_id"]
+          },
+          {
             foreignKeyName: "matriculas_instituicao_id_fkey"
             columns: ["instituicao_id"]
             isOneToOne: false
             referencedRelation: "instituicoes_certificadoras"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matriculas_vendedor_id_fkey"
-            columns: ["vendedor_id"]
-            isOneToOne: false
-            referencedRelation: "vendedores"
             referencedColumns: ["id"]
           },
           {
@@ -799,13 +1074,41 @@ export type Database = {
             referencedRelation: "polos"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "matriculas_vendedor_id_fkey"
+            columns: ["vendedor_id"]
+            isOneToOne: false
+            referencedRelation: "vendedores"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notificacao_preferencias: {
-        Row: { ativo: boolean; tipo: string; usuario_id: string }
-        Insert: { ativo: boolean; tipo: string; usuario_id?: string }
-        Update: { ativo?: boolean; tipo?: string; usuario_id?: string }
-        Relationships: []
+        Row: {
+          ativo: boolean
+          tipo: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo: boolean
+          tipo: string
+          usuario_id?: string
+        }
+        Update: {
+          ativo?: boolean
+          tipo?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificacao_preferencias_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       origens: {
         Row: {
@@ -815,6 +1118,7 @@ export type Database = {
           pai_id: string | null
           pede_nome: boolean
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           id?: string
@@ -829,7 +1133,15 @@ export type Database = {
           pai_id?: string | null
           pede_nome?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "origens_pai_id_fkey"
+            columns: ["pai_id"]
+            isOneToOne: false
+            referencedRelation: "origens"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pagamentos: {
         Row: {
@@ -841,8 +1153,9 @@ export type Database = {
           parcelas: number
           primeiro_vencimento: string | null
           valor: number
+          montar_parcelas: undefined | null
         }
-        ComputedFields: never
+        ComputedFields: "montar_parcelas"
         Insert: {
           aluno_id: string
           cobranca?: string | null
@@ -863,7 +1176,70 @@ export type Database = {
           primeiro_vencimento?: string | null
           valor?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parcelas: {
+        Row: {
+          aluno_id: string
+          conferir: boolean
+          id: string
+          numero: number
+          pagamento_id: string
+          pago_em: string | null
+          taxa: number | null
+          valor: number
+          valor_liquido: number | null
+          vencimento: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aluno_id: string
+          conferir?: boolean
+          id?: string
+          numero: number
+          pagamento_id: string
+          pago_em?: string | null
+          taxa?: number | null
+          valor: number
+          valor_liquido?: never
+          vencimento?: string | null
+        }
+        Update: {
+          aluno_id?: string
+          conferir?: boolean
+          id?: string
+          numero?: number
+          pagamento_id?: string
+          pago_em?: string | null
+          taxa?: number | null
+          valor?: number
+          valor_liquido?: never
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parcelas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parcelas_pagamento_id_fkey"
+            columns: ["pagamento_id"]
+            isOneToOne: false
+            referencedRelation: "pagamentos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       perfis: {
         Row: {
@@ -895,49 +1271,50 @@ export type Database = {
       }
       plataformas: {
         Row: {
-          id: string
-          nome: string
-          link: string | null
-          email: string | null
-          senha_cifrada: string | null
+          atualizado_em: string
+          criado_em: string
+          criado_por: string | null
           dois_fatores: boolean
+          email: string | null
+          foto_path: string | null
+          id: string
+          link: string | null
+          nome: string
           observacao: string | null
+          senha_cifrada: string | null
           suporte_email: string | null
           suporte_whatsapp: string | null
-          foto_path: string | null
-          criado_por: string | null
-          criado_em: string
-          atualizado_em: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
-          nome: string
-          link?: string | null
-          email?: string | null
-          senha_cifrada?: string | null
+          atualizado_em?: string
+          criado_em?: string
+          criado_por?: string | null
           dois_fatores?: boolean
+          email?: string | null
+          foto_path?: string | null
+          id?: string
+          link?: string | null
+          nome: string
           observacao?: string | null
+          senha_cifrada?: string | null
           suporte_email?: string | null
           suporte_whatsapp?: string | null
-          foto_path?: string | null
-          criado_por?: string | null
-          criado_em?: string
-          atualizado_em?: string
         }
         Update: {
-          id?: string
-          nome?: string
-          link?: string | null
-          email?: string | null
-          senha_cifrada?: string | null
+          atualizado_em?: string
+          criado_em?: string
+          criado_por?: string | null
           dois_fatores?: boolean
+          email?: string | null
+          foto_path?: string | null
+          id?: string
+          link?: string | null
+          nome?: string
           observacao?: string | null
+          senha_cifrada?: string | null
           suporte_email?: string | null
           suporte_whatsapp?: string | null
-          foto_path?: string | null
-          criado_por?: string | null
-          criado_em?: string
-          atualizado_em?: string
         }
         Relationships: [
           {
@@ -980,6 +1357,7 @@ export type Database = {
           tipo: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           aparelhos?: number
           atrasados?: number | null
@@ -1023,6 +1401,7 @@ export type Database = {
           ultimo_envio_em: string | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           aparelho?: string | null
           auth: string
@@ -1055,33 +1434,34 @@ export type Database = {
       }
       relatorios: {
         Row: {
-          id: number
-          criado_em: string
-          mes: string
-          ok: boolean
           arquivo_id: string | null
-          nome: string | null
+          criado_em: string
           erro: string | null
+          id: number
+          mes: string
+          nome: string | null
+          ok: boolean
           origem: string
         }
+        ComputedFields: never
         Insert: {
-          id?: never
-          criado_em?: string
-          mes: string
-          ok: boolean
           arquivo_id?: string | null
-          nome?: string | null
+          criado_em?: string
           erro?: string | null
+          id?: never
+          mes: string
+          nome?: string | null
+          ok: boolean
           origem: string
         }
         Update: {
-          id?: never
-          criado_em?: string
-          mes?: string
-          ok?: boolean
           arquivo_id?: string | null
-          nome?: string | null
+          criado_em?: string
           erro?: string | null
+          id?: never
+          mes?: string
+          nome?: string | null
+          ok?: boolean
           origem?: string
         }
         Relationships: []
@@ -1100,6 +1480,7 @@ export type Database = {
           usuario_id: string
           whatsapp: boolean
         }
+        ComputedFields: never
         Insert: {
           aluno_id: string
           aviso_desde?: string | null
@@ -1135,6 +1516,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "tarefas_feitas_matricula_id_fkey"
+            columns: ["matricula_id"]
+            isOneToOne: false
+            referencedRelation: "matriculas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tarefas_feitas_matricula_id_fkey"
+            columns: ["matricula_id"]
+            isOneToOne: false
+            referencedRelation: "pendencias"
+            referencedColumns: ["matricula_id"]
+          },
+          {
             foreignKeyName: "tarefas_feitas_usuario_id_fkey"
             columns: ["usuario_id"]
             isOneToOne: false
@@ -1142,6 +1537,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      taxas_cartao: {
+        Row: {
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          parcelas: number
+          taxa: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          forma: Database["public"]["Enums"]["forma_pagamento"]
+          parcelas: number
+          taxa?: number | null
+        }
+        Update: {
+          forma?: Database["public"]["Enums"]["forma_pagamento"]
+          parcelas?: number
+          taxa?: number | null
+        }
+        Relationships: []
       }
       tipos_documento: {
         Row: {
@@ -1197,6 +1611,34 @@ export type Database = {
       }
     }
     Views: {
+      parcelas_lista: {
+        Row: {
+          aluno_id: string | null
+          forma: Database["public"]["Enums"]["forma_pagamento"] | null
+          id: string | null
+          matricula_numero: number | null
+          nome: string | null
+          numero: number | null
+          pago_em: string | null
+          situacao: string | null
+          taxa: number | null
+          telefone: string | null
+          total: number | null
+          valor: number | null
+          valor_liquido: number | null
+          vencimento: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "parcelas_aluno_id_fkey"
+            columns: ["aluno_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pendencias: {
         Row: {
           aluno_id: string | null
@@ -1218,20 +1660,55 @@ export type Database = {
     }
     Functions: {
       adicionar_matriculas: {
-        Args: { alvo: string; aluno: Json; matricula: Json; pagamentos: Json }
+        Args: { aluno: Json; alvo: string; matricula: Json; pagamentos: Json }
         Returns: string
+      }
+      cadastrar_aluno:
+        | { Args: { aluno: Json; matricula: Json }; Returns: string }
+        | {
+            Args: { aluno: Json; matricula: Json; pagamentos: Json }
+            Returns: string
+          }
+      definir_segredo_push: { Args: { valor: string }; Returns: undefined }
+      dia_no_mes: { Args: { dia: number; mes: string }; Returns: string }
+      excluir_aluno: { Args: { aluno: string; senha: string }; Returns: Json }
+      excluir_despesa: {
+        Args: { alvo: string; proximas?: boolean }
+        Returns: undefined
+      }
+      gerar_despesas_fixas: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      hoje_br: { Args: Record<PropertyKey, never>; Returns: string }
+      marcar_parcelas_pagas: {
+        Args: { em?: string; ids: string[] }
+        Returns: number
+      }
+      montar_parcelas: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["pagamentos"]["Row"],
+            Database["public"]["Tables"]["pagamentos"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
       }
       painel_dashboard: {
         Args: { ate?: string; de?: string; polo?: string }
         Returns: Json
       }
-      excluir_aluno: {
-        Args: { aluno: string; senha: string }
-        Returns: Json
+      resumo_financeiro: { Args: { mes: string }; Returns: Json }
+      salvar_despesa: {
+        Args: {
+          alvo?: string
+          dados: Json
+          proximas?: boolean
+          repetir?: boolean
+        }
+        Returns: string
       }
-      cadastrar_aluno:
-        | { Args: { aluno: Json; matricula: Json }; Returns: string }
-        | { Args: { aluno: Json; matricula: Json; pagamentos: Json }; Returns: string }
+      salvar_taxas_cartao: { Args: { taxas: Json }; Returns: undefined }
       usuario_ativo: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {

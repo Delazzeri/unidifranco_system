@@ -1,5 +1,6 @@
 "use server";
 
+import { contemPalavras, padraoIlike } from "@/lib/busca";
 import { createClient } from "@/lib/supabase/server";
 
 export type AlunoSugerido = { id: string; nome: string; matricula_numero: number };
@@ -12,10 +13,9 @@ export async function buscarQuemIndicou(busca: string, ignorarId?: string | null
   let consulta = supabase
     .from("alunos")
     .select("id, nome, matricula_numero")
-    .ilike("nome", `%${termo.split(" ").join("%")}%`)
-    .order("nome")
-    .limit(6);
+    .order("nome");
+  for (const palavra of termo.split(" ")) consulta = consulta.ilike("nome", padraoIlike(palavra));
   if (ignorarId && /^[0-9a-f-]{36}$/i.test(ignorarId)) consulta = consulta.neq("id", ignorarId);
   const { data } = await consulta;
-  return data ?? [];
+  return (data ?? []).filter((a) => contemPalavras(a.nome, termo)).slice(0, 6);
 }
