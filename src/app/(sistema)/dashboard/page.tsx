@@ -64,7 +64,7 @@ const plural = (n: number, um: string, varios: string) => `${n.toLocaleString("p
 async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const p = primeiro(sp.periodo);
-  const periodo: Periodo = p && p in PERIODOS ? (p as Periodo) : "12m";
+  const periodo: Periodo = p && p in PERIODOS ? (p as Periodo) : "tudo";
   const polo = primeiro(sp.polo);
 
   const supabase = await createClient();
@@ -80,7 +80,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
     const q = new URLSearchParams();
     const per = muda.periodo ?? periodo;
     const pl = "polo" in muda ? muda.polo : polo;
-    if (per !== "12m") q.set("periodo", per);
+    if (per !== "tudo") q.set("periodo", per);
     if (pl) q.set("polo", pl);
     const s = q.toString();
     return s ? `/dashboard?${s}` : "/dashboard";

@@ -477,6 +477,9 @@ PUSH_CRON_SEGREDO=
   largura, no máximo 6 no celular e 12 no computador.
   Dashboard, Ticket médio (31/12/2026): média só das matrículas com valor preenchido (as sem valor ficam fora); "por matrícula com valor"
   e, ao passar o mouse (no celular, tocar), quantas entraram na conta e quantas estão sem valor.
+  Dashboard abre em "Tudo" (31/12/2026; antes "Últimos 12 meses"); os outros períodos vão no endereço (`?periodo=`).
+  Barra do celular (31/12/2026): além do toque, segurar e arrastar o dedo para o lado leva o círculo junto (ícone da aba sob o dedo,
+  vibração leve no Android); ao soltar abre aquela tela (em "Mais", o painel).
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

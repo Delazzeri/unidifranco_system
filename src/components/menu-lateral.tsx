@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Avatar } from "@/components/avatar";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { sair } from "@/lib/auth/actions";
 import chapeu from "../../public/marca/chapeu.png";
@@ -270,13 +270,55 @@ const COLUNAS = NA_BARRA.length + 1;
 
 // Celular: barra branca flutuante (afastada das bordas e da área de gesto), só com ícones; o item ativo sobe num círculo encaixado num recorte da barra.
 // O último botão, "Mais", abre o painel com as outras telas e fica marcado quando uma delas está aberta.
+// Também dá para segurar a barra e arrastar o dedo para o lado: o círculo acompanha e, ao soltar, abre a tela daquela posição.
 export function BarraCelular({ pathname }: { pathname: string }) {
   const painel = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
   const [maisAberto, setMaisAberto] = useState(false);
   const alvo = hrefAtivo(pathname, TODOS);
   const maisAtivo = NO_MAIS.some((i) => i.href === alvo);
-  const ativo = maisAtivo ? NA_BARRA.length : NA_BARRA.findIndex((i) => i.href === alvo);
-  const x = `${((ativo < 0 ? 0 : ativo) + 0.5) * (100 / COLUNAS)}%`;
+  const ativoTela = maisAtivo ? NA_BARRA.length : NA_BARRA.findIndex((i) => i.href === alvo);
+
+  // Arrasto: dedo = posição do dedo na barra (0 a 1); destino = coluna escolhida ao soltar, até a tela nova abrir.
+  const [dedo, setDedo] = useState<number | null>(null);
+  const [destino, setDestino] = useState<number | null>(null);
+  const [telaVista, setTelaVista] = useState(pathname);
+  if (pathname !== telaVista) {
+    setTelaVista(pathname);
+    setDestino(null);
+  }
+  const toque = useRef<{ id: number; x0: number; arrastando: boolean } | null>(null);
+  const engoleClique = useRef(false);
+  const colunaDe = (fracao: number) => Math.min(COLUNAS - 1, Math.max(0, Math.floor(fracao * COLUNAS)));
+  const fracaoDo = (e: React.PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width;
+  };
+
+  const ativo = dedo !== null ? colunaDe(dedo) : (destino ?? ativoTela);
+  const meia = 0.5 / COLUNAS;
+  const x =
+    dedo !== null
+      ? `${Math.min(1 - meia, Math.max(meia, dedo)) * 100}%`
+      : `${((ativo < 0 ? 0 : ativo) + 0.5) * (100 / COLUNAS)}%`;
+  const iconeCirculo = ativo === NA_BARRA.length ? ICONE_MAIS : NA_BARRA[ativo]?.icone;
+
+  function soltar(e: React.PointerEvent<HTMLElement>) {
+    const t = toque.current;
+    toque.current = null;
+    if (!t || t.id !== e.pointerId || !t.arrastando) return;
+    engoleClique.current = true;
+    setTimeout(() => (engoleClique.current = false), 400);
+    const col = colunaDe(fracaoDo(e));
+    setDedo(null);
+    if (col === NA_BARRA.length) {
+      painel.current?.showModal();
+      setMaisAberto(true);
+    } else if (col !== ativoTela) {
+      setDestino(col);
+      router.push(NA_BARRA[col].href);
+    }
+  }
   const recorte = "radial-gradient(circle at var(--entalhe) 0, transparent 37px, #000 38px)";
   const estilo = {
     ...(ativo >= 0 ? { maskImage: recorte, WebkitMaskImage: recorte } : {}),
@@ -295,7 +337,41 @@ export function BarraCelular({ pathname }: { pathname: string }) {
 
   return (
     <>
-    <nav aria-label="Seções" className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)] md:hidden print:hidden" style={{ "--entalhe": x, transition: "--entalhe 300ms ease" } as CSSProperties}>
+    <nav
+      aria-label="Seções"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 touch-none drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)] select-none md:hidden print:hidden"
+      style={{ "--entalhe": x, transition: dedo !== null ? "none" : "--entalhe 300ms ease" } as CSSProperties}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        toque.current = { id: e.pointerId, x0: e.clientX, arrastando: false };
+      }}
+      onPointerMove={(e) => {
+        const t = toque.current;
+        if (!t || t.id !== e.pointerId) return;
+        if (!t.arrastando) {
+          if (Math.abs(e.clientX - t.x0) < 10) return;
+          t.arrastando = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        const f = fracaoDo(e);
+        // Vibra de leve ao passar para outra aba (Android; o iPhone não deixa).
+        if (dedo === null || colunaDe(f) !== colunaDe(dedo)) navigator.vibrate?.(8);
+        setDedo(f);
+      }}
+      onPointerUp={soltar}
+      onPointerCancel={() => {
+        toque.current = null;
+        setDedo(null);
+      }}
+      onClickCapture={(e) => {
+        // O dedo que arrastou não conta como toque no ícone onde parou.
+        if (engoleClique.current) {
+          engoleClique.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
       <div className="rounded-[1.75rem] bg-white" style={estilo}>
         <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${COLUNAS}, minmax(0, 1fr))` }}>
           {NA_BARRA.map((item, i) => (
@@ -324,9 +400,9 @@ export function BarraCelular({ pathname }: { pathname: string }) {
               painel.current?.showModal();
               setMaisAberto(true);
             }}
-            className={`flex flex-col items-center justify-center gap-1 text-[#9aa3b8] active:text-marinho ${maisAtivo ? "justify-end pb-2.5" : ""}`}
+            className={`flex flex-col items-center justify-center gap-1 text-[#9aa3b8] active:text-marinho ${ativo === NA_BARRA.length ? "justify-end pb-2.5" : ""}`}
           >
-            {maisAtivo ? (
+            {ativo === NA_BARRA.length ? (
               <span className="text-[11px] font-bold text-marinho">Mais</span>
             ) : (
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
@@ -343,7 +419,7 @@ export function BarraCelular({ pathname }: { pathname: string }) {
           style={{ left: "var(--entalhe)" }}
         >
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d={maisAtivo ? ICONE_MAIS : NA_BARRA[ativo].icone} />
+            <path d={iconeCirculo} />
           </svg>
         </span>
       )}
