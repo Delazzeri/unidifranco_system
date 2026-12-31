@@ -1,12 +1,12 @@
 // Balão ao passar o mouse (ou focar com o teclado). Fica alinhado à direita do ícone e só existe
 // na tela enquanto aparece, para não criar rolagem lateral.
-export function Dica({ texto, children, lado = "direita" }: { texto: string; children: React.ReactNode; lado?: "direita" | "centro" | "esquerda" }) {
+export function Dica({ texto, children, lado = "direita", abaixo = false }: { texto: string; children: React.ReactNode; lado?: "direita" | "centro" | "esquerda"; /** Para ícones no topo da página, onde o balão acima seria cortado. */ abaixo?: boolean }) {
   return (
     <span className="group/dica relative inline-flex">
       {children}
       <span
         role="tooltip"
-        className={`pointer-events-none absolute bottom-full z-30 mb-1.5 hidden rounded-md bg-tinta px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow group-focus-within/dica:block group-hover/dica:block ${
+        className={`pointer-events-none absolute z-30 hidden rounded-md bg-tinta px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow group-focus-within/dica:block group-hover/dica:block ${abaixo ? "top-full mt-1.5" : "bottom-full mb-1.5"} ${
           lado === "direita" ? "right-0" : lado === "esquerda" ? "left-0" : "left-1/2 -translate-x-1/2"
         }`}
       >

@@ -36,7 +36,7 @@ export function FiltroFinanceiro({ atual, mes }: { atual?: string; mes?: string 
           </Link>
         ))}
       </nav>
-      <Dica texto="Ajustes do financeiro">
+      <Dica texto="Ajustes do financeiro" abaixo>
         <Link
           href={comMes(AJUSTES)}
           aria-label="Ajustes do financeiro"
