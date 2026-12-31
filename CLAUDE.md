@@ -578,6 +578,9 @@ ASAAS_WEBHOOK_TOKEN=
   - Menos de 5 alunos novos, menos de 10 leads ou sem despesa paga: "Cedo para avaliar".
   - Pendente do usuário: valor e momento do repasse à instituição, para descontar do LTV.
 
+- Ajustes do financeiro, "Categorias de despesa" (31/12/2026, pedido do usuário): "+ Nova despesa" lança ali mesmo com só despesa (da lista ou
+  nome novo, que cria a categoria), valor, polo e "Traz alunos" (vale para a categoria inteira). Entra em Despesas como paga hoje.
+
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).

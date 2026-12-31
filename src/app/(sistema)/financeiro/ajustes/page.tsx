@@ -25,16 +25,17 @@ export default function Page() {
 
 async function Carregar() {
   const supabase = await createClient();
-  const [{ data: taxas }, { data: categorias }] = await Promise.all([
+  const [{ data: taxas }, { data: categorias }, { data: polos }] = await Promise.all([
     supabase.from("taxas_cartao").select("forma, parcelas, taxa").order("forma").order("parcelas"),
     supabase.from("categorias_despesa").select("id, nome, aquisicao").order("nome"),
+    supabase.from("polos").select("id, nome").order("nome"),
   ]);
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <Taxas taxas={taxas ?? []} />
       <div className="flex flex-col gap-4">
         <PainelAsaas ambiente={ambienteAsaas()} />
-        <Categorias categorias={categorias ?? []} />
+        <Categorias categorias={categorias ?? []} polos={polos ?? []} />
       </div>
     </div>
   );

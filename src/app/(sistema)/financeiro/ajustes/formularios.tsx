@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import { avisar } from "@/components/avisos-tela";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
-import { botaoPrimario, botaoSecundario, campo, painel, tituloPainel } from "@/components/estilos";
+import { botaoPrimario, botaoSecundario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import { formatarMoeda, lerMoeda } from "@/lib/formatos";
 import { valorLiquido } from "@/lib/financeiro";
-import { excluirCategoria, salvarCategoria, salvarTaxas } from "../actions";
+import { excluirCategoria, lancarDespesa, salvarCategoria, salvarTaxas } from "../actions";
 
 type Taxa = { forma: string; parcelas: number; taxa: number | null };
 
@@ -76,7 +76,7 @@ export function Taxas({ taxas }: { taxas: Taxa[] }) {
 
 type Categoria = { id: string; nome: string; aquisicao: boolean };
 
-export function Categorias({ categorias }: { categorias: Categoria[] }) {
+export function Categorias({ categorias, polos }: { categorias: Categoria[]; polos: { id: string; nome: string }[] }) {
   const [editando, setEditando] = useState<string | null>(null);
   const [ocupado, iniciar] = useTransition();
 
@@ -86,6 +86,11 @@ export function Categorias({ categorias }: { categorias: Categoria[] }) {
         <h2 className={tituloPainel}>Categorias de despesa</h2>
         <p className="text-suave">Marque “traz alunos” no que é gasto para conquistar aluno, como placas. Entra no custo por aluno, em Métricas.</p>
       </div>
+      {editando === "nova" ? (
+        <NovaDespesa categorias={categorias} polos={polos} fechar={() => setEditando(null)} />
+      ) : (
+        <button type="button" onClick={() => setEditando("nova")} className={`${botaoPrimario} self-start`}>+ Nova despesa</button>
+      )}
       <ul className="flex flex-col divide-y divide-[#eef1f6]">
         {categorias.map((c) =>
           editando === c.id ? (
@@ -126,16 +131,83 @@ export function Categorias({ categorias }: { categorias: Categoria[] }) {
           ),
         )}
       </ul>
-      {editando === "nova" ? (
-        <Editor pronto={() => setEditando(null)} cancelar={() => setEditando(null)} />
-      ) : (
-        <button type="button" onClick={() => setEditando("nova")} className={`${botaoSecundario} self-start`}>+ Nova categoria</button>
-      )}
     </section>
   );
 }
 
-function Editor({ inicial, pronto, cancelar }: { inicial?: Categoria; pronto: () => void; cancelar: () => void }) {
+function NovaDespesa({ categorias, polos, fechar }: { categorias: Categoria[]; polos: { id: string; nome: string }[]; fechar: () => void }) {
+  const [escolhida, setEscolhida] = useState("");
+  const [aquisicao, setAquisicao] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, iniciar] = useTransition();
+  const categoria = categorias.find((c) => c.id === escolhida);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        setErro(null);
+        iniciar(async () => {
+          const r = await lancarDespesa(fd);
+          if (r.erro) return setErro(r.erro);
+          avisar("Despesa adicionada");
+          fechar();
+        });
+      }}
+      className="grid gap-3 rounded-xl border border-[#eef1f6] p-4 sm:grid-cols-2"
+    >
+      <label className={`${rotulo} sm:col-span-2`}>
+        Despesa
+        <select
+          name="categoria_id"
+          required
+          autoFocus
+          value={escolhida}
+          onChange={(e) => {
+            setEscolhida(e.target.value);
+            setAquisicao(categorias.find((c) => c.id === e.target.value)?.aquisicao ?? false);
+          }}
+          className={campo}
+        >
+          <option value="" disabled>Escolha</option>
+          {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+          <option value="nova">Outra (escrever o nome)</option>
+        </select>
+      </label>
+      {escolhida === "nova" && (
+        <label className={`${rotulo} sm:col-span-2`}>
+          Nome
+          <input name="nome" required minLength={2} maxLength={60} autoComplete="off" className={campo} />
+        </label>
+      )}
+      <label className={rotulo}>
+        Valor (R$)
+        <input name="valor" required inputMode="decimal" placeholder="0,00" autoComplete="off" className={campo} />
+      </label>
+      <label className={rotulo}>
+        Polo
+        <select name="polo_id" defaultValue="" className={campo}>
+          <option value="">Geral</option>
+          {polos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 font-semibold text-[#33405f] sm:col-span-2">
+        <input type="checkbox" name="aquisicao" checked={aquisicao} onChange={(e) => setAquisicao(e.target.checked)} className="h-5 w-5 accent-marinho" /> Traz alunos
+      </label>
+      {categoria && categoria.aquisicao !== aquisicao && (
+        <p className="text-sm text-suave sm:col-span-2">Essa mudança vale para todas as despesas de “{categoria.nome}”, também as antigas.</p>
+      )}
+      <p className="text-sm text-suave sm:col-span-2">Entra em Despesas como paga hoje.</p>
+      {erro && <p role="alert" className="font-semibold text-perigo sm:col-span-2">{erro}</p>}
+      <div className="flex justify-end gap-2 sm:col-span-2">
+        <button type="button" onClick={fechar} className={botaoSecundario}>Cancelar</button>
+        <button type="submit" disabled={salvando} className={botaoPrimario}>{salvando ? "Salvando…" : "Salvar"}</button>
+      </div>
+    </form>
+  );
+}
+
+function Editor({ inicial, pronto, cancelar }: { inicial: Categoria; pronto: () => void; cancelar: () => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
   return (
@@ -144,7 +216,7 @@ function Editor({ inicial, pronto, cancelar }: { inicial?: Categoria; pronto: ()
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         iniciar(async () => {
-          const r = await salvarCategoria(inicial?.id ?? null, String(fd.get("nome") ?? ""), fd.get("aquisicao") === "on");
+          const r = await salvarCategoria(inicial.id, String(fd.get("nome") ?? ""), fd.get("aquisicao") === "on");
           if (r.erro) return setErro(r.erro);
           avisar("Salvo");
           pronto();
@@ -152,9 +224,9 @@ function Editor({ inicial, pronto, cancelar }: { inicial?: Categoria; pronto: ()
       }}
       className="flex flex-wrap items-center gap-3"
     >
-      <input name="nome" required minLength={2} maxLength={60} defaultValue={inicial?.nome} aria-label="Nome da categoria" autoFocus autoComplete="off" className={`${campo} flex-1 basis-40`} />
+      <input name="nome" required minLength={2} maxLength={60} defaultValue={inicial.nome} aria-label="Nome da categoria" autoFocus autoComplete="off" className={`${campo} flex-1 basis-40`} />
       <label className="flex items-center gap-2 font-semibold text-[#33405f]">
-        <input type="checkbox" name="aquisicao" defaultChecked={inicial?.aquisicao} className="h-5 w-5 accent-marinho" /> Traz alunos
+        <input type="checkbox" name="aquisicao" defaultChecked={inicial.aquisicao} className="h-5 w-5 accent-marinho" /> Traz alunos
       </label>
       <button type="submit" disabled={salvando} className={botaoPrimario}>Salvar</button>
       <button type="button" onClick={cancelar} className={botaoSecundario}>Cancelar</button>
