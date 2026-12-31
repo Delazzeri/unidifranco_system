@@ -5,7 +5,7 @@ import { obterPerfil } from "@/lib/auth/sessao";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/formatos";
 import { carregarExigencias } from "@/lib/exigencias";
-import { ABERTAS, ETAPAS, MENSAGENS, cobranca, conversaoDoMes, etapaAberta, type ChaveMensagem, type Etapa } from "@/lib/leads";
+import { ABERTAS, ETAPAS, MENSAGENS, cobranca, etapaAberta, type ChaveMensagem, type Etapa } from "@/lib/leads";
 import { painel, tituloPagina } from "@/components/estilos";
 import { EsqueletoLista } from "@/components/esqueleto";
 import { FiltrosCelular } from "@/components/filtros-celular";
@@ -113,7 +113,6 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
   const filtro = (id: string) => (l: Lead) => (id === "todos" ? true : id === "abertos" ? etapaAberta(l.situacao) : l.situacao === id);
   const contagem = Object.fromEntries(VER.map((v) => [v.id, todos.filter(filtro(v.id)).length]));
   const href = (id: string) => (id === "abertos" ? "/leads?modo=lista" : `/leads?ver=${id}`);
-  const conversao = conversaoDoMes(todos, hoje.slice(0, 7));
 
   const porMotivo = new Map<string, number>();
   if (ver === "desistiu") for (const l of todos) if (l.situacao === "desistiu") porMotivo.set(l.motivoNome ?? "Sem motivo", (porMotivo.get(l.motivoNome ?? "Sem motivo") ?? 0) + 1);
@@ -131,27 +130,6 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <p className="text-[15px]">
-          {conversao.porcento === null ? (
-            <span className="text-suave">Nenhum lead novo neste mês ainda.</span>
-          ) : (
-            <>
-              <b className="font-titulo text-xl text-marinho">{conversao.porcento}%</b> dos leads deste mês se matricularam{" "}
-              <span className="text-suave">({conversao.matricularam} de {conversao.total})</span>
-            </>
-          )}
-        </p>
-        <nav aria-label="Modo de ver" className="hidden rounded-full bg-white p-1 md:flex">
-          <Link href="/leads" aria-current={quadro ? "page" : undefined} className={`rounded-full px-4 py-1 text-sm font-semibold ${quadro ? "bg-marinho text-white" : "text-tinta hover:bg-azul-claro"}`}>
-            Quadro
-          </Link>
-          <Link href="/leads?modo=lista" aria-current={quadro ? undefined : "page"} className={`rounded-full px-4 py-1 text-sm font-semibold ${quadro ? "text-tinta hover:bg-azul-claro" : "bg-marinho text-white"}`}>
-            Lista
-          </Link>
-        </nav>
-      </div>
-
       {!quadro && (
         <nav aria-label="Etapa" className="hidden flex-wrap gap-2 md:flex">
           {VER.map((v) => (

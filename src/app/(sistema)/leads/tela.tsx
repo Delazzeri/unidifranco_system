@@ -73,10 +73,18 @@ export function TelaLeads({ leads: doServidor, ver, quadro, hoje, abrir, opcoes 
 
   return (
     <>
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <button type="button" onClick={() => setAberta({ tipo: "novo" })} className={botaoPrimario}>
           <span aria-hidden="true" className="text-xl leading-none">+</span> Novo lead
         </button>
+        <nav aria-label="Modo de ver" className="hidden rounded-full bg-white p-1 md:flex">
+          <Link href="/leads" aria-current={quadro ? "page" : undefined} className={`rounded-full px-4 py-1 text-sm font-semibold ${quadro ? "bg-marinho text-white" : "text-tinta hover:bg-azul-claro"}`}>
+            Quadro
+          </Link>
+          <Link href="/leads?modo=lista" aria-current={quadro ? undefined : "page"} className={`rounded-full px-4 py-1 text-sm font-semibold ${quadro ? "text-tinta hover:bg-azul-claro" : "bg-marinho text-white"}`}>
+            Lista
+          </Link>
+        </nav>
       </div>
       {erro && (
         <p role="alert" className="font-semibold text-perigo">
@@ -162,12 +170,12 @@ function BotoesDoLead({ lead: l, mensagens }: { lead: Lead; mensagens: (id: stri
   );
 }
 
-// Quadro do computador: uma coluna por etapa; Matriculou e Desistiu mostram só o mês, com link para todos. Arrastar muda a etapa; em "Matriculou" abre o cadastro do aluno e em
+// Quadro do computador: uma coluna por etapa; Matriculou e Desistiu mostram os últimos, com link para todos. Arrastar muda a etapa; em "Matriculou" abre o cadastro do aluno e em
 // "Desistiu" pede o motivo. Sem mouse, a etapa também muda dentro do lead.
+const ULTIMOS = 10;
+
 function Quadro({ leads, hoje, mudar, abrir, mensagens }: { leads: Lead[]; hoje: string; mudar: (id: string, e: Etapa) => void } & Acoes) {
   const [sobre, setSobre] = useState<Etapa | null>(null);
-  const mes = hoje.slice(0, 7);
-  const doMes = (l: Lead) => new Date(l.etapaEm).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7) === mes;
 
   const alvo = (etapa: Etapa) => ({
     onDragOver: (e: React.DragEvent) => {
@@ -191,32 +199,29 @@ function Quadro({ leads, hoje, mudar, abrir, mensagens }: { leads: Lead[]; hoje:
         <div className="grid min-w-[62rem] grid-cols-5 items-start gap-3">
           {([...ABERTAS, "matriculou", "desistiu"] as Etapa[]).map((etapa) => {
             const todos = leads.filter((l) => l.situacao === etapa);
-            const daColuna = etapaAberta(etapa) ? todos : todos.filter(doMes);
+            const daColuna = etapaAberta(etapa) ? todos : todos.slice(0, ULTIMOS);
             return (
-              <section
-                key={etapa}
-                aria-label={ETAPAS[etapa].rotulo}
-                {...alvo(etapa)}
-                className={`flex min-h-72 flex-col gap-2 rounded-2xl p-2.5 ${sobre === etapa ? "bg-azul-claro ring-2 ring-azul" : "bg-[#dde5f1]"}`}
-              >
-                <h2 className="flex items-center justify-between gap-2 px-1.5 py-1 text-[15px] font-bold">
-                  <span className="truncate">{ETAPAS[etapa].rotulo}</span>
-                  <span className="rounded-full bg-white px-2.5 text-sm text-marinho">{daColuna.length}</span>
-                </h2>
-                {!etapaAberta(etapa) && (
-                  <p className="flex justify-between gap-2 px-1.5 text-xs text-suave">
-                    Neste mês
-                    {todos.length > 0 && (
-                      <Link href={`/leads?ver=${etapa}`} className="font-semibold text-azul hover:underline">
-                        Ver todos ({todos.length})
-                      </Link>
-                    )}
-                  </p>
-                )}
-                {daColuna.map((l) => (
-                  <Cartao key={l.id} lead={l} hoje={hoje} abrir={abrir} mensagens={mensagens} />
-                ))}
-              </section>
+              <div key={etapa} className="flex flex-col gap-1.5">
+                <span aria-hidden="true" className={`h-1.5 rounded-full ${ETAPAS[etapa].linha}`} />
+                <section
+                  aria-label={ETAPAS[etapa].rotulo}
+                  {...alvo(etapa)}
+                  className={`flex min-h-72 flex-col gap-2 rounded-2xl p-2.5 ${sobre === etapa ? "bg-azul-claro ring-2 ring-azul" : "bg-[#dde5f1]"}`}
+                >
+                  <h2 className="flex items-center justify-between gap-2 px-1.5 py-1 text-[15px] font-bold">
+                    <span className="truncate">{ETAPAS[etapa].rotulo}</span>
+                    <span className="rounded-full bg-white px-2.5 text-sm text-marinho">{todos.length}</span>
+                  </h2>
+                  {daColuna.map((l) => (
+                    <Cartao key={l.id} lead={l} hoje={hoje} abrir={abrir} mensagens={mensagens} />
+                  ))}
+                  {todos.length > daColuna.length && (
+                    <Link href={`/leads?ver=${etapa}`} className="px-1.5 py-1 text-sm font-semibold text-azul hover:underline">
+                      Ver todos
+                    </Link>
+                  )}
+                </section>
+              </div>
             );
           })}
         </div>

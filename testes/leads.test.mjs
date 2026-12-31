@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cobranca, conversaoDoMes, montarMensagem, variaveisDesconhecidas } from "../src/lib/leads.ts";
+import { cobranca, montarMensagem, variaveisDesconhecidas } from "../src/lib/leads.ts";
 
 // Os textos de verdade: os que a migration grava.
 const sql = readFileSync(new URL("../supabase/migrations/20261231200000_leads_crm.sql", import.meta.url), "utf8");
@@ -40,12 +40,3 @@ test("cobrança: data marcada vale mais; novo em 1 dia, parado em 3; fechado nã
   assert.equal(cobranca({ situacao: "desistiu", retorno: null, ultimoContato }), null);
 });
 
-test("conversão: só os leads que entraram no mês", () => {
-  const leads = [
-    { criadoEm: "2027-01-05T12:00:00Z", situacao: "matriculou" },
-    { criadoEm: "2027-01-06T12:00:00Z", situacao: "novo" },
-    { criadoEm: "2026-12-06T12:00:00Z", situacao: "matriculou" },
-  ];
-  assert.deepEqual(conversaoDoMes(leads, "2027-01"), { total: 2, matricularam: 1, porcento: 50 });
-  assert.equal(conversaoDoMes(leads, "2027-02").porcento, null);
-});

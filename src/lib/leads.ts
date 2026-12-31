@@ -5,12 +5,12 @@ export const ABERTAS = ["novo", "conversa", "proposta"] as const;
 export type EtapaAberta = (typeof ABERTAS)[number];
 export type Etapa = EtapaAberta | "matriculou" | "desistiu";
 
-export const ETAPAS: Record<Etapa, { rotulo: string; cor: string }> = {
-  novo: { rotulo: "Novo", cor: "bg-azul-claro text-azul" },
-  conversa: { rotulo: "Em conversa", cor: "bg-alerta-claro text-alerta" },
-  proposta: { rotulo: "Proposta enviada", cor: "bg-[#f0eaf8] text-[#5b2a8c]" },
-  matriculou: { rotulo: "Matriculou", cor: "bg-sucesso-claro text-sucesso" },
-  desistiu: { rotulo: "Desistiu", cor: "bg-fundo text-suave" },
+export const ETAPAS: Record<Etapa, { rotulo: string; cor: string; linha: string }> = {
+  novo: { rotulo: "Novo", cor: "bg-azul-claro text-azul", linha: "bg-azul" },
+  conversa: { rotulo: "Em conversa", cor: "bg-alerta-claro text-alerta", linha: "bg-[#e0a100]" },
+  proposta: { rotulo: "Proposta enviada", cor: "bg-[#f0eaf8] text-[#5b2a8c]", linha: "bg-[#7b45b5]" },
+  matriculou: { rotulo: "Matriculou", cor: "bg-sucesso-claro text-sucesso", linha: "bg-sucesso" },
+  desistiu: { rotulo: "Desistiu", cor: "bg-perigo-claro text-perigo", linha: "bg-perigo" },
 };
 
 export function etapaAberta(e: string): e is EtapaAberta {
@@ -34,13 +34,6 @@ export function cobranca(l: { situacao: string; retorno: string | null; ultimoCo
   if (l.retorno) return { desde: l.retorno, motivo: "marcado" };
   const ultimo = dia(l.ultimoContato);
   return l.situacao === "novo" ? { desde: somar(ultimo, DIAS_NOVO), motivo: "novo" } : { desde: somar(ultimo, DIAS_PARADO), motivo: "parado" };
-}
-
-/** Dos leads que entraram no mês ("aaaa-mm"), quantos já se matricularam. */
-export function conversaoDoMes(leads: { criadoEm: string; situacao: string }[], mes: string) {
-  const doMes = leads.filter((l) => dia(l.criadoEm).slice(0, 7) === mes);
-  const matricularam = doMes.filter((l) => l.situacao === "matriculou").length;
-  return { total: doMes.length, matricularam, porcento: doMes.length ? Math.round((matricularam / doMes.length) * 100) : null };
 }
 
 export type ChaveMensagem = "primeiro_contato" | "valores" | "retomar" | "documentos";
