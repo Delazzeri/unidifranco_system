@@ -32,7 +32,7 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
   },
   interessado: {
     rotulo: "Falar com lead",
-    descricao: "Chegou o dia marcado, lead novo sem contato há 1 dia ou parado há 3 dias. Vai só para o responsável; sem responsável, para todos.",
+    descricao: "Chegou o dia marcado em “Falar de novo em”. Vai só para o responsável; sem responsável, para todos.",
     cor: "bg-[#e3f4ec] text-[#1d6b45]",
     padrao: true,
   },

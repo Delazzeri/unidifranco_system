@@ -28,23 +28,24 @@ export function oQueOferecer(cursos: string[]): string | null {
   return OFERECER[Math.max(0, ...niveis)] ?? null;
 }
 
-/** Lead novo sem contato em 1 dia e lead em aberto parado há 3 dias (sem retorno marcado) pedem retorno. */
-export const DIAS_NOVO = 1;
-export const DIAS_PARADO = 3;
+/** Lead em aberto sem contato há 3 dias (e sem data marcada) sobe no quadro com uma bolinha. */
+export const DIAS_SEM_CONTATO = 3;
+/** A contagem começou nesta data (decisão do usuário): contato mais antigo conta a partir dela. */
+export const INICIO_CONTAGEM = "2027-01-04";
 
-function dia(instante: string) {
+export function dia(instante: string) {
   return new Date(instante).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 function somar(data: string, n: number) {
   return new Date(Date.parse(`${data}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 }
 
-/** Quando o lead pede contato: a data marcada ou, sem ela, o prazo automático. `desde` pode ser no futuro. */
-export function cobranca(l: { situacao: string; retorno: string | null; ultimoContato: string }): { desde: string; motivo: "marcado" | "novo" | "parado" } | null {
+/** Quando o lead pede contato: a data marcada ou, sem ela, 3 dias sem contato. `desde` pode ser no futuro. */
+export function cobranca(l: { situacao: string; retorno: string | null; ultimoContato: string }): { desde: string; motivo: "marcado" | "parado" } | null {
   if (!etapaAberta(l.situacao)) return null;
   if (l.retorno) return { desde: l.retorno, motivo: "marcado" };
   const ultimo = dia(l.ultimoContato);
-  return l.situacao === "novo" ? { desde: somar(ultimo, DIAS_NOVO), motivo: "novo" } : { desde: somar(ultimo, DIAS_PARADO), motivo: "parado" };
+  return { desde: somar(ultimo > INICIO_CONTAGEM ? ultimo : INICIO_CONTAGEM, DIAS_SEM_CONTATO), motivo: "parado" };
 }
 
 export type ChaveMensagem = "primeiro_contato" | "valores" | "retomar" | "documentos";

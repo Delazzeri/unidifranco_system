@@ -5,7 +5,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { formatarData, formatarMoeda, hojeISO } from "@/lib/formatos";
 import { carregarAcompanhamento } from "@/lib/acompanhamento-dados";
 import { aniversarios } from "@/lib/aniversario";
-import { ABERTAS, DIAS_PARADO, cobranca, linkConversa, montarMensagem } from "@/lib/leads";
+import { ABERTAS, linkConversa, montarMensagem } from "@/lib/leads";
 import {
   ANIVERSARIO_DIAS_ABERTO,
   LISTA_TIPOS_AVISO,
@@ -179,28 +179,28 @@ async function lembretesDoDia(supabase: Cliente, hoje: string): Promise<Aviso[]>
   });
 }
 
-// Leads em aberto que pedem contato: data marcada até hoje, novo sem contato há 1 dia ou parado há 3 dias.
+// Leads em aberto com data marcada até hoje. Os 3 dias sem contato aparecem só no quadro (decisão do usuário).
 // `usuarioId` vazio = resumo das 9h: vem de todos, com `paraId` para filtrar por pessoa.
 async function leadsParaFalar(supabase: Cliente, usuarioId: string, hoje: string): Promise<Aviso[]> {
   const [{ data }, { data: modelos }, { data: perfil }] = await Promise.all([
     supabase
       .from("interessados")
-      .select("id, nome, telefone, situacao, retorno_em, ultimo_contato_em, curso:cursos(nome), vendedor:vendedores(usuario_id, conta:perfis(ativo))")
-      .in("situacao", [...ABERTAS]),
+      .select("id, nome, telefone, situacao, retorno_em, curso:cursos(nome), vendedor:vendedores(usuario_id, conta:perfis(ativo))")
+      .in("situacao", [...ABERTAS])
+      .lte("retorno_em", hoje),
     supabase.from("mensagens_leads").select("chave, texto"),
     usuarioId ? supabase.from("perfis").select("nome").eq("id", usuarioId).maybeSingle() : { data: null },
   ]);
   const modelo = new Map((modelos ?? []).map((m) => [m.chave, m.texto]));
   return (data ?? [])
     .flatMap((l) => {
-      const c = cobranca({ situacao: l.situacao, retorno: l.retorno_em, ultimoContato: l.ultimo_contato_em });
-      if (!c || c.desde > hoje) return [];
+      const desde = l.retorno_em;
+      if (!desde) return [];
       // Ex-aluno não tem mensagem pronta: só abre a conversa.
       const texto = l.situacao === "ex_aluno" ? null : modelo.get(l.situacao === "novo" ? "primeiro_contato" : "retomar");
       const mensagem = texto
         ? montarMensagem(texto, { nome: l.nome, atendente: perfil?.nome ?? "", curso: l.curso?.nome ?? null, parcelas: null, valorParcela: null, formas: [], documentos: [] })
         : null;
-      const motivo = c.motivo === "novo" ? "ainda sem contato" : c.motivo === "parado" ? `parado há ${diasDesde(c.desde, hoje) + DIAS_PARADO} dias` : "dia marcado para falar";
       return [{
         chave: `interessado-${l.id}`,
         tipo: "interessado",
@@ -208,9 +208,9 @@ async function leadsParaFalar(supabase: Cliente, usuarioId: string, hoje: string
         matriculaId: null,
         nome: l.nome,
         titulo: `Falar com ${l.nome}`,
-        detalhe: `${l.situacao === "ex_aluno" ? "Ex-aluno" : (l.curso?.nome ?? "Lead")} · ${motivo}`,
-        desde: c.desde,
-        atraso: diasDesde(c.desde, hoje),
+        detalhe: `${l.situacao === "ex_aluno" ? "Ex-aluno" : (l.curso?.nome ?? "Lead")} · dia marcado para falar`,
+        desde,
+        atraso: diasDesde(desde, hoje),
         // Mensagem editada que peça um dado que falta (ex.: valor): só abre a conversa.
         whatsapp: linkConversa(l.telefone, mensagem && mensagem.falta.length === 0 ? mensagem.texto : undefined),
         link: `/leads?abrir=${l.id}`,

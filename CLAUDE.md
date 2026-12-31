@@ -546,8 +546,7 @@ ASAAS_WEBHOOK_TOKEN=
   - Obrigatórios: nome, WhatsApp e como conheceu. WhatsApp repetido (lead ou aluno) avisa e oferece abrir, sem bloquear.
   - Responsável = vendedor do lead. `vendedores.usuario_id` liga o vendedor à conta (Configurações, "Avisos dos leads"): o aviso vai só para ela no
     sino e no resumo das 9h; sem responsável ou sem conta, vai para todos. Registros mostra todos.
-  - Aviso: no dia marcado; Novo com 1 dia sem contato; os outros em aberto parados há 3 dias sem data marcada. Anotação, mensagem aberta, "Feito" e
-    mudança de etapa contam como contato (`ultimo_contato_em`).
+  - Anotação, mensagem aberta, "Feito" e mudança de etapa contam como contato (`ultimo_contato_em`). Avisos: ver a etapa 5.
   - `lead_historico`: só inclusão; some com o lead. Mudança de etapa entra por gatilho.
   - Mensagens de WhatsApp (textos do usuário) em `mensagens_leads`, editáveis em Configurações. Quem envia é a pessoa. "Valores" passa para
     Proposta enviada. {atendente} = quem está usando; as linhas {documento_1..3} viram a lista inteira de exigências do curso, sem o contrato.
@@ -557,16 +556,26 @@ ASAAS_WEBHOOK_TOKEN=
     celular: fundo desfocado atrás do círculo da aba (fora de elementos com filter/mask, senão o desfoque não funciona).
   - "Acesso às plataformas" virou "Acessos da escola" e foi do grupo Alunos para o rodapé do menu (no celular, em "Mais").
 
-- Etapa 5 publicada (31/12/2026, migration `leads_ex_aluno`): cross-sell dentro de Leads. Decisões do usuário: só ao concluir o curso; sem desconto; sem
-  mensagem pronta (o WhatsApp do ex-aluno só abre a conversa); avisos iguais aos dos demais leads.
-  - Concluiu o curso → gatilho em `matriculas` cria o lead na coluna "Ex-aluno" (`criar_lead_ex_aluno`), com vendedor e polo da matrícula. Não cria
-    com outro curso em andamento, lead aberto ou curso mais alto; desistiu depois da conclusão, não volta. Conclusão desfeita tira o cartão
+- Etapa 5 publicada (31/12/2026, migrations `leads_ex_aluno` e `leads_ex_aluno_certificado`): cross-sell dentro de Leads. Decisões do usuário: só depois de retirar o certificado ("Concluído" na tela; quem retira não tem pendência); sem desconto; sem
+  mensagem pronta (o WhatsApp do ex-aluno só abre a conversa).
+  - Todos os leads: 3 dias sem contato (contados a partir de 04/01/2027, `INICIO_CONTAGEM`) sobem para o topo da coluna com uma bolinha no
+    cartão, sem aviso no sino. No sino só a data marcada em "Falar de novo em".
+  - Retirou o certificado → gatilho em `matriculas` cria o lead na coluna "Ex-aluno" (`criar_lead_ex_aluno`), com vendedor e polo da matrícula. Não cria
+    com outro curso em andamento, lead aberto ou curso mais alto; desistiu depois da retirada, não volta. Retirada desfeita tira o cartão
     intocado; matrícula nova por fora passa para "Matriculou"; aluno excluído leva o lead.
   - Oferta (`oQueOferecer` em `src/lib/leads.ts`; níveis repetidos em `nivel_curso` no banco): Fundamental → Médio; Médio → Técnico, Técnico por
     Competência ou Graduação; Técnicos → Graduação; Graduação → Pós.
   - A tela Ex-alunos saiu (`/ex-alunos` leva para `/leads`; tabela `ex_alunos_contatos` sem uso).
   - Desistências fora do quadro e dos filtros: só no ícone com contagem ao lado de "Novo lead" (abre a lista; aceita o cartão arrastado). A ideia
     é não insistir com quem desistiu.
+
+- Etapa 6 publicada (31/12/2026, migration `metricas_financeiro`): aba Métricas no Financeiro (`/financeiro/metricas`), para toda a equipe, contando desde
+  01/01/2027 (`INICIO_METRICAS` em `src/lib/metricas.ts`). Cada número tem um "i" com o que é, a conta e a régua de bom, médio e ruim.
+  - Aluno novo = primeira matrícula não cancelada no período. CAC = despesas "traz alunos" pagas ÷ alunos novos (só a categoria Placas, antiga
+    Marketing, por decisão do usuário). LTV = o que esses alunos já pagaram, líquido de taxas ÷ alunos novos. Régua dos dois: LTV/CAC 3 e 1.
+  - Leads matriculados: 20% e 10%; ex-aluno fora do total, aparece por origem. Sobra sobre o que entrou: 20% e 0%.
+  - Menos de 5 alunos novos, menos de 10 leads ou sem despesa paga: "Cedo para avaliar".
+  - Pendente do usuário: valor e momento do repasse à instituição, para descontar do LTV.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

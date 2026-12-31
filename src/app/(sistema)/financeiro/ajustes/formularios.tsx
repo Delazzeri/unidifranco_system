@@ -84,7 +84,7 @@ export function Categorias({ categorias }: { categorias: Categoria[] }) {
     <section className={`${painel} flex flex-col gap-3`}>
       <div>
         <h2 className={tituloPainel}>Categorias de despesa</h2>
-        <p className="text-suave">Marque “traz alunos” no que é gasto para conquistar aluno, como marketing. Vai servir para calcular quanto custa cada aluno novo.</p>
+        <p className="text-suave">Marque “traz alunos” no que é gasto para conquistar aluno, como placas. Entra no custo por aluno, em Métricas.</p>
       </div>
       <ul className="flex flex-col divide-y divide-[#eef1f6]">
         {categorias.map((c) =>

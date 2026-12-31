@@ -43,6 +43,7 @@ export const GRUPOS: Grupo[] = [
       { href: "/financeiro", rotulo: "Visão geral", curto: "Geral", icone: "M3 3v18h18M7 14l4-4 3 3 6-6" },
       { href: "/financeiro/recebimentos", rotulo: "Recebimentos", curto: "Receber", icone: "M12 3v12M7 10l5 5 5-5M4 21h16" },
       { href: "/financeiro/despesas", rotulo: "Despesas", curto: "Despesas", icone: "M12 15V3M7 8l5-5 5 5M4 21h16" },
+      { href: "/financeiro/metricas", rotulo: "Métricas", curto: "Métricas", icone: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01" },
       { href: "/financeiro/ajustes", rotulo: "Ajustes do financeiro", curto: "Ajustes", icone: "M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4M16 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM14 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" },
     ],
   },

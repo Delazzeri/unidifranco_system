@@ -8,7 +8,7 @@ import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { botaoPrimario, painel, selo } from "@/components/estilos";
 import { formatarData, formatarTelefone } from "@/lib/formatos";
-import { ABERTAS, DIAS_PARADO, ETAPAS, cobranca, descreverProposta, etapaAberta, type Etapa } from "@/lib/leads";
+import { ABERTAS, ETAPAS, cobranca, descreverProposta, dia, etapaAberta, type Etapa } from "@/lib/leads";
 import { mudarEtapa } from "./actions";
 import { BotaoWhatsApp } from "./botao-whatsapp";
 import { FichaLead } from "./ficha-lead";
@@ -20,21 +20,24 @@ type Aberta = { tipo: "novo" } | { tipo: "ficha" | "mensagens" | "desistiu"; id:
 
 const curta = (d: string) => formatarData(d).slice(0, 5);
 
-/** "Falar hoje", "Falar desde 03/01", "Parado há 5 dias"... ou null se está em dia. */
+/** Precisa de contato agora: data marcada que chegou ou 3 dias sem contato. */
+function pedeContato(lead: Lead, hoje: string) {
+  const c = cobranca(lead);
+  return c !== null && c.desde <= hoje;
+}
+
+/** "Falar hoje", "Falar desde 03/01", "Sem contato há 5 dias"... ou null se está em dia. */
 function Prazo({ lead, hoje }: { lead: Lead; hoje: string }) {
   const c = cobranca(lead);
-  if (!c || (c.motivo !== "marcado" && c.desde > hoje)) return null;
-  const dias = Math.round((Date.parse(hoje) - Date.parse(c.desde)) / 864e5) + DIAS_PARADO;
+  if (!c || (c.motivo === "parado" && c.desde > hoje)) return null;
   const texto =
-    c.motivo === "novo"
-      ? "Ainda sem contato"
-      : c.motivo === "parado"
-        ? `Parado há ${dias} dias`
-        : c.desde === hoje
-          ? "Falar hoje"
-          : c.desde < hoje
-            ? `Falar desde ${curta(c.desde)}`
-            : `Falar em ${curta(c.desde)}`;
+    c.motivo === "parado"
+      ? `Sem contato há ${Math.round((Date.parse(hoje) - Date.parse(dia(lead.ultimoContato))) / 864e5)} dias`
+      : c.desde === hoje
+        ? "Falar hoje"
+        : c.desde < hoje
+          ? `Falar desde ${curta(c.desde)}`
+          : `Falar em ${curta(c.desde)}`;
   return <span className={`text-sm font-semibold ${c.desde < hoje ? "text-perigo" : c.desde === hoje ? "text-alerta" : "text-suave"}`}>{texto}</span>;
 }
 
@@ -299,8 +302,9 @@ function Cartao({ lead: l, hoje, abrir, mensagens }: { lead: Lead; hoje: string 
         setArrastando(true);
       }}
       onDragEnd={() => setArrastando(false)}
-      className={`rounded-xl bg-white p-3 shadow-[0_1px_3px_rgb(0_23_128/0.10)] ${movel ? "cursor-grab active:cursor-grabbing" : ""} ${arrastando ? "opacity-40" : ""}`}
+      className={`relative rounded-xl bg-white p-3 shadow-[0_1px_3px_rgb(0_23_128/0.10)] ${movel ? "cursor-grab active:cursor-grabbing" : ""} ${arrastando ? "opacity-40" : ""}`}
     >
+      {pedeContato(l, hoje) && <span aria-hidden="true" className="absolute -top-1 -right-1 size-3.5 rounded-full border-2 border-white bg-perigo" />}
       <button type="button" onClick={() => abrir(l.id)} className="block w-full rounded text-left focus-visible:outline-2 focus-visible:outline-azul">
         <span className="block font-semibold break-words hover:text-azul">{l.nome}</span>
         <JaFez lead={l} />

@@ -69,7 +69,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
 
   const concluidas = (i: (typeof leads.data)[number]) =>
     (i.ex?.matriculas ?? [])
-      .filter((m) => m.status === "concluido" || m.status === "certificado_retirado")
+      .filter((m) => m.status === "certificado_retirado")
       .sort((a, b) => (b.data_conclusao ?? "").localeCompare(a.data_conclusao ?? ""));
   const todos: Lead[] = leads.data.map((i) => ({
     id: i.id,

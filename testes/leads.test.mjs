@@ -32,10 +32,10 @@ test("nenhuma mensagem sai com chaves; variável desconhecida é apontada", () =
   assert.deepEqual(variaveisDesconhecidas("Oi {nome}, {preco} {preco}"), ["preco"]);
 });
 
-test("cobrança: data marcada vale mais; novo em 1 dia, parado em 3; fechado não cobra", () => {
+test("cobrança: data marcada vale mais; 3 dias sem contato, contados a partir de 04/01/2027; fechado não cobra", () => {
   const ultimoContato = "2027-01-11T01:00:00Z"; // 10/01 às 22h em Brasília
-  assert.deepEqual(cobranca({ situacao: "novo", retorno: null, ultimoContato }), { desde: "2027-01-11", motivo: "novo" });
-  assert.deepEqual(cobranca({ situacao: "proposta", retorno: null, ultimoContato }), { desde: "2027-01-13", motivo: "parado" });
+  assert.deepEqual(cobranca({ situacao: "novo", retorno: null, ultimoContato }), { desde: "2027-01-13", motivo: "parado" });
+  assert.deepEqual(cobranca({ situacao: "ex_aluno", retorno: null, ultimoContato: "2026-12-20T12:00:00Z" }), { desde: "2027-01-07", motivo: "parado" });
   assert.deepEqual(cobranca({ situacao: "conversa", retorno: "2027-02-01", ultimoContato }), { desde: "2027-02-01", motivo: "marcado" });
   assert.equal(cobranca({ situacao: "desistiu", retorno: null, ultimoContato }), null);
 });

@@ -226,6 +226,12 @@ const TELAS: Record<string, Passo[]> = {
       texto: "Toque aqui para anotar uma conta da escola. Se ela vem todo mês, como o aluguel, marque Repetir todo mês.\n\nO sino avisa 3 dias antes de vencer e no dia.",
     },
   ],
+  "/financeiro/metricas": [
+    {
+      titulo: "Métricas",
+      texto: "Mostra quanto custa trazer cada aluno, quanto cada um rende, quantos leads se matriculam e quanto sobra. Toque no “i” de cada quadro para ver como a conta é feita e se está bom, médio ou ruim.",
+    },
+  ],
   "/financeiro/ajustes": [
     {
       alvo: '[data-tour="taxas-cartao"]',

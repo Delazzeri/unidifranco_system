@@ -1860,6 +1860,7 @@ export type Database = {
         Args: { ate?: string; de?: string; polo?: string }
         Returns: Json
       }
+      metricas_financeiro: { Args: { ate: string; de: string }; Returns: Json }
       resumo_financeiro: { Args: { mes: string }; Returns: Json }
       salvar_despesa: {
         Args: {
