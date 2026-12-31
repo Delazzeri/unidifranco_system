@@ -162,13 +162,12 @@ function BotoesDoLead({ lead: l, mensagens }: { lead: Lead; mensagens: (id: stri
   );
 }
 
-// Quadro do computador: uma coluna por etapa. Arrastar muda a etapa; em "Matriculou" abre o cadastro do aluno e em
+// Quadro do computador: uma coluna por etapa; Matriculou e Desistiu mostram só o mês, com link para todos. Arrastar muda a etapa; em "Matriculou" abre o cadastro do aluno e em
 // "Desistiu" pede o motivo. Sem mouse, a etapa também muda dentro do lead.
 function Quadro({ leads, hoje, mudar, abrir, mensagens }: { leads: Lead[]; hoje: string; mudar: (id: string, e: Etapa) => void } & Acoes) {
   const [sobre, setSobre] = useState<Etapa | null>(null);
   const mes = hoje.slice(0, 7);
   const doMes = (l: Lead) => new Date(l.etapaEm).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7) === mes;
-  const desistiram = leads.filter((l) => l.situacao === "desistiu").length;
 
   const alvo = (etapa: Etapa) => ({
     onDragOver: (e: React.DragEvent) => {
@@ -190,8 +189,9 @@ function Quadro({ leads, hoje, mudar, abrir, mensagens }: { leads: Lead[]; hoje:
     <div className="hidden flex-col gap-3 md:flex">
       <div className="overflow-x-auto pb-2">
         <div className="grid min-w-[62rem] grid-cols-5 items-start gap-3">
-          {([...ABERTAS, "matriculou"] as Etapa[]).map((etapa) => {
-            const daColuna = leads.filter((l) => l.situacao === etapa && (etapa !== "matriculou" || doMes(l)));
+          {([...ABERTAS, "matriculou", "desistiu"] as Etapa[]).map((etapa) => {
+            const todos = leads.filter((l) => l.situacao === etapa);
+            const daColuna = etapaAberta(etapa) ? todos : todos.filter(doMes);
             return (
               <section
                 key={etapa}
@@ -203,7 +203,16 @@ function Quadro({ leads, hoje, mudar, abrir, mensagens }: { leads: Lead[]; hoje:
                   <span className="truncate">{ETAPAS[etapa].rotulo}</span>
                   <span className="rounded-full bg-white px-2.5 text-sm text-marinho">{daColuna.length}</span>
                 </h2>
-                {etapa === "matriculou" && <p className="px-1.5 text-xs text-suave">Neste mês</p>}
+                {!etapaAberta(etapa) && (
+                  <p className="flex justify-between gap-2 px-1.5 text-xs text-suave">
+                    Neste mês
+                    {todos.length > 0 && (
+                      <Link href={`/leads?ver=${etapa}`} className="font-semibold text-azul hover:underline">
+                        Ver todos ({todos.length})
+                      </Link>
+                    )}
+                  </p>
+                )}
                 {daColuna.map((l) => (
                   <Cartao key={l.id} lead={l} hoje={hoje} abrir={abrir} mensagens={mensagens} />
                 ))}
@@ -211,17 +220,6 @@ function Quadro({ leads, hoje, mudar, abrir, mensagens }: { leads: Lead[]; hoje:
             );
           })}
         </div>
-      </div>
-      <div
-        {...alvo("desistiu")}
-        className={`flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed px-4 py-3 text-[15px] ${sobre === "desistiu" ? "border-perigo bg-perigo-claro text-perigo" : "border-[#c3cede] text-suave"}`}
-      >
-        <span>Desistiu? Arraste o cartão até aqui.</span>
-        {desistiram > 0 && (
-          <Link href="/leads?ver=desistiu" className="font-semibold text-azul hover:underline">
-            Ver os que desistiram ({desistiram})
-          </Link>
-        )}
       </div>
     </div>
   );
@@ -245,7 +243,7 @@ function Cartao({ lead: l, hoje, abrir, mensagens }: { lead: Lead; hoje: string 
       <button type="button" onClick={() => abrir(l.id)} className="block w-full rounded text-left focus-visible:outline-2 focus-visible:outline-azul">
         <span className="block font-semibold break-words hover:text-azul">{l.nome}</span>
         <span className="block text-sm text-suave">{l.curso ?? "Curso a definir"}</span>
-        {proposta && <span className="block text-sm">{proposta}</span>}
+        {l.situacao === "desistiu" ? l.motivo && <span className="block text-sm">{l.motivo}</span> : proposta && <span className="block text-sm">{proposta}</span>}
         <Prazo lead={l} hoje={hoje} />
       </button>
       <div className="mt-1 -mb-1 flex items-center justify-between gap-2">

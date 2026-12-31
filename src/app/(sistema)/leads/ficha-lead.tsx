@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { avisar } from "@/components/avisos-tela";
 import { CampoComoConheceu } from "@/components/campo-como-conheceu";
 import { CampoData } from "@/components/campo-data";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { botaoPrimario, botaoSecundario, campo, rotulo } from "@/components/estilos";
-import { formatarDataHora, somenteDigitos } from "@/lib/formatos";
-import { ABERTAS, ETAPAS, etapaAberta, type Etapa } from "@/lib/leads";
+import { formatarData, formatarDataHora, formatarTelefone, somenteDigitos } from "@/lib/formatos";
+import { ABERTAS, ETAPAS, descreverProposta, etapaAberta, type Etapa } from "@/lib/leads";
 import { anotar, apagarLead, buscarWhatsApp, lerHistorico, salvarLead, type ItemHistorico, type JaExiste } from "./actions";
 import { CamposProposta } from "./campos-proposta";
 import { Janela } from "./janela";
@@ -32,116 +32,124 @@ type Props = {
   mensagens: (id: string) => void;
 };
 
-// Lead aberto: etapa e atalhos no alto, conversa (anotações) de um lado e dados do outro. Lead novo: só os dados.
+// Lead aberto: etapa e atalhos, anotações e, recolhidos, os dados. Lead novo: o essencial, e o resto recolhido.
 export function FichaLead(p: Props) {
   const { lead, fechar } = p;
   if (!lead) {
     return (
-      <Janela titulo="Novo lead" largura="42rem" fechar={fechar}>
+      <Janela titulo="Novo lead" largura="38rem" fechar={fechar}>
         <Dados {...p} />
       </Janela>
     );
   }
+  const resumo = [lead.telefone && formatarTelefone(lead.telefone), lead.curso, descreverProposta(lead.parcelas, lead.valorParcela), lead.vendedor].filter(Boolean).join(" · ");
   return (
-    <Janela titulo={lead.nome} largura="68rem" fechar={fechar}>
-      <Etapas {...p} lead={lead} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <Conversa lead={lead} hoje={p.hoje} />
-        <section className="border-t border-[#eef1f6] pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-          <h3 className="mb-3 font-bold">Dados</h3>
-          <Dados {...p} />
-        </section>
-      </div>
+    <Janela titulo={lead.nome} largura="38rem" fechar={fechar}>
+      {resumo && <p className="-mt-3 text-[15px] text-suave">{resumo}</p>}
+      <Atalhos {...p} lead={lead} />
+      <Conversa lead={lead} hoje={p.hoje} />
+      <Recolhido titulo="Dados e proposta">
+        <Dados {...p} />
+      </Recolhido>
     </Janela>
   );
 }
 
-function Etapas({ lead, mudar, mensagens }: Props & { lead: Lead }) {
-  const aberta = etapaAberta(lead.situacao);
+/** Parte fechada que abre com um toque. Campo com erro lá dentro abre sozinho, para o aviso aparecer. */
+function Recolhido({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-3">
-      {lead.situacao === "matriculou" ? (
-        <p className="rounded-xl bg-sucesso-claro px-4 py-3 font-semibold text-sucesso">Matriculou</p>
-      ) : (
-        <div role="group" aria-label="Etapa" className="flex flex-wrap gap-1.5">
-          {[...ABERTAS, "desistiu" as const].map((e) => (
-            <button
-              key={e}
-              type="button"
-              aria-pressed={lead.situacao === e}
-              onClick={() => mudar(lead.id, e)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${lead.situacao === e ? "bg-marinho text-white" : "bg-fundo text-tinta hover:bg-azul-claro"}`}
-            >
-              {ETAPAS[e].rotulo}
-            </button>
-          ))}
-        </div>
-      )}
-      {lead.situacao === "desistiu" && lead.motivo && <p className="text-[15px]">Motivo: {lead.motivo}</p>}
-      <div className="flex flex-wrap gap-2">
+    <details className="group border-t border-[#eef1f6] pt-3" onInvalidCapture={(e) => (e.currentTarget.open = true)}>
+      <summary className="flex h-11 cursor-pointer list-none items-center justify-between rounded-lg font-semibold text-azul [&::-webkit-details-marker]:hidden">
+        {titulo}
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current stroke-2 group-open:rotate-180">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="pt-3">{children}</div>
+    </details>
+  );
+}
+
+function Atalhos({ lead, mudar, mensagens }: Props & { lead: Lead }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {lead.situacao === "matriculou" ? (
+          <span className="font-semibold text-sucesso">Matriculou</span>
+        ) : (
+          <select aria-label="Etapa" value={lead.situacao} onChange={(e) => mudar(lead.id, e.target.value as Etapa)} className={`${campo} basis-full font-semibold sm:min-w-44 sm:flex-1 sm:basis-0`}>
+            {[...ABERTAS, "desistiu" as const].map((e) => (
+              <option key={e} value={e}>
+                {ETAPAS[e].rotulo}
+              </option>
+            ))}
+          </select>
+        )}
         {lead.telefone && (
-          <button type="button" onClick={() => mensagens(lead.id)} className={botaoSecundario}>
+          <button type="button" onClick={() => mensagens(lead.id)} className={`${botaoSecundario} flex-1 sm:flex-none`}>
             <IconeWhatsApp className="h-5 w-5" /> WhatsApp
           </button>
         )}
-        {aberta && (
-          <Link href={`/alunos/novo?interessado=${lead.id}`} className={botaoSecundario}>
+        {etapaAberta(lead.situacao) && (
+          <Link href={`/alunos/novo?interessado=${lead.id}`} className={`${botaoSecundario} flex-1 sm:flex-none`}>
             Matricular
           </Link>
         )}
         {lead.alunoId && (
-          <Link href={`/alunos/${lead.alunoId}`} className={botaoSecundario}>
+          <Link href={`/alunos/${lead.alunoId}`} className={`${botaoSecundario} flex-1 sm:flex-none`}>
             Abrir ficha do aluno
           </Link>
         )}
       </div>
+      {lead.situacao === "desistiu" && lead.motivo && <p className="text-[15px]">Motivo: {lead.motivo}</p>}
     </div>
   );
 }
 
+// Anotações da conversa. A mudança de etapa continua gravada no histórico, mas não aparece aqui: a etapa já está no alto.
 function Conversa({ lead, hoje }: { lead: Lead; hoje: string }) {
   const [itens, setItens] = useState<ItemHistorico[] | null>(null);
   const [versao, setVersao] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
-  const carregar = useCallback(() => lerHistorico(lead.id), [lead.id]);
+  // Data que já chegou não volta preenchida: a anotação de hoje conta como o contato feito.
+  const marcada = lead.retorno && lead.retorno > hoje ? lead.retorno : "";
+  const venceu = lead.retorno && !marcada ? lead.retorno : null;
 
-  // Recarrega também quando a etapa muda (a mudança entra no histórico).
   useEffect(() => {
     let vale = true;
-    carregar().then((r) => vale && setItens(r));
+    lerHistorico(lead.id).then((r) => vale && setItens(r.filter((h) => h.tipo !== "etapa")));
     return () => {
       vale = false;
     };
-  }, [carregar, versao, lead.situacao]);
+  }, [lead.id, versao]);
 
   return (
-    <section className="flex min-w-0 flex-col gap-4">
-      <h3 className="font-bold">Conversa</h3>
+    <section aria-label="Anotações" className="flex min-w-0 flex-col gap-4">
       {etapaAberta(lead.situacao) && (
         <form
-          key={versao}
+          key={`${versao}-${marcada}`}
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
+            const nota = String(fd.get("nota") ?? "").trim();
+            const proximo = String(fd.get("proximo") ?? "");
+            if (!nota && proximo === marcada) return setErro("Escreva a anotação ou mude a data.");
             setErro(null);
             iniciar(async () => {
-              const r = await anotar(lead.id, String(fd.get("nota") ?? ""), String(fd.get("proximo") ?? "") || null);
+              const r = await anotar(lead.id, nota, proximo || null);
               if (r.erro) return setErro(r.erro);
-              avisar("Anotado");
+              avisar(nota ? "Anotado" : "Data salva");
               setVersao((v) => v + 1);
             });
           }}
         >
-          <label className={rotulo}>
-            Nova anotação
-            <textarea name="nota" required maxLength={1000} rows={2} placeholder="Ex.: achou caro, pediu parcelamento" className={`${campo} h-auto py-2`} />
-          </label>
+          <textarea name="nota" aria-label="Anotação" maxLength={1000} rows={2} placeholder="Anotação. Ex.: achou caro, pediu parcelamento" className={`${campo} h-auto py-2`} />
           <div className="flex flex-wrap items-end gap-3">
             <label className={`${rotulo} min-w-44 flex-1`}>
-              Falar de novo em (opcional)
-              <CampoData name="proximo" min={hoje} className={campo} />
+              {venceu ? `Falar de novo em (estava para ${formatarData(venceu)})` : "Falar de novo em"}
+              <CampoData name="proximo" defaultValue={marcada || undefined} min={hoje} className={campo} />
             </label>
             <button type="submit" disabled={salvando} className={botaoPrimario}>
               {salvando ? "Salvando…" : "Anotar"}
@@ -157,20 +165,27 @@ function Conversa({ lead, hoje }: { lead: Lead; hoje: string }) {
       {itens === null ? (
         <p className="text-sm text-suave">Carregando…</p>
       ) : (
-        <ol className="flex max-h-80 flex-col gap-3 overflow-y-auto">
-          {itens.map((h) => (
-            <li key={h.id} className={h.tipo === "nota" ? "rounded-xl bg-fundo px-3 py-2" : "px-3"}>
-              <p className={`break-words whitespace-pre-line ${h.tipo === "nota" ? "text-[15px]" : "text-sm text-suave"}`}>{h.tipo === "etapa" ? `Etapa: ${h.texto}` : h.texto}</p>
-              <p className="text-xs text-suave">{[formatarDataHora(h.quando), h.autor].filter(Boolean).join(" · ")}</p>
-            </li>
-          ))}
-          <li className="px-3 text-xs text-suave">
-            Entrou em {formatarDataHora(lead.criadoEm)}
-            {lead.autor ? ` · ${lead.autor}` : ""}
-          </li>
-        </ol>
+        (itens.length > 0 || lead.observacao) && (
+          <ul className="flex max-h-72 flex-col divide-y divide-[#eef1f6] overflow-y-auto">
+            {itens.map((h) => (
+              <Anotacao key={h.id} texto={h.texto} quando={h.quando} autor={h.autor} suave={h.tipo !== "nota"} />
+            ))}
+            {lead.observacao && <Anotacao texto={lead.observacao} quando={lead.criadoEm} autor={lead.autor} />}
+          </ul>
+        )
       )}
     </section>
+  );
+}
+
+function Anotacao({ texto, quando, autor, suave }: { texto: string; quando: string; autor: string | null; suave?: boolean }) {
+  return (
+    <li className="flex items-baseline justify-between gap-4 py-2">
+      <span className={`min-w-0 text-[15px] break-words whitespace-pre-line ${suave ? "text-suave" : ""}`}>{texto}</span>
+      <span title={formatarDataHora(quando)} className="shrink-0 text-xs text-suave">
+        {[formatarData(quando), autor].filter(Boolean).join(" · ")}
+      </span>
+    </li>
   );
 }
 
@@ -194,6 +209,26 @@ function Dados({ lead, hoje, opcoes, fechar, abrirLead }: Props) {
     };
   }, [numero, original, idAtual]);
   const avisos = numero.length < 10 || numero === original ? [] : repetidos;
+
+  const extras = (
+    <>
+      <Escolha nome="polo_id" titulo="Polo" vazio="Não informado" opcoes={opcoes.polos} inicial={lead?.poloId} />
+      {!lead && (
+        <label className={rotulo}>
+          Falar de novo em
+          <CampoData name="retorno_em" min={hoje} className={campo} />
+          <span className="text-xs font-normal text-suave">No dia, aparece no sino.</span>
+        </label>
+      )}
+      <CamposProposta lead={lead} />
+      {(!lead || lead.observacao) && (
+        <label className={`${rotulo} sm:col-span-2`}>
+          Observação
+          <textarea name="observacao" maxLength={1000} rows={2} defaultValue={lead?.observacao ?? ""} className={`${campo} h-auto py-2`} />
+        </label>
+      )}
+    </>
+  );
 
   return (
     <form
@@ -261,28 +296,21 @@ function Dados({ lead, hoje, opcoes, fechar, abrirLead }: Props) {
           classeCampo={campo}
         />
         <Escolha nome="curso_id" titulo="Curso de interesse" vazio="Não sabe ainda" opcoes={opcoes.cursos} inicial={lead?.cursoId} />
-        <Escolha nome="polo_id" titulo="Polo" vazio="Não informado" opcoes={opcoes.polos} inicial={lead?.poloId} />
         <Escolha
           nome="vendedor_id"
           titulo="Responsável"
           vazio="Sem responsável"
           opcoes={opcoes.vendedores}
           inicial={lead ? lead.vendedorId : opcoes.meuVendedorId}
-          ajuda="Só essa pessoa recebe o aviso. Sem responsável, avisa todos."
+          ajuda={lead ? "Só essa pessoa recebe o aviso. Sem responsável, avisa todos." : undefined}
         />
-        {(!lead || etapaAberta(lead.situacao)) && (
-          <label className={rotulo}>
-            Falar de novo em
-            <CampoData key={lead?.retorno ?? "sem"} name="retorno_em" defaultValue={lead?.retorno ?? undefined} min={lead?.retorno && lead.retorno < hoje ? undefined : hoje} className={campo} />
-            <span className="text-xs font-normal text-suave">No dia, aparece no sino.</span>
-          </label>
-        )}
-        <CamposProposta lead={lead} />
-        <label className={`${rotulo} sm:col-span-2`}>
-          Observação
-          <textarea name="observacao" maxLength={1000} rows={2} defaultValue={lead?.observacao ?? ""} className={`${campo} h-auto py-2`} />
-        </label>
+        {lead && extras}
       </div>
+      {!lead && (
+        <Recolhido titulo="Mais informações">
+          <div className="grid gap-4 sm:grid-cols-2">{extras}</div>
+        </Recolhido>
+      )}
       {erro && (
         <p role="alert" className="font-semibold text-perigo">
           {erro}

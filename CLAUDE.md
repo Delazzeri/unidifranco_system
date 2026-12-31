@@ -534,8 +534,11 @@ ASAAS_WEBHOOK_TOKEN=
 
 - Etapa 4 publicada (31/12/2026, migration `leads_crm`; falta o teste do usuário): "Interessados" passou a se
   chamar **Leads** nas telas (`/leads`; `/interessados` redireciona). No banco a tabela segue `interessados` e o tipo de aviso, `interessado`.
-  - Funil: Novo → Em conversa → Proposta enviada → Vai matricular → Matriculou, e Desistiu à parte (`src/lib/leads.ts`). Computador: quadro com
+  - Funil: Novo → Em conversa → Proposta enviada → Matriculou ou Desistiu (`src/lib/leads.ts`). Computador: quadro com
     arrastar (Matriculou abre o cadastro; Desistiu pede o motivo) ou lista; celular: lista com filtro.
+  - 31/12/2026 (migration `leads_sem_vai_matricular`): saiu a etapa "Vai matricular"; Desistiu virou coluna do quadro (mês atual, com "Ver todos").
+    Quem desistiu fica registrado e pode voltar para outra etapa, sem data nem aviso para chamar de novo (decisão do usuário). Ficha do lead só com o que se usa na conversa (mudança de etapa
+    fica no histórico, fora da tela); demais campos recolhidos, também em "Novo lead".
   - Obrigatórios: nome, WhatsApp e como conheceu. WhatsApp repetido (lead ou aluno) avisa e oferece abrir, sem bloquear.
   - Responsável = vendedor do lead. `vendedores.usuario_id` liga o vendedor à conta (Configurações, "Avisos dos leads"): o aviso vai só para ela no
     sino e no resumo das 9h; sem responsável ou sem conta, vai para todos. Registros mostra todos.

@@ -1,7 +1,7 @@
 // Leads (CRM): etapas do funil, prazos de retorno e mensagens prontas de WhatsApp. Puro, sem imports: usado no
 // servidor, no navegador e nos testes. No banco a tabela continua `interessados`.
 
-export const ABERTAS = ["novo", "conversa", "proposta", "matricular"] as const;
+export const ABERTAS = ["novo", "conversa", "proposta"] as const;
 export type EtapaAberta = (typeof ABERTAS)[number];
 export type Etapa = EtapaAberta | "matriculou" | "desistiu";
 
@@ -9,7 +9,6 @@ export const ETAPAS: Record<Etapa, { rotulo: string; cor: string }> = {
   novo: { rotulo: "Novo", cor: "bg-azul-claro text-azul" },
   conversa: { rotulo: "Em conversa", cor: "bg-alerta-claro text-alerta" },
   proposta: { rotulo: "Proposta enviada", cor: "bg-[#f0eaf8] text-[#5b2a8c]" },
-  matricular: { rotulo: "Vai matricular", cor: "bg-[#eceefb] text-marinho" },
   matriculou: { rotulo: "Matriculou", cor: "bg-sucesso-claro text-sucesso" },
   desistiu: { rotulo: "Desistiu", cor: "bg-fundo text-suave" },
 };

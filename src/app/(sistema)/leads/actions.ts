@@ -120,15 +120,17 @@ export async function mudarEtapa(id: string, etapa: EtapaAberta | "desistiu", mo
   return { erro: null };
 }
 
-/** Anotação da conversa, com a próxima data de contato (opcional). */
+/** Anotação da conversa e próxima data de contato (vazia = sem data). Sem texto, muda só a data. */
 export async function anotar(id: string, nota: string, retorno: string | null): Promise<Resultado> {
   const t = nota.trim().slice(0, 1000);
   if (!UUID.test(id)) return { erro: "Lead inválido." };
-  if (!t) return { erro: "Escreva a anotação." };
   if (retorno && (!DATA.test(retorno) || retorno < hojeISO())) return { erro: "A próxima data precisa ser de hoje em diante." };
-  const erro = await registrarContato(await createClient(), id, { tipo: "nota", texto: t, retorno });
+  const supabase = await createClient();
+  const erro = t ? await registrarContato(supabase, id, { tipo: "nota", texto: t, retorno }) : null;
+  if (erro) return { erro };
+  const { data, error } = await supabase.from("interessados").update({ retorno_em: retorno }).eq("id", id).select("id");
   atualizar();
-  return { erro };
+  return { erro: error || !data?.length ? "A data não mudou. Tente de novo." : null };
 }
 
 /** A conversa foi aberta no WhatsApp (o envio é da pessoa): fica no histórico e o lead anda na etapa. */
