@@ -4,6 +4,8 @@ export type Cobranca = {
   id: string;
   customer: string;
   value: number;
+  /** Valor do boleto quando o aluno pagou outro (juros e multa por atraso): `value` passa a ser o que foi pago. */
+  originalValue?: number | null;
   netValue: number | null;
   status: string;
   billingType: string;
@@ -57,6 +59,7 @@ export function casarCobrancas(parcelas: ParcelaAsaas[], cobrancas: Cobranca[]) 
   const pares: { parcela: ParcelaAsaas; cobranca: Cobranca }[] = [];
   const divergentes: { parcela: ParcelaAsaas; cobranca: Cobranca }[] = [];
   const perto = (a: number, b: number) => Math.abs(a - b) <= 0.12; // centavos da divisão ficam na última parcela
+  const doBoleto = (c: Cobranca) => c.originalValue ?? c.value;
   const ligar = (parcela: ParcelaAsaas, cobranca: Cobranca) => {
     ps = ps.filter((p) => p !== parcela);
     cs = cs.filter((c) => c !== cobranca);
@@ -71,10 +74,10 @@ export function casarCobrancas(parcelas: ParcelaAsaas[], cobrancas: Cobranca[]) 
   rodada((p, c) => p.asaas_id === c.id);
   ps = ps.filter((p) => !p.asaas_id);
   rodada((p, c) => c.externalReference === p.id);
-  rodada((p, c) => perto(p.valor, c.value) && (p.vencimento === c.dueDate || p.vencimento === c.originalDueDate));
-  rodada((p, c) => perto(p.valor, c.value) && !!p.vencimento && p.vencimento.slice(0, 7) === (c.originalDueDate ?? c.dueDate).slice(0, 7));
+  rodada((p, c) => perto(p.valor, doBoleto(c)) && (p.vencimento === c.dueDate || p.vencimento === c.originalDueDate));
+  rodada((p, c) => perto(p.valor, doBoleto(c)) && !!p.vencimento && p.vencimento.slice(0, 7) === (c.originalDueDate ?? c.dueDate).slice(0, 7));
   const semData = ps.filter((p) => !p.vencimento);
-  if (semData.length > 0 && semData.length === cs.length && semData.every((p, i) => perto(p.valor, cs[i].value))) {
+  if (semData.length > 0 && semData.length === cs.length && semData.every((p, i) => perto(p.valor, doBoleto(cs[i])))) {
     const alvo = [...cs];
     semData.forEach((p, i) => ligar(p, alvo[i]));
   }

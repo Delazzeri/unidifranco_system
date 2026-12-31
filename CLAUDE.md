@@ -526,6 +526,10 @@ ASAAS_WEBHOOK_TOKEN=
     cancela o boleto primeiro. O preço do curso, com boleto aberto, só muda se o total bater com o pagamento. Parcela ligada não recebe baixa à mão.
   - Financeiro > Ajustes, "Conferir com o Asaas": mostra o que vai mudar, liga os boletos às parcelas pelo CPF, valor e vencimento e dá baixa
     nos pagos. Recebida aqui e aberta lá só aparece na lista, não muda.
+  - Conta da escola ligada em 31/12/2026 (244 boletos ligados, 142 recebidos); falta criar o aviso (webhook) no painel. A configuração de avisos do Asaas
+    não é alterada pelo sistema (decisão do usuário) e nada é enviado a aluno sem clique da equipe: a única exceção é "Gerar boletos", que desliga
+    os avisos só daquele aluno antes de criar (o Asaas agenda os avisos ao criar o boleto); se não desligar, não gera. Cancelar boletos pede a senha de acesso e avisa que vale no Asaas.
+  - Boleto pago com juros casa pelo `originalValue`. O Asaas é a referência quando a ficha diverge (usuário, 31/12/2026).
   - Chaves: `node scripts/asaas-configurar.mjs` (a chave fica no .env.local sem o "$"; o tipo dela define testes ou produção).
 
 - Etapa 4 publicada (31/12/2026, migration `leads_crm`; falta o teste do usuário): "Interessados" passou a se

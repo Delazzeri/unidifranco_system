@@ -6,14 +6,18 @@ import { CampoSenha } from "@/components/campo-senha";
 import { botaoPrimario, campo } from "@/components/estilos";
 
 // Janela que pede a senha de acesso ao sistema de quem está usando (para ver ou trocar a senha da plataforma de um
-// aluno). `confirmar` devolve null quando deu certo ou a mensagem de erro para mostrar. Vai direto para o <body>
+// aluno, ou cancelar boletos). `confirmar` devolve null quando deu certo ou a mensagem de erro para mostrar. Vai direto para o <body>
 // (portal): na edição ela fica dentro do formulário da matrícula, e formulário dentro de formulário não funciona.
 export function PedirSenhaAcesso({
   aberta,
   aoFechar,
   confirmar,
+  titulo = "Confirme sua senha",
+  botao = "Confirmar",
   texto = "Para ver ou alterar a senha do aluno na plataforma, digite a senha que você usa para entrar no sistema.",
 }: {
+  titulo?: string;
+  botao?: string;
   texto?: string;
   aberta: boolean;
   aoFechar: () => void;
@@ -60,7 +64,7 @@ export function PedirSenhaAcesso({
           janela.current?.close();
         }}
       >
-        <h2 className="font-titulo text-lg font-semibold text-marinho">Confirme sua senha</h2>
+        <h2 className="font-titulo text-lg font-semibold text-marinho">{titulo}</h2>
         <p className="text-[15px] text-suave">
           {texto}
         </p>
@@ -72,10 +76,10 @@ export function PedirSenhaAcesso({
         )}
         <div className="mt-1 flex justify-end gap-2">
           <button type="button" onClick={() => janela.current?.close()} className="rounded-xl px-4 py-2.5 font-semibold text-suave hover:bg-fundo">
-            Cancelar
+            {botao === "Confirmar" ? "Cancelar" : "Voltar"}
           </button>
           <button type="submit" disabled={conferindo} className={botaoPrimario}>
-            {conferindo ? "Conferindo…" : "Confirmar"}
+            {conferindo ? "Conferindo…" : botao}
           </button>
         </div>
       </form>

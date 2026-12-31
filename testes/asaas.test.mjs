@@ -22,6 +22,13 @@ test("vencimento em outro dia do mesmo mês liga; valor diferente não", () => {
   assert.deepEqual([r.pares.length, r.semParcela.length], [0, 1]);
 });
 
+test("pago com juros: liga pelo valor original do boleto; tarifa sobre o que foi pago", () => {
+  const c = cob("pay_1", "2027-01-10", 210.27, { originalValue: 199, netValue: 209.28, status: "RECEIVED", clientPaymentDate: "2027-02-20" });
+  const r = casarCobrancas([par("a", "2027-01-10", 199)], [c]);
+  assert.deepEqual(ids(r), ["a=pay_1"]);
+  assert.equal(itemDaCobranca(r.pares[0].parcela, c, "2027-02-28").tarifa, 0.99);
+});
+
 test("o dia exato vence o mesmo mês (dois cursos no mesmo mês)", () => {
   const r = casarCobrancas([par("a", "2027-01-10"), par("b", "2027-01-20")], [cob("pay_1", "2027-01-20"), cob("pay_2", "2027-01-12")]);
   assert.deepEqual(ids(r), ["a=pay_2", "b=pay_1"]);

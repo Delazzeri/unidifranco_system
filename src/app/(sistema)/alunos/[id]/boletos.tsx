@@ -1,10 +1,11 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { avisar } from "@/components/avisos-tela";
 import { Dica, Icone, botaoIconeLista } from "@/components/dica";
 import { botaoPrimario, botaoSecundario } from "@/components/estilos";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
+import { PedirSenhaAcesso } from "@/components/pedir-senha-acesso";
 import { SITUACOES, mensagemBoleto, type Situacao } from "@/lib/financeiro";
 import { formatarData, formatarMoeda } from "@/lib/formatos";
 import { linkWhatsApp } from "@/lib/notificacoes";
@@ -26,6 +27,7 @@ const ABRIR = "M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 
 
 export function BoletosAluno({ alunoId, nome, telefone, boletos, asaas }: { alunoId: string; nome: string; telefone: string | null; boletos: Boleto[]; asaas: boolean }) {
   const [ocupado, iniciar] = useTransition();
+  const [cancelando, setCancelando] = useState(false);
   const gerar = boletos.filter((b) => b.situacao === "aberta" && !b.noAsaas);
   const abertos = boletos.filter((b) => b.noAsaas && !b.pagoEm);
   const cancelado = abertos.some((b) => b.situacao === "cancelada");
@@ -83,7 +85,7 @@ export function BoletosAluno({ alunoId, nome, telefone, boletos, asaas }: { alun
               disabled={ocupado}
               onClick={() => {
                 const total = gerar.reduce((t, b) => t + b.valor, 0);
-                if (!confirm(`Gerar ${gerar.length === 1 ? "1 boleto" : `${gerar.length} boletos`} no Asaas para ${nome}, no total de ${formatarMoeda(total)}?`)) return;
+                if (!confirm(`Gerar ${gerar.length === 1 ? "1 boleto" : `${gerar.length} boletos`} no Asaas para ${nome}, no total de ${formatarMoeda(total)}? Os avisos automáticos do Asaas ficam desligados para este aluno: quem envia o boleto é você.`)) return;
                 rodar(() => gerarBoletos(alunoId), (n) => `${n} ${n === 1 ? "boleto gerado" : "boletos gerados"}`);
               }}
               className={botaoPrimario}
@@ -95,10 +97,7 @@ export function BoletosAluno({ alunoId, nome, telefone, boletos, asaas }: { alun
             <button
               type="button"
               disabled={ocupado}
-              onClick={() => {
-                if (!confirm(`Cancelar no Asaas ${abertos.length === 1 ? "o boleto em aberto" : `os ${abertos.length} boletos em aberto`} de ${nome}? O aluno não poderá mais pagar por eles.`)) return;
-                rodar(() => cancelarBoletos(alunoId), (n) => `${n} ${n === 1 ? "boleto cancelado" : "boletos cancelados"}`);
-              }}
+              onClick={() => setCancelando(true)}
               className={`${botaoSecundario} text-perigo`}
             >
               Cancelar boletos em aberto
@@ -106,6 +105,20 @@ export function BoletosAluno({ alunoId, nome, telefone, boletos, asaas }: { alun
           )}
         </div>
       )}
+      <PedirSenhaAcesso
+        aberta={cancelando}
+        aoFechar={() => setCancelando(false)}
+        titulo="Cancelar boletos no Asaas"
+        botao="Cancelar os boletos"
+        texto={`${abertos.length === 1 ? "O boleto em aberto" : `Os ${abertos.length} boletos em aberto`} de ${nome}, no total de ${formatarMoeda(abertos.reduce((t, b) => t + b.valor, 0))}, ${abertos.length === 1 ? "será cancelado" : "serão cancelados"} de verdade no Asaas. O aluno não poderá mais pagar por ${abertos.length === 1 ? "ele" : "eles"}, e não dá para desfazer por aqui. Para confirmar, digite a senha que você usa para entrar no sistema.`}
+        confirmar={async (senha) => {
+          const r = await cancelarBoletos(alunoId, senha);
+          if (r.senhaRecusada) return r.senhaRecusada;
+          const feito = `${r.feitos} ${r.feitos === 1 ? "boleto cancelado" : "boletos cancelados"} no Asaas`;
+          avisar(r.erro ? (r.feitos ? `${feito}, mas parou: ${r.erro}` : r.erro) : feito);
+          return null;
+        }}
+      />
     </div>
   );
 }

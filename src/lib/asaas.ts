@@ -23,7 +23,7 @@ export class ErroAsaas extends Error {
   }
 }
 
-async function pedir<T>(metodo: "GET" | "POST" | "DELETE", caminho: string, corpo?: object): Promise<T> {
+async function pedir<T>(metodo: "GET" | "POST" | "PUT" | "DELETE", caminho: string, corpo?: object): Promise<T> {
   const c = chave();
   if (!c) throw new ErroAsaas("O Asaas não está configurado no servidor.", 0);
   const base = ambienteAsaas() === "producao" ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3";
@@ -70,10 +70,15 @@ export async function buscarCobranca(id: string): Promise<Cobranca | null> {
   }
 }
 
-/** Cliente pelo CPF. O novo é criado sem os avisos do Asaas: quem fala com o aluno é a equipe. */
+/** Cliente pelo CPF. Quem fala com o aluno é a equipe: o novo é criado sem os avisos do Asaas; no que já
+ *  existe eles são desligados antes (o Asaas agenda os avisos ao criar o boleto). Se não desligar, nenhum boleto é criado. */
 export async function obterCliente(aluno: { id: string; nome: string; cpf: string }): Promise<string> {
-  const achados = await pedir<{ data: { id: string; deleted?: boolean }[] }>("GET", `/customers?cpfCnpj=${aluno.cpf}`);
+  const achados = await pedir<{ data: { id: string; deleted?: boolean; notificationDisabled?: boolean }[] }>("GET", `/customers?cpfCnpj=${aluno.cpf}`);
   const cliente = achados.data.find((c) => !c.deleted);
+  if (cliente && !cliente.notificationDisabled) {
+    const r = await pedir<{ notificationDisabled?: boolean }>("PUT", `/customers/${encodeURIComponent(cliente.id)}`, { notificationDisabled: true });
+    if (!r.notificationDisabled) throw new ErroAsaas("Não foi possível desligar os avisos do Asaas para este aluno. Nenhum boleto foi gerado.", 0);
+  }
   if (cliente) return cliente.id;
   const novo = await pedir<{ id: string }>("POST", "/customers", {
     name: aluno.nome,

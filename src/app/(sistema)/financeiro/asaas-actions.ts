@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { conferirSenhaDoUsuario } from "@/lib/auth/conferir-senha";
 import { obterPerfil } from "@/lib/auth/sessao";
 import { ErroAsaas, ambienteAsaas, buscarCobranca, cancelarCobranca, criarBoleto, listarClientes, listarCobrancas, obterCliente } from "@/lib/asaas";
 import { casarCobrancas, estaPaga, itemDaCobranca, type Cobranca, type ItemAsaas, type ParcelaAsaas } from "@/lib/asaas-regras";
@@ -57,12 +58,20 @@ export async function gerarBoletos(alunoId: string): Promise<ResultadoBoletos> {
   return { erro, feitos };
 }
 
-/** Cancela no Asaas os boletos ainda não pagos do aluno. As parcelas continuam no sistema, sem boleto. */
-export async function cancelarBoletos(alunoId: string): Promise<ResultadoBoletos> {
+/** Cancela no Asaas os boletos ainda não pagos do aluno, só com a senha de acesso de quem está usando. As parcelas
+ *  continuam no sistema, sem boleto. `senhaRecusada`: nada foi feito. */
+export async function cancelarBoletos(alunoId: string, senha: string): Promise<ResultadoBoletos & { senhaRecusada?: string }> {
   if (!UUID.test(alunoId)) return { erro: "Aluno inválido.", feitos: 0 };
   const perfil = await obterPerfil();
   if (!perfil.ativo) return { erro: "Acesso não liberado.", feitos: 0 };
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const recusar = (senhaRecusada: string) => ({ erro: null, feitos: 0, senhaRecusada });
+  if (!user?.email) return recusar("Sessão expirada. Entre de novo.");
+  if (!user.identities?.some((i) => i.provider === "email")) return recusar("Sua conta entra só pelo Google e não tem senha. Crie uma senha em Meu perfil.");
+  if (!(await conferirSenhaDoUsuario(user.id, user.email, senha))) return recusar("Senha incorreta.");
   const { data: parcelas } = await supabase
     .from("parcelas")
     .select("id, valor, vencimento, pago_em, asaas_id")
