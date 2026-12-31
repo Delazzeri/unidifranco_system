@@ -589,6 +589,17 @@ ASAAS_WEBHOOK_TOKEN=
   Mensal (a antiga Visão geral, abre primeiro), Recebimentos e Despesas, que leva o mês escolhido de uma para a outra, e a engrenagem dos
   Ajustes (`financeiro/layout.tsx` e `filtro.tsx`). Os endereços não mudaram.
 
+- Etapa 7 em espera (31/12/2026): contratos pela Assine Mais, DESLIGADA até o usuário combinar com Frank e Glores. Não ligar sem ele mandar.
+  Resumo, perguntas e plano em `docs/etapa-7-assine-mais.md`: ler antes de responder ou retomar.
+  Quando o usuário disser "vamos fazer sobre o assine-mais" (ou parecido): ler esse arquivo, dar o resumo e pedir as respostas que faltam.
+  - Pronto: `src/lib/assinemais.ts` (servidor) e `src/lib/assinemais-regras.ts`; nenhuma tela usa. Criar, enviar ou cancelar só com
+    `ASSINEMAIS_LIGADO=sim`. Só a leitura foi testada (plano Básico: 10 contratos por mês); a escrita nunca foi testada na API.
+  - A chave do `.env.local` é da conta REAL. O manual cita uma conta de testes, que não apareceu na tela da escola: não criar nada sem combinar.
+  - Decidido: só o contrato; o sistema preenche o modelo com os dados da ficha; assinado vai para a pasta do aluno e marca o Contrato; assinado
+    no papel é escaneado na ficha, sem passar pela plataforma; assinam Frank e o aluno; sem lembrete automático.
+  - Falta: modelo em branco de cada instituição intermediadora (a princípio um contrato por instituição); como Frank assina (hoje quase todas têm uma pessoa só); menor de idade; se o link
+    funciona sem o envio pela plataforma (`sendForSignature` manda e-mail ou WhatsApp ao aluno). Depois: telas, migration e aviso (webhook).
+
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só
   (só sai quando houver avisos no sino).
