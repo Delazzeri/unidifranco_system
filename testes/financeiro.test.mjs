@@ -1,7 +1,7 @@
 // Financeiro. Dados fictícios. Rodar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cruzarPagamentos, lerMes, limitesDoMes, nomeDoMes, situacaoDespesa, somarMeses, valorLiquido } from "../src/lib/financeiro.ts";
+import { cruzarPagamentos, lerMes, limitesDoMes, nomeDoMes, redatarCustoFixo, situacaoDespesa, somarMeses, valorLiquido } from "../src/lib/financeiro.ts";
 
 const boleto = (id, valor, parcelas = 5) => ({ id, forma: "boleto", valor, parcelas, primeiro_vencimento: "2027-01-10" });
 
@@ -12,6 +12,22 @@ test("meses: virada de ano e endereço inválido", () => {
   assert.equal(nomeDoMes("2027-03"), "março de 2027");
   assert.equal(lerMes("2026-13", "2026-12-31"), "2026-12");
   assert.equal(lerMes(undefined, "2026-12-31"), "2026-12");
+});
+
+test("custo fixo: próximo vencimento muda o dia, tira as contas de antes e mantém o 31", () => {
+  const abertas = [
+    { id: "a", vencimento: "2026-12-31" },
+    { id: "b", vencimento: "2027-01-31" },
+    { id: "c", vencimento: "2027-02-28" },
+  ];
+  const r = redatarCustoFixo(abertas, "2027-01-10", 31);
+  assert.equal(r.dia, 10);
+  assert.deepEqual(r.tirar.map((d) => d.id), ["a"]);
+  assert.deepEqual(r.mudar.map((d) => d.vencimento), ["2027-01-10", "2027-02-10"]);
+  const igual = redatarCustoFixo(abertas.slice(2), "2027-02-28", 31);
+  assert.equal(igual.dia, 31);
+  assert.deepEqual(igual.mudar.map((d) => d.vencimento), ["2027-02-28"]);
+  assert.deepEqual(redatarCustoFixo(abertas, "2026-12-30", 31).mudar.map((d) => d.vencimento), ["2026-12-30", "2027-01-30", "2027-02-28"]);
 });
 
 test("cartão: o que sobra depois da porcentagem do banco", () => {

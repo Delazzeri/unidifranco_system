@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { avisar } from "@/components/avisos-tela";
+import { CampoData } from "@/components/campo-data";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { botaoPrimario, botaoSecundario, campo, painel, rotulo, tituloPainel } from "@/components/estilos";
 import { formatarMoeda, lerMoeda } from "@/lib/formatos";
@@ -74,7 +75,7 @@ export function Taxas({ taxas }: { taxas: Taxa[] }) {
   );
 }
 
-export type CustoFixo = { id: string; nome: string; poloId: string | null; polo: string; valor: number; dia: number };
+export type CustoFixo = { id: string; nome: string; poloId: string | null; polo: string; valor: number; proximo: string | null };
 type Polo = { id: string; nome: string };
 
 export function CustosFixos({ custos, polos }: { custos: CustoFixo[]; polos: Polo[] }) {
@@ -104,7 +105,7 @@ export function CustosFixos({ custos, polos }: { custos: CustoFixo[]; polos: Pol
               <li key={c.id} className="group flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{c.nome}</span>
-                  <span className="text-sm text-suave">{c.polo} · vence dia {c.dia}</span>
+                  <span className="text-sm text-suave">{c.polo}</span>
                 </div>
                 <b className="tabular-nums">{formatarMoeda(c.valor)}</b>
                 <span className="acoes-hover flex">
@@ -177,8 +178,14 @@ function FormularioCusto({ inicial, polos, fechar }: { inicial?: CustoFixo; polo
         Valor (R$)
         <input name="valor" required inputMode="decimal" defaultValue={inicial?.valor.toFixed(2).replace(".", ",")} placeholder="0,00" autoComplete="off" className={campo} />
       </label>
+      <div className={rotulo}>
+        {inicial ? "Próximo vencimento" : "Vencimento"}
+        <CampoData name="vencimento" required defaultValue={inicial?.proximo} className={campo} />
+      </div>
       <p className="text-sm text-suave sm:col-span-2">
-        {inicial ? "Muda também as próximas contas ainda não pagas." : "Aparece em Despesas todo mês, a pagar, com vencimento no dia de hoje."}
+        {inicial
+          ? "As contas ainda não pagas mudam junto, a partir desse vencimento. As de antes dele saem de Despesas."
+          : "Aparece em Despesas todo mês, a pagar, nesse mesmo dia."}
       </p>
       {erro && <p role="alert" className="font-semibold text-perigo sm:col-span-2">{erro}</p>}
       <div className="flex justify-end gap-2 sm:col-span-2">

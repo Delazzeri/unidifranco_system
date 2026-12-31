@@ -38,6 +38,28 @@ export function situacaoDespesa(d: { vencimento: string; pago_em: string | null 
   return d.vencimento < hoje ? "vencida" : "aberta";
 }
 
+/** Dia do mês ("aaaa-mm"); dia que não existe vira o último. */
+export function diaNoMes(mes: string, dia: number): string {
+  const [a, m] = mes.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  return `${mes}-${String(Math.min(dia, ultimo)).padStart(2, "0")}`;
+}
+
+/**
+ * Novo "próximo vencimento" de um custo fixo. `abertas`: contas não pagas de hoje em diante, em ordem de vencimento.
+ * As dos meses antes do escolhido saem; as outras vão para o novo dia. Data sem mudança mantém o dia da regra (31 continua
+ * 31 mesmo quando o próximo vencimento é 28/02).
+ */
+export function redatarCustoFixo<D extends { id: string; vencimento: string }>(abertas: D[], proximo: string, diaAtual: number) {
+  const dia = abertas[0]?.vencimento === proximo ? diaAtual : Number(proximo.slice(8));
+  const mes = proximo.slice(0, 7);
+  return {
+    dia,
+    tirar: abertas.filter((d) => d.vencimento.slice(0, 7) < mes),
+    mudar: abertas.filter((d) => d.vencimento.slice(0, 7) >= mes).map((d) => ({ ...d, vencimento: diaNoMes(d.vencimento.slice(0, 7), dia) })),
+  };
+}
+
 /** O que sobra do cartão depois da porcentagem do banco. */
 export function valorLiquido(valor: number, taxa: number | null): number {
   return Math.round(valor * (100 - (taxa ?? 0))) / 100;

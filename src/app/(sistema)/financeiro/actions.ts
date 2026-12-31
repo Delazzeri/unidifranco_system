@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO, lerMoeda } from "@/lib/formatos";
 import { semAcento } from "@/lib/busca";
+import { nomeDoMes, redatarCustoFixo } from "@/lib/financeiro";
 
 export type Resultado = { erro: string | null };
 
@@ -159,8 +160,9 @@ export async function descartarComprovante(caminho: string): Promise<void> {
 
 // ===== Ajustes =====
 
-/** Custo fixo dos Ajustes: nome escrito, polo (ou Geral) e valor. Novo: repete todo mês, no dia de hoje, a pagar.
- *  Alterar muda também as contas ainda não pagas que vencem de hoje em diante; pagas e vencidas ficam como estão. */
+/** Custo fixo dos Ajustes: nome escrito, polo (ou Geral) e valor. O vencimento é sempre informado pela pessoa e
+ *  define o dia de todos os meses. Alterar muda também as contas ainda não pagas de hoje em diante, a partir do próximo
+ *  vencimento escolhido (as não pagas antes dele saem); pagas e vencidas ficam como estão. */
 export async function salvarCustoFixo(id: string | null, fd: FormData): Promise<Resultado> {
   if (id !== null && !UUID.test(id)) return { erro: "Custo inválido." };
   const nome = texto(fd, "nome", 60)?.replace(/\s+/g, " ") ?? "";
@@ -169,29 +171,49 @@ export async function salvarCustoFixo(id: string | null, fd: FormData): Promise<
   if (!valor || valor > 99_999_999) return { erro: "Informe o valor." };
   const lido = String(fd.get("polo_id") ?? "");
   const polo_id = UUID.test(lido) ? lido : null;
+  const vencimento = String(fd.get("vencimento") ?? "");
+  if (!DATA.test(vencimento)) return { erro: "Informe o vencimento." };
+  const hoje = hojeISO();
+  if (id && vencimento < hoje) return { erro: "O próximo vencimento não pode ser antes de hoje." };
+  if (!id && Math.abs(Date.parse(vencimento) - Date.parse(hoje)) > 92 * 864e5) {
+    return { erro: "Use um vencimento de até 3 meses antes ou depois de hoje." };
+  }
 
   const supabase = await createClient();
-  const antigo = id ? (await supabase.from("despesas_fixas").select("descricao, categoria_id").eq("id", id).maybeSingle()).data : null;
+  const antigo = id ? (await supabase.from("despesas_fixas").select("descricao, categoria_id, dia, gerado_ate").eq("id", id).maybeSingle()).data : null;
   if (id && !antigo) return { erro: "Custo não encontrado." };
+  if (antigo && vencimento.slice(0, 7) > antigo.gerado_ate.slice(0, 7)) {
+    return { erro: `O próximo vencimento pode ser até ${nomeDoMes(antigo.gerado_ate.slice(0, 7))}.` };
+  }
   const categoria = antigo?.descricao === nome ? { id: antigo.categoria_id, nova: false } : await acharCategoria(supabase, nome);
   if (!categoria) return { erro: FALHA };
   const dados = { descricao: nome, categoria_id: categoria.id, polo_id, valor };
 
-  if (id) {
-    const { error } = await supabase.from("despesas_fixas").update(dados).eq("id", id);
-    if (error) return { erro: FALHA };
-    const { error: e2 } = await supabase
+  if (id && antigo) {
+    const { data: abertas, error: e1 } = await supabase
       .from("despesas")
-      .update({ ...dados, valor_previsto: valor })
+      .select("id, vencimento, comprovante_path")
       .eq("fixa_id", id)
       .is("pago_em", null)
-      .gte("vencimento", hojeISO());
+      .gte("vencimento", hoje)
+      .order("vencimento");
+    if (e1) return { erro: FALHA };
+    const plano = redatarCustoFixo(abertas, vencimento, antigo.dia);
+    const { error } = await supabase.from("despesas_fixas").update({ ...dados, dia: plano.dia }).eq("id", id);
+    if (error) return { erro: FALHA };
+    const respostas = await Promise.all([
+      ...plano.mudar.map((d) => supabase.from("despesas").update({ ...dados, valor_previsto: valor, vencimento: d.vencimento }).eq("id", d.id)),
+      ...(plano.tirar.length ? [supabase.from("despesas").delete().in("id", plano.tirar.map((d) => d.id))] : []),
+    ]);
+    const falhou = respostas.some((r) => r.error);
+    const arquivos = plano.tirar.flatMap((d) => d.comprovante_path ?? []);
+    if (!falhou && arquivos.length) await supabase.storage.from("comprovantes").remove(arquivos);
     atualizar();
-    return { erro: e2 ? FALHA : null };
+    return { erro: falhou ? FALHA : null };
   }
 
   const { error } = await supabase.rpc("salvar_despesa", {
-    dados: { ...dados, vencimento: hojeISO(), pago_em: null, observacao: null, comprovante_path: null },
+    dados: { ...dados, vencimento, pago_em: null, observacao: null, comprovante_path: null },
     repetir: true,
     proximas: false,
   });

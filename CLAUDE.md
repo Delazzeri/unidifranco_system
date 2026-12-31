@@ -581,8 +581,9 @@ ASAAS_WEBHOOK_TOKEN=
   - Pendente do usuário: valor e momento do repasse à instituição, para descontar do LTV.
 
 - Ajustes do financeiro, "Custos fixos" (31/12/2026, pedido do usuário; era "Categorias de despesa"): lista `despesas_fixas` ativas com polo (ou Geral),
-  valor, dia e total por mês. Só o que tem o mesmo valor todo mês; luz e água, que variam, vão em Despesas. Nome escrito, sem lista. Novo repete
-  todo mês, a pagar, no dia em que foi lançado. Alterar ou excluir vale para as contas não pagas de hoje em diante; pagas e vencidas ficam.
+  valor e total por mês. Só o que tem o mesmo valor todo mês; luz e água, que variam, vão em Despesas. Nome escrito, sem lista. Novo repete
+  todo mês, a pagar, no dia do vencimento que a pessoa informa (nunca preencher vencimento sozinho nem mostrar na lista). Alterar ou excluir vale
+  para as contas não pagas de hoje em diante (as de antes do próximo vencimento escolhido saem); pagas e vencidas ficam.
   Categorias não têm mais tela própria: em Despesas a categoria é escrita (com sugestões) e criada se não existir. O usuário apagou as iniciais.
 
 - Financeiro em uma tela só no menu (31/12/2026, pedido do usuário): item "Financeiro" com o ícone $, sem submenu. No topo da tela, o filtro
