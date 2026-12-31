@@ -3,10 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  // Versão de cada publicação (commit): tela aberta desde antes de uma atualização recarrega sozinha na próxima troca de
+  // Versão de cada publicação (não o commit: a Vercel recusa o Redeploy do mesmo commit): tela aberta desde antes de uma atualização recarrega sozinha na próxima troca de
   // página, em vez de chamar funções do servidor que mudaram ("Server Action ... was not found"). Local: sem versão.
-  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 32) || undefined,
+  deploymentId: process.env.VERCEL_DEPLOYMENT_ID?.replace(/^dpl_/, "").slice(0, 32) || undefined,
   poweredByHeader: false,
+  // "Interessados" virou "Leads" (31/12/2026): links salvos e avisos antigos continuam abrindo.
+  async redirects() {
+    return [{ source: "/interessados", destination: "/leads", permanent: false }];
+  },
   async headers() {
     return [
       // Segurança em todas as páginas: não abre dentro de outro site (golpe de clique), não adivinha tipo de

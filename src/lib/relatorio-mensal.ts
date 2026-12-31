@@ -1,4 +1,5 @@
 import "server-only";
+import { etapaAberta } from "@/lib/leads";
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -70,7 +71,7 @@ export async function carregarRelatorio(supabase: Cliente, mes: string) {
     painel(supabase),
     supabase.from("matriculas").select("id", { count: "exact", head: true }).gte("data_conclusao", de).lte("data_conclusao", ate),
     supabase.from("matriculas").select("id", { count: "exact", head: true }).gte("data_retirada_certificado", de).lte("data_retirada_certificado", ate),
-    supabase.from("interessados").select("situacao, criado_em, atualizado_em"),
+    supabase.from("interessados").select("situacao, criado_em, etapa_em"),
   ]);
   // Dia do mês em Brasília de um timestamp.
   const noMes = (t: string) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7) === mes;
@@ -85,9 +86,9 @@ export async function carregarRelatorio(supabase: Cliente, mes: string) {
     entregues: entregues.count ?? 0,
     interessados: {
       novos: lista.filter((i) => noMes(i.criado_em)).length,
-      matricularam: lista.filter((i) => i.situacao === "matriculou" && noMes(i.atualizado_em)).length,
-      desistiram: lista.filter((i) => i.situacao === "desistiu" && noMes(i.atualizado_em)).length,
-      emAberto: lista.filter((i) => i.situacao === "novo" || i.situacao === "conversa").length,
+      matricularam: lista.filter((i) => i.situacao === "matriculou" && noMes(i.etapa_em)).length,
+      desistiram: lista.filter((i) => i.situacao === "desistiu" && noMes(i.etapa_em)).length,
+      emAberto: lista.filter((i) => etapaAberta(i.situacao)).length,
     },
   };
 }
@@ -190,10 +191,10 @@ export async function gerarRelatorioPdf(r: Relatorio): Promise<Uint8Array> {
   const linhasAndamento: [string, string][] = [
     ["Concluíram o curso no mês", inteiro(r.concluidos)],
     ["Certificados entregues no mês", inteiro(r.entregues)],
-    ["Interessados novos no mês", inteiro(r.interessados.novos)],
-    ["Interessados que se matricularam no mês", inteiro(r.interessados.matricularam)],
-    ["Interessados que desistiram no mês", inteiro(r.interessados.desistiram)],
-    ["Interessados em aberto hoje", inteiro(r.interessados.emAberto)],
+    ["Leads novos no mês", inteiro(r.interessados.novos)],
+    ["Leads que se matricularam no mês", inteiro(r.interessados.matricularam)],
+    ["Leads que desistiram no mês", inteiro(r.interessados.desistiram)],
+    ["Leads em aberto hoje", inteiro(r.interessados.emAberto)],
   ];
   for (const [rotulo, valor] of linhasAndamento) {
     texto(rotulo, margem, y, normal, 10);

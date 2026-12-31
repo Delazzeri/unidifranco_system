@@ -5,6 +5,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { formatarData, formatarMoeda, hojeISO } from "@/lib/formatos";
 import { carregarAcompanhamento } from "@/lib/acompanhamento-dados";
 import { aniversarios } from "@/lib/aniversario";
+import { ABERTAS, DIAS_PARADO, cobranca, linkConversa, montarMensagem } from "@/lib/leads";
 import {
   ANIVERSARIO_DIAS_ABERTO,
   LISTA_TIPOS_AVISO,
@@ -72,7 +73,11 @@ export async function carregarAvisos(supabase: Cliente, usuarioId: string, todos
   }
   if (ativos.has("novo_aluno")) avisos.push(...(await novosAlunos(supabase, usuarioId, hoje)));
   if (ativos.has("lembrete")) avisos.push(...(await lembretesDoDia(supabase, hoje)));
-  if (ativos.has("interessado")) avisos.push(...(await interessadosDoDia(supabase, hoje)));
+  if (ativos.has("interessado")) {
+    // No sino, só os leads da própria pessoa e os sem responsável. Registros e o resumo recebem todos.
+    const leads = await leadsParaFalar(supabase, usuarioId, hoje);
+    avisos.push(...leads.filter((l) => todosOsTipos || !l.paraId || l.paraId === usuarioId));
+  }
   if (ativos.has("conta_pagar")) avisos.push(...(await contasAPagar(supabase, hoje)));
   for (const i of itens) {
     if (!ativos.has(i.tipo)) continue;
@@ -174,32 +179,45 @@ async function lembretesDoDia(supabase: Cliente, hoje: string): Promise<Aviso[]>
   });
 }
 
-// Interessados com "falar de novo em" até hoje, ainda em aberto (novo ou em conversa).
-async function interessadosDoDia(supabase: Cliente, hoje: string): Promise<Aviso[]> {
-  const { data } = await supabase
-    .from("interessados")
-    .select("id, nome, telefone, retorno_em, curso:cursos(nome)")
-    .in("situacao", ["novo", "conversa"])
-    .lte("retorno_em", hoje)
-    .order("retorno_em");
-  return (data ?? []).flatMap((i) => {
-    if (!i.retorno_em) return [];
-    const fone = (i.telefone ?? "").replace(/\D/g, "");
-    const texto = `Olá, ${primeiroNomeDe(i.nome)}! Aqui é da UniDiFranco. Passando para saber se ainda tem interesse${i.curso ? ` no curso ${i.curso.nome}` : " em estudar com a gente"}. Posso te ajudar?`;
-    return [{
-      chave: `interessado-${i.id}`,
-      tipo: "interessado",
-      alunoId: null,
-      matriculaId: null,
-      nome: i.nome,
-      titulo: `Falar com ${i.nome}`,
-      detalhe: i.curso ? `Interessado em ${i.curso.nome}` : "Interessado",
-      desde: i.retorno_em,
-      atraso: diasDesde(i.retorno_em, hoje),
-      whatsapp: fone.length >= 10 ? `https://api.whatsapp.com/send?phone=55${fone}&text=${encodeURIComponent(texto)}` : null,
-      link: `/interessados?abrir=${i.id}`,
-    } satisfies Aviso];
-  });
+// Leads em aberto que pedem contato: data marcada até hoje, novo sem contato há 1 dia ou parado há 3 dias.
+// `usuarioId` vazio = resumo das 9h: vem de todos, com `paraId` para filtrar por pessoa.
+async function leadsParaFalar(supabase: Cliente, usuarioId: string, hoje: string): Promise<Aviso[]> {
+  const [{ data }, { data: modelos }, { data: perfil }] = await Promise.all([
+    supabase
+      .from("interessados")
+      .select("id, nome, telefone, situacao, retorno_em, ultimo_contato_em, curso:cursos(nome), vendedor:vendedores(usuario_id, conta:perfis(ativo))")
+      .in("situacao", [...ABERTAS]),
+    supabase.from("mensagens_leads").select("chave, texto"),
+    usuarioId ? supabase.from("perfis").select("nome").eq("id", usuarioId).maybeSingle() : { data: null },
+  ]);
+  const modelo = new Map((modelos ?? []).map((m) => [m.chave, m.texto]));
+  return (data ?? [])
+    .flatMap((l) => {
+      const c = cobranca({ situacao: l.situacao, retorno: l.retorno_em, ultimoContato: l.ultimo_contato_em });
+      if (!c || c.desde > hoje) return [];
+      const texto = modelo.get(l.situacao === "novo" ? "primeiro_contato" : "retomar");
+      const mensagem = texto
+        ? montarMensagem(texto, { nome: l.nome, atendente: perfil?.nome ?? "", curso: l.curso?.nome ?? null, parcelas: null, valorParcela: null, formas: [], documentos: [] })
+        : null;
+      const motivo = c.motivo === "novo" ? "ainda sem contato" : c.motivo === "parado" ? `parado há ${diasDesde(c.desde, hoje) + DIAS_PARADO} dias` : "dia marcado para falar";
+      return [{
+        chave: `interessado-${l.id}`,
+        tipo: "interessado",
+        alunoId: null,
+        matriculaId: null,
+        nome: l.nome,
+        titulo: `Falar com ${l.nome}`,
+        detalhe: `${l.curso?.nome ?? "Lead"} · ${motivo}`,
+        desde: c.desde,
+        atraso: diasDesde(c.desde, hoje),
+        // Mensagem editada que peça um dado que falta (ex.: valor): só abre a conversa.
+        whatsapp: linkConversa(l.telefone, mensagem && mensagem.falta.length === 0 ? mensagem.texto : undefined),
+        link: `/leads?abrir=${l.id}`,
+        // Conta desligada não recebe nada: o aviso volta a ser de todos.
+        paraId: l.vendedor?.conta?.ativo ? (l.vendedor.usuario_id ?? undefined) : undefined,
+      } satisfies Aviso];
+    })
+    .sort((a, b) => a.desde.localeCompare(b.desde));
 }
 
 const CONTA_DIAS_ANTES = 3;
@@ -234,11 +252,6 @@ async function contasAPagar(supabase: Cliente, hoje: string): Promise<Aviso[]> {
       venceHoje,
     } satisfies Aviso;
   });
-}
-
-function primeiroNomeDe(nome: string) {
-  const p = nome.trim().split(/\s+/)[0] ?? "";
-  return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
 }
 
 /** Aniversários que passaram do prazo sem ninguém marcar como feito (aparecem como "Não feito" em Registros). */

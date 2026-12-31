@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { avisar } from "@/components/avisos-tela";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
-import { exAlunoVirouInteressado, marcarContatado } from "@/app/(sistema)/interessados/actions";
+import { exAlunoVirouLead, marcarContatado } from "@/app/(sistema)/leads/actions";
 
 export function AcoesExAluno({ alunoId, nome, whatsapp, cursoId }: { alunoId: string; nome: string; whatsapp: string | null; cursoId: string | null }) {
   const router = useRouter();
@@ -40,17 +40,17 @@ export function AcoesExAluno({ alunoId, nome, whatsapp, cursoId }: { alunoId: st
           <Icone d={ICONES.certo} />
         </button>
       </Dica>
-      <Dica texto="Virou interessado">
+      <Dica texto="Virou lead">
         <button
           type="button"
           disabled={pendente}
-          aria-label={`${nome} virou interessado`}
+          aria-label={`${nome} virou lead`}
           onClick={() =>
             iniciar(async () => {
-              const r = await exAlunoVirouInteressado(alunoId, cursoId);
+              const r = await exAlunoVirouLead(alunoId, cursoId);
               if (r.erro || !r.id) return setErro(r.erro ?? "Não foi possível.");
-              avisar("Foi para Interessados");
-              router.push(`/interessados?abrir=${r.id}`);
+              avisar("Foi para Leads");
+              router.push(`/leads?abrir=${r.id}`);
             })
           }
           className={botaoIconeLista}

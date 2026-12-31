@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { formatarData, nomeDoCurso } from "@/lib/formatos";
+import { ABERTAS } from "@/lib/leads";
 import { painel, tituloPagina } from "@/components/estilos";
 import { EsqueletoLista } from "@/components/esqueleto";
 import { FiltrosCelular } from "@/components/filtros-celular";
@@ -42,8 +43,7 @@ export default function Page(props: PageProps<"/ex-alunos">) {
       <div>
         <h1 className={tituloPagina}>Ex-alunos</h1>
         <p className="text-suave">
-          Quem concluiu um curso e ainda não começou o próximo. “Contatado” esconde por {ESCONDE_DIAS} dias; “Virou interessado” leva para
-          Interessados.
+          Quem concluiu um curso e ainda não começou o próximo. “Contatado” esconde por {ESCONDE_DIAS} dias; “Virou lead” leva para Leads.
         </p>
       </div>
       <Suspense fallback={<EsqueletoLista resumo={false} />}>
@@ -69,7 +69,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
       .select("id, nome, telefone, interesse_outro_curso, matriculas(status, data_conclusao, curso:cursos(nome), habilitacao:habilitacoes(nome))"),
     supabase.from("cursos").select("id, nome"),
     supabase.from("ex_alunos_contatos").select("aluno_id").gte("contatado_em", desde),
-    supabase.from("interessados").select("ex_aluno_id").not("ex_aluno_id", "is", null).in("situacao", ["novo", "conversa"]),
+    supabase.from("interessados").select("ex_aluno_id").not("ex_aluno_id", "is", null).in("situacao", [...ABERTAS]),
   ]);
   const escondidos = new Set([...(contatos ?? []).map((c) => c.aluno_id), ...(interessados ?? []).map((i) => i.ex_aluno_id)]);
   const cursoPorChave = new Map((cursos ?? []).map((c) => [chave(c.nome), c.id]));

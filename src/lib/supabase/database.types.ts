@@ -783,15 +783,25 @@ export type Database = {
           criado_em: string
           criado_por: string | null
           curso_id: string | null
+          etapa_em: string
           ex_aluno_id: string | null
           id: string
+          indicado_por_id: string | null
           motivo: string | null
+          motivo_id: string | null
           nome: string
           observacao: string | null
+          origem_detalhe_id: string | null
           origem_id: string | null
+          origem_indicacao: string | null
+          polo_id: string | null
+          proposta_formas: string[]
+          proposta_parcelas: number | null
+          proposta_valor_parcela: number | null
           retorno_em: string | null
           situacao: string
           telefone: string | null
+          ultimo_contato_em: string
           vendedor_id: string | null
         }
         ComputedFields: never
@@ -801,15 +811,25 @@ export type Database = {
           criado_em?: string
           criado_por?: string | null
           curso_id?: string | null
+          etapa_em?: string
           ex_aluno_id?: string | null
           id?: string
+          indicado_por_id?: string | null
           motivo?: string | null
+          motivo_id?: string | null
           nome: string
           observacao?: string | null
+          origem_detalhe_id?: string | null
           origem_id?: string | null
+          origem_indicacao?: string | null
+          polo_id?: string | null
+          proposta_formas?: string[]
+          proposta_parcelas?: number | null
+          proposta_valor_parcela?: number | null
           retorno_em?: string | null
           situacao?: string
           telefone?: string | null
+          ultimo_contato_em?: string
           vendedor_id?: string | null
         }
         Update: {
@@ -818,15 +838,25 @@ export type Database = {
           criado_em?: string
           criado_por?: string | null
           curso_id?: string | null
+          etapa_em?: string
           ex_aluno_id?: string | null
           id?: string
+          indicado_por_id?: string | null
           motivo?: string | null
+          motivo_id?: string | null
           nome?: string
           observacao?: string | null
+          origem_detalhe_id?: string | null
           origem_id?: string | null
+          origem_indicacao?: string | null
+          polo_id?: string | null
+          proposta_formas?: string[]
+          proposta_parcelas?: number | null
+          proposta_valor_parcela?: number | null
           retorno_em?: string | null
           situacao?: string
           telefone?: string | null
+          ultimo_contato_em?: string
           vendedor_id?: string | null
         }
         Relationships: [
@@ -859,6 +889,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "interessados_indicado_por_id_fkey"
+            columns: ["indicado_por_id"]
+            isOneToOne: false
+            referencedRelation: "alunos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_motivo_id_fkey"
+            columns: ["motivo_id"]
+            isOneToOne: false
+            referencedRelation: "motivos_desistencia"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interessados_origem_detalhe_fkey"
+            columns: ["origem_detalhe_id", "origem_id"]
+            isOneToOne: false
+            referencedRelation: "origens"
+            referencedColumns: ["id", "pai_id"]
+          },
+          {
             foreignKeyName: "interessados_origem_id_fkey"
             columns: ["origem_id"]
             isOneToOne: false
@@ -866,10 +917,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "interessados_polo_id_fkey"
+            columns: ["polo_id"]
+            isOneToOne: false
+            referencedRelation: "polos"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "interessados_vendedor_id_fkey"
             columns: ["vendedor_id"]
             isOneToOne: false
             referencedRelation: "vendedores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_historico: {
+        Row: {
+          criado_em: string
+          criado_por: string | null
+          id: number
+          interessado_id: string
+          texto: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          criado_por?: string | null
+          id?: never
+          interessado_id: string
+          texto: string
+          tipo: string
+        }
+        Update: {
+          criado_em?: string
+          criado_por?: string | null
+          id?: never
+          interessado_id?: string
+          texto?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_historico_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_historico_interessado_id_fkey"
+            columns: ["interessado_id"]
+            isOneToOne: false
+            referencedRelation: "interessados"
             referencedColumns: ["id"]
           },
         ]
@@ -1082,6 +1183,44 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mensagens_leads: {
+        Row: {
+          chave: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          chave: string
+          texto: string
+        }
+        Update: {
+          chave?: string
+          texto?: string
+        }
+        Relationships: []
+      }
+      motivos_desistencia: {
+        Row: {
+          ativo: boolean
+          id: string
+          nome: string
+          pede_texto: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          id?: string
+          nome: string
+          pede_texto?: boolean
+        }
+        Update: {
+          ativo?: boolean
+          id?: string
+          nome?: string
+          pede_texto?: boolean
+        }
+        Relationships: []
       }
       notificacao_preferencias: {
         Row: {
@@ -1604,19 +1743,30 @@ export type Database = {
           ativo: boolean
           id: string
           nome: string
+          usuario_id: string | null
         }
         ComputedFields: never
         Insert: {
           ativo?: boolean
           id?: string
           nome: string
+          usuario_id?: string | null
         }
         Update: {
           ativo?: boolean
           id?: string
           nome?: string
+          usuario_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "vendedores_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: true
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

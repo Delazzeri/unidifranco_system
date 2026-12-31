@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { ehAndroid, ehLinkWhatsApp, linkWhatsAppBusiness } from "@/lib/whatsapp-business";
 
-// No Android, qualquer toque num link de WhatsApp do sistema (ficha, sino, Interessados, Ex-alunos...) vai para o
+// No Android, qualquer toque num link de WhatsApp do sistema (ficha, sino, Leads, Ex-alunos...) vai para o
 // WhatsApp Business. Um ouvinte só, no layout, em vez de mexer em cada link.
 export function WhatsAppAndroid() {
   useEffect(() => {

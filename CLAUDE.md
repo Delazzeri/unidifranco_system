@@ -423,7 +423,7 @@ ASAAS_WEBHOOK_TOKEN=
   Acesso à plataforma: "Acesso à plataforma (meses)" vem com 6 e os prazos mínimo e máximo vêm com +3 e +6 meses da liberação do
   login (`src/lib/prazos.ts`, dia que não existe vira o último do mês; `src/components/prazos-plataforma.tsx`, no cadastro e na edição).
   Prazo mudado à mão não é recalculado. "Liberar login" de um clique preenche os prazos que estiverem vazios.
-  Tela aberta desde antes de uma publicação: `deploymentId` = commit (`next.config.ts`) faz a próxima troca de página recarregar
+  Tela aberta desde antes de uma publicação: `deploymentId` = id da publicação na Vercel (`next.config.ts`; o commit fazia o Redeploy falhar) faz a próxima troca de página recarregar
   sozinha; envio que falha por isso ("Server Action ... was not found") mostra "O sistema foi atualizado..." e, na câmera, o botão
   "Recarregar a página" (`src/lib/versao.ts`).
   Cartão do Contrato no celular: tocar abre a câmera de várias páginas (um PDF só, como nos documentos); a seta ao lado escolhe
@@ -527,6 +527,23 @@ ASAAS_WEBHOOK_TOKEN=
   - Financeiro > Ajustes, "Conferir com o Asaas": mostra o que vai mudar, liga os boletos às parcelas pelo CPF, valor e vencimento e dá baixa
     nos pagos. Recebida aqui e aberta lá só aparece na lista, não muda.
   - Chaves: `node scripts/asaas-configurar.mjs` (a chave fica no .env.local sem o "$"; o tipo dela define testes ou produção).
+
+- Etapa 4 publicada (31/12/2026, migration `leads_crm`; falta o teste do usuário): "Interessados" passou a se
+  chamar **Leads** nas telas (`/leads`; `/interessados` redireciona). No banco a tabela segue `interessados` e o tipo de aviso, `interessado`.
+  - Funil: Novo → Em conversa → Proposta enviada → Vai matricular → Matriculou, e Desistiu à parte (`src/lib/leads.ts`). Computador: quadro com
+    arrastar (Matriculou abre o cadastro; Desistiu pede o motivo) ou lista; celular: lista com filtro.
+  - Obrigatórios: nome, WhatsApp e como conheceu. WhatsApp repetido (lead ou aluno) avisa e oferece abrir, sem bloquear.
+  - Responsável = vendedor do lead. `vendedores.usuario_id` liga o vendedor à conta (Configurações, "Avisos dos leads"): o aviso vai só para ela no
+    sino e no resumo das 9h; sem responsável ou sem conta, vai para todos. Registros mostra todos.
+  - Aviso: no dia marcado; Novo com 1 dia sem contato; os outros em aberto parados há 3 dias sem data marcada. Anotação, mensagem aberta, "Feito" e
+    mudança de etapa contam como contato (`ultimo_contato_em`).
+  - `lead_historico`: só inclusão; some com o lead. Mudança de etapa entra por gatilho.
+  - Mensagens de WhatsApp (textos do usuário) em `mensagens_leads`, editáveis em Configurações. Quem envia é a pessoa. "Valores" passa para
+    Proposta enviada. {atendente} = quem está usando; as linhas {documento_1..3} viram a lista inteira de exigências do curso, sem o contrato.
+  - `motivos_desistencia`: lista editável; "Outro" é fixo e pede texto. Contagem no filtro "Desistiram".
+  - % do mês = dos leads que entraram no mês, quantos já se matricularam.
+  - Contatos antigos não são importados: entram quando voltarem a falar.
+  - "Acesso às plataformas" virou "Acessos da escola" e foi do grupo Alunos para o rodapé do menu (no celular, em "Mais").
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

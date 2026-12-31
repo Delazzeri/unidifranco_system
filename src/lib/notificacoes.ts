@@ -31,8 +31,8 @@ export const TIPOS_AVISO: Record<TipoAviso, { rotulo: string; descricao: string;
     padrao: true,
   },
   interessado: {
-    rotulo: "Falar com interessado",
-    descricao: "Chegou o dia de falar de novo com alguém da lista de Interessados.",
+    rotulo: "Falar com lead",
+    descricao: "Chegou o dia marcado, lead novo sem contato há 1 dia ou parado há 3 dias. Vai só para o responsável; sem responsável, para todos.",
     cor: "bg-[#e3f4ec] text-[#1d6b45]",
     padrao: true,
   },
@@ -88,10 +88,12 @@ export type Aviso = {
   atraso: number;
   /** Link do WhatsApp com a mensagem pronta, ou null (sem telefone ou tipo sem mensagem). */
   whatsapp: string | null;
-  /** Para onde "Abrir" leva quando não há ficha de aluno (ex.: interessado). */
+  /** Para onde "Abrir" leva quando não há ficha de aluno (ex.: lead). */
   link?: string;
   /** Conta que vence hoje: o balão aparece de novo, mesmo já visto nos dias antes. */
   venceHoje?: boolean;
+  /** Lead: conta do responsável; só ela recebe no sino e no resumo (sem valor = todos). */
+  paraId?: string;
   /** Novo aluno: quem cadastrou (esse usuário não recebe o aviso). */
   autorId?: string;
 };

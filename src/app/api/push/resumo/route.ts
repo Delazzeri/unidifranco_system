@@ -42,7 +42,7 @@ export async function POST(request: Request) {
 
   for (const [usuarioId, aparelhos] of porUsuario) {
     const tipos = await tiposAtivos(admin, usuarioId);
-    const meus = avisos.filter((a) => tipos.has(a.tipo) && a.autorId !== usuarioId);
+    const meus = avisos.filter((a) => tipos.has(a.tipo) && a.autorId !== usuarioId && (!a.paraId || a.paraId === usuarioId));
     const novos = meus.filter((a) => a.atraso === 0).length;
     const atrasados = meus.length - novos;
     if (meus.length === 0) {

@@ -6,13 +6,13 @@ import { EsqueletoLista } from "@/components/esqueleto";
 import { decifrarSenha } from "@/lib/cripto/plataforma";
 import { ListaPlataformas, type Plataforma } from "./lista";
 
-export const metadata: Metadata = { title: "Plataformas" };
+export const metadata: Metadata = { title: "Acessos da escola" };
 
 export default function Page() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className={tituloPagina}>Acesso às plataformas</h1>
+        <h1 className={tituloPagina}>Acessos da escola</h1>
         <p className="text-suave">Links, e-mails e senhas das plataformas que a escola usa. A senha fica guardada cifrada; toque no olho para ver.</p>
       </div>
       <Suspense fallback={<EsqueletoLista resumo={false} />}>

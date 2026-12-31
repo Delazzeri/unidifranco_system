@@ -27,6 +27,7 @@ import {
   numeroMatricula,
   somenteDigitos,
 } from "@/lib/formatos";
+import { descreverProposta, listarFormas } from "@/lib/leads";
 import {
   botaoPrimario,
   botaoSecundario,
@@ -171,8 +172,22 @@ function FormCadastroInterno({
   exigencias: Exigencia[];
   drivePronto: boolean;
   aoSalvar: () => void;
-  /** Vindo de Interessados: preenche o começo e, ao salvar, liga o interessado ao aluno. */
-  interessado?: { id: string; nome: string; telefone: string | null; curso_id: string | null; origem_id: string | null; vendedor_id: string | null } | null;
+  /** Vindo de Leads: preenche o começo e, ao salvar, liga o lead ao aluno. */
+  interessado?: {
+    id: string;
+    nome: string;
+    telefone: string | null;
+    curso_id: string | null;
+    origem_id: string | null;
+    origem_detalhe_id: string | null;
+    origem_indicacao: string | null;
+    indicado_por_id: string | null;
+    vendedor_id: string | null;
+    polo_id: string | null;
+    proposta_parcelas: number | null;
+    proposta_valor_parcela: number | null;
+    proposta_formas: string[];
+  } | null;
 }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -187,6 +202,9 @@ function FormCadastroInterno({
   const [buscandoMescla, setBuscandoMescla] = useState(false);
 
   // Dados do aluno
+  const propostaDoLead = interessado
+    ? [descreverProposta(interessado.proposta_parcelas, interessado.proposta_valor_parcela), listarFormas(interessado.proposta_formas)].filter(Boolean).join(", por ")
+    : "";
   const [nome, setNome] = useState(interessado?.nome ?? "");
   const [cpf, setCpf] = useState("");
   const [situacaoCpf, setSituacaoCpf] = useState<SituacaoCpf>("incompleto");
@@ -665,7 +683,8 @@ function FormCadastroInterno({
 
       {interessado && (
         <p role="status" className="rounded-2xl border border-sucesso/30 bg-sucesso-claro p-4 text-[15px] text-tinta">
-          Matriculando <b>{interessado.nome}</b>, da lista de Interessados. Ao salvar, ele sai da lista como “Matriculou”.
+          Matriculando <b>{interessado.nome}</b>, da lista de Leads. Ao salvar, o lead passa para “Matriculou”.
+          {propostaDoLead && <> Proposta feita: <b>{propostaDoLead}</b>.</>}
         </p>
       )}
 
@@ -954,7 +973,7 @@ function FormCadastroInterno({
                     : restaurado
                       ? { origemId: valorRascunho("origem_id") || null, detalheId: valorRascunho("origem_detalhe_id") || null, indicacao: valorRascunho("origem_indicacao") || null }
                       : interessado
-                        ? { origemId: interessado.origem_id }
+                        ? { origemId: interessado.origem_id, detalheId: interessado.origem_detalhe_id, indicacao: interessado.origem_indicacao, indicadoPorId: interessado.indicado_por_id }
                         : undefined
                 }
                 classeRotulo={rotulo}
@@ -1052,7 +1071,7 @@ function FormCadastroInterno({
           <div className="grid gap-4 border-t border-[#eef1f6] pt-5 sm:grid-cols-2 xl:grid-cols-3">
             <label className={rotulo}>
               Polo *
-              <select name="polo_id" required className={campo} defaultValue="">
+              <select name="polo_id" required className={campo} defaultValue={interessado?.polo_id ?? ""}>
                 <option value="" disabled>
                   Escolha
                 </option>

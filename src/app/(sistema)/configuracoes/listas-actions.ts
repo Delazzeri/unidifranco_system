@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { MENSAGENS, variaveisDesconhecidas } from "@/lib/leads";
 
 // Listas editáveis pela equipe. Item ligado a alguma ficha não pode ser excluído:
 // a tela diz onde ele é usado (e o banco também barra, pelas chaves estrangeiras).
-const LISTAS = ["polos", "vendedores", "origens", "instituicoes_certificadoras", "habilitacoes", "tipos_documento"] as const;
+const LISTAS = ["polos", "vendedores", "origens", "instituicoes_certificadoras", "habilitacoes", "tipos_documento", "motivos_desistencia"] as const;
 export type Lista = (typeof LISTAS)[number];
 
 export type Resultado = { erro: string | null };
@@ -66,6 +67,7 @@ export async function renomearItem(_: Resultado, formData: FormData): Promise<Re
   if (nome.length < 2 || nome.length > 120) return { erro: "Informe um nome (2 a 120 letras)." };
 
   const supabase = await createClient();
+  if (lista === "motivos_desistencia" && (await motivoFixo(supabase, id))) return { erro: "Este motivo é fixo do sistema (abre o campo para escrever)." };
   const { error } = await supabase.from(lista).update({ nome }).eq("id", id);
   if (error) return { erro: mensagem(error.code) };
   revalidatePath("/", "layout");
@@ -85,6 +87,38 @@ export async function mudarModalidade(id: string, campo: "tem_plataforma" | "tem
   return { erro: null };
 }
 
+/** "Outro": o motivo que abre o campo para escrever não muda de nome nem sai. */
+async function motivoFixo(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const { data } = await supabase.from("motivos_desistencia").select("pede_texto").eq("id", id).maybeSingle();
+  return !!data?.pede_texto;
+}
+
+/** Conta do vendedor: recebe os avisos dos leads dele. Vazio = avisos para todos. */
+export async function ligarContaVendedor(vendedorId: string, usuarioId: string | null): Promise<Resultado> {
+  if (!UUID.test(vendedorId) || (usuarioId !== null && !UUID.test(usuarioId))) return { erro: "Item inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("vendedores").update({ usuario_id: usuarioId }).eq("id", vendedorId);
+  if (error?.code === "23505") return { erro: "Esta conta já está ligada a outro vendedor." };
+  if (error) return { erro: mensagem(error.code) };
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
+
+/** Texto de uma mensagem pronta de WhatsApp dos leads. */
+export async function salvarMensagemLead(chave: string, texto: string): Promise<Resultado> {
+  const t = texto.replace(/\r\n/g, "\n").trim();
+  if (!MENSAGENS.some((m) => m.chave === chave)) return { erro: "Mensagem inválida." };
+  if (!t) return { erro: "Escreva a mensagem." };
+  if (t.length > 1500) return { erro: "Mensagem muito longa (até 1500 letras)." };
+  const erradas = variaveisDesconhecidas(t);
+  if (erradas.length) return { erro: `Não conheço ${erradas.map((v) => `{${v}}`).join(", ")}. Use só os campos da lista.` };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("mensagens_leads").update({ texto: t }).eq("chave", chave).select("chave");
+  if (error || !data.length) return { erro: mensagem(error?.code) };
+  revalidatePath("/", "layout");
+  return { erro: null };
+}
+
 const ROTULO: Record<Lista, string> = {
   polos: "O polo",
   vendedores: "O vendedor",
@@ -92,6 +126,7 @@ const ROTULO: Record<Lista, string> = {
   instituicoes_certificadoras: "A instituição",
   habilitacoes: "O curso específico",
   tipos_documento: "O documento",
+  motivos_desistencia: "O motivo",
 };
 
 type Aluno = { nome: string; matricula_numero: number } | null;
@@ -129,6 +164,10 @@ async function usoDoItem(supabase: Awaited<ReturnType<typeof createClient>>, lis
     if (exigencias.length) partes.push(`faz parte ${exigencias.length === 1 ? "da exigência" : "das exigências"} ${exigencias.join(", ")}`);
     return partes.length ? partes.join(" e ") : null;
   }
+  if (lista === "motivos_desistencia") {
+    const { count } = await supabase.from("interessados").select("id", { count: "exact", head: true }).eq("motivo_id", id);
+    return count ? `foi escolhido em ${count} ${count === 1 ? "lead" : "leads"} que ${count === 1 ? "desistiu" : "desistiram"}` : null;
+  }
   const coluna = { polos: "polo_id", vendedores: "vendedor_id", instituicoes_certificadoras: "instituicao_id", habilitacoes: "habilitacao_id" }[lista];
   const { data, count } = await supabase
     .from("matriculas")
@@ -148,12 +187,14 @@ export async function excluirItem(lista: string, id: string): Promise<Resultado>
     if (fixo?.papel) return { erro: `Não dá para excluir: “${item.nome}” é fixo do sistema (ícone na ficha do aluno).` };
   }
 
+  if (lista === "motivos_desistencia" && (await motivoFixo(supabase, id))) return { erro: `Não dá para excluir: “${item.nome}” é fixo do sistema (abre o campo para escrever).` };
+
   const uso = await usoDoItem(supabase, lista, id);
-  if (uso) return { erro: `Não dá para excluir: ${ROTULO[lista].toLowerCase()} “${item.nome}” ${uso}.${uso.startsWith("tem ") ? "" : " Troque nessas fichas antes."}` };
+  if (uso) return { erro: `Não dá para excluir: ${ROTULO[lista].toLowerCase()} “${item.nome}” ${uso}.${uso.startsWith("tem ") ? "" : lista === "motivos_desistencia" ? "" : " Troque nessas fichas antes."}` };
 
   const { error } = await supabase.from(lista).delete().eq("id", id);
   if (error) {
-    if (error.code === "23503") return { erro: `Não dá para excluir: “${item.nome}” está em uso em alguma ficha.` };
+    if (error.code === "23503") return { erro: `Não dá para excluir: “${item.nome}” está em uso em alguma ficha ou lead.` };
     return { erro: mensagem(error.code) };
   }
   revalidatePath("/", "layout");

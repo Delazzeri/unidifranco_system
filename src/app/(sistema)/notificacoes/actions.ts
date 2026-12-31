@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { LISTA_TIPOS_AVISO, tipoAvisoValido } from "@/lib/notificacoes";
 import { hojeISO } from "@/lib/formatos";
+import { registrarContato } from "@/lib/leads-servidor";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -52,20 +53,14 @@ export async function marcarFeito(t: {
   return { erro: null };
 }
 
-// Interessado: "Feito" tira a data de retorno (some do sino) e passa "Novo" para "Em conversa".
-async function concluirRetorno(interessadoId: string): Promise<Resultado> {
-  if (!UUID.test(interessadoId)) return { erro: "Interessado inválido." };
+// Lead: "Feito" conta como contato (some do sino) e passa "Novo" para "Em conversa".
+async function concluirRetorno(leadId: string): Promise<Resultado> {
+  if (!UUID.test(leadId)) return { erro: "Lead inválido." };
   const { supabase, id } = await usuario();
   if (!id) return { erro: "Sessão expirada. Entre de novo." };
-  const { data } = await supabase.from("interessados").select("situacao").eq("id", interessadoId).maybeSingle();
-  if (!data) return { erro: "Interessado não encontrado." };
-  const { error } = await supabase
-    .from("interessados")
-    .update({ retorno_em: null, situacao: data.situacao === "novo" ? "conversa" : data.situacao })
-    .eq("id", interessadoId);
-  if (error) return { erro: "Não foi possível registrar. Tente de novo." };
+  const erro = await registrarContato(supabase, leadId, { tipo: "feito", texto: "Marcou “Feito” no sino", avancar: { de: ["novo"], para: "conversa" } });
   revalidatePath("/", "layout");
-  return { erro: null };
+  return { erro };
 }
 
 // Conta para pagar: "Feito" marca a despesa como paga hoje.
