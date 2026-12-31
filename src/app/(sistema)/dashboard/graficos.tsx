@@ -82,7 +82,10 @@ export function Colunas({
   const max = Math.max(...meses.map((m) => m.valor), 1);
   const maior = meses.findIndex((m) => m.valor === max);
   const ultimo = meses.length - 1;
+  // Nomes dos meses: no máximo 12 no computador e 6 no celular (24 meses em "Tudo" alargavam a tela do celular).
   const saltar = meses.length > 12 ? Math.ceil(meses.length / 12) : 1;
+  const saltarCel = meses.length > 6 ? Math.ceil(meses.length / 6) : 1;
+  const mostra = (i: number, s: number) => i % s === 0 || (i === ultimo && ultimo % s >= s / 2);
 
   return (
     <div>
@@ -99,7 +102,7 @@ export function Colunas({
               onFocus={() => setAtivo(i)}
               onBlur={() => setAtivo(null)}
               aria-label={`${nomeMes(m.mes)}: ${fmt(m.valor)}`}
-              className="group relative flex h-full flex-1 cursor-default items-end justify-center outline-none"
+              className="group relative flex h-full min-w-0 flex-1 cursor-default items-end justify-center outline-none"
             >
               {ativo === i && <span aria-hidden="true" className="absolute inset-0 rounded-md bg-fundo" />}
               <span
@@ -116,10 +119,15 @@ export function Colunas({
           );
         })}
       </div>
-      <div className="mt-1.5 flex gap-[2px] px-4">
+      <div aria-hidden="true" className="mt-1.5 flex h-4 gap-[2px] px-4">
         {meses.map((m, i) => (
-          <span key={m.mes} className={`flex-1 text-center text-[11px] text-suave ${i % saltar === 0 || i === ultimo ? "" : "invisible"}`}>
-            {nomeMes(m.mes, meses.length > 12 || i === 0 || m.mes.endsWith("-01"))}
+          // O nome não ocupa largura (fica por cima da coluna, centrado); nas pontas encosta na borda.
+          <span key={m.mes} className="relative min-w-0 flex-1">
+            <span
+              className={`absolute top-0 text-[11px] whitespace-nowrap text-suave ${i === 0 ? "left-0" : i === ultimo ? "right-0" : "left-1/2 -translate-x-1/2"} ${mostra(i, saltarCel) ? "" : "hidden"} ${mostra(i, saltar) ? "sm:inline" : "sm:hidden"}`}
+            >
+              {nomeMes(m.mes, meses.length > 12 || i === 0 || m.mes.endsWith("-01"))}
+            </span>
           </span>
         ))}
       </div>

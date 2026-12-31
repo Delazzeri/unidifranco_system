@@ -473,6 +473,10 @@ PUSH_CRON_SEGREDO=
   Arrastar arquivos (30/12/2026, `src/components/soltar-arquivos.tsx`): no cadastro, soltar o contrato sobre o formulário da etapa 1 preenche
   como o ícone; na etapa Documentos e na ficha (linhas de documento e cartão do Contrato) soltar o arquivo na linha anexa/envia (exigência
   de vários documentos na ficha só pela escolha). Soltar fora da área não abre o arquivo na aba.
+  Dashboard no celular (31/12/2026): gráficos por mês com muitos meses ("Tudo") não alargam mais a tela; nomes dos meses sem ocupar
+  largura, no máximo 6 no celular e 12 no computador.
+  Dashboard, Ticket médio (31/12/2026): média só das matrículas com valor preenchido (as sem valor ficam fora); "por matrícula com valor"
+  e, ao passar o mouse (no celular, tocar), quantas entraram na conta e quantas estão sem valor.
   Nivelamento: a caixa é "Precisa fazer nivelamento" (era "Fez nivelamento"; coluna `nivelamento` mantida, nenhuma marcada na troca).
   Cadastro, etapa Documentos: só ícones (seta = anexar ou mais um arquivo, lixeira = tirar, certinho verde = anexado, com os
   nomes dos arquivos no balão); sem nomes de arquivo, "Anexar" e "Tirar" na linha.

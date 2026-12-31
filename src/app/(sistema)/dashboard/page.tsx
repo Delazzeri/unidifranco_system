@@ -141,7 +141,12 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
         <Numero rotulo="Matrículas" valor={d.totais.matriculas.toLocaleString("pt-BR")} nota={d.totais.cancelados ? `+ ${plural(d.totais.cancelados, "cancelada", "canceladas")}` : undefined} />
         <Numero rotulo="Alunos" valor={d.totais.alunos.toLocaleString("pt-BR")} />
         <Numero rotulo="Faturamento" valor={real(Number(d.totais.faturamento))} />
-        <Numero rotulo="Ticket médio" valor={real(Number(d.totais.ticket_medio))} nota="por matrícula" />
+        <Numero
+          rotulo="Ticket médio"
+          valor={real(Number(d.totais.ticket_medio))}
+          nota="por matrícula com valor"
+          explicacao={explicarTicket(d.totais)}
+        />
       </section>
 
       <Grupo titulo="Alunos e matrículas">
@@ -198,7 +203,42 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
   );
 }
 
-function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: string }) {
+// O ticket é a média só das matrículas com valor preenchido (avg ignora as sem valor). Quantas são sai da própria conta:
+// faturamento ÷ média (a média vem arredondada em centavos, o que não muda o inteiro).
+function explicarTicket(t: Dados["totais"]) {
+  const fat = Number(t.faturamento);
+  const media = Number(t.ticket_medio);
+  const comValor = media > 0 ? Math.round(fat / media) : 0;
+  const semValor = Math.max(0, t.matriculas - comValor);
+  const de = `Faturamento dividido pelas ${comValor} ${comValor === 1 ? "matrícula" : "matrículas"} com valor preenchido.`;
+  return semValor > 0
+    ? `${de} ${semValor} ${semValor === 1 ? "matrícula está" : "matrículas estão"} sem valor e ${semValor === 1 ? "fica" : "ficam"} fora da conta.`
+    : de;
+}
+
+function Numero({ rotulo, valor, nota, explicacao }: { rotulo: string; valor: string; nota?: string; explicacao?: string }) {
+  if (explicacao) {
+    // Explicação ao passar o mouse; no celular, ao tocar no cartão.
+    return (
+      <div tabIndex={0} className={`${painel} group relative flex flex-col gap-1 outline-none focus-visible:ring-2 focus-visible:ring-azul/40`}>
+        <span className="flex items-center gap-1 text-sm font-semibold text-suave">
+          {rotulo}
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01" />
+          </svg>
+        </span>
+        <span className="font-titulo text-2xl font-semibold text-marinho tabular-nums sm:text-3xl">{valor}</span>
+        {nota && <span className="text-sm text-suave">{nota}</span>}
+        <span className="sr-only">{explicacao}</span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-2 bottom-full z-30 mb-1.5 hidden rounded-md bg-tinta px-3 py-2 text-sm font-semibold text-white shadow group-hover:block group-focus:block"
+        >
+          {explicacao}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className={`${painel} flex flex-col gap-1`}>
       <span className="text-sm font-semibold text-suave">{rotulo}</span>
