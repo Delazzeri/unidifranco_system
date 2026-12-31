@@ -195,7 +195,8 @@ async function leadsParaFalar(supabase: Cliente, usuarioId: string, hoje: string
     .flatMap((l) => {
       const c = cobranca({ situacao: l.situacao, retorno: l.retorno_em, ultimoContato: l.ultimo_contato_em });
       if (!c || c.desde > hoje) return [];
-      const texto = modelo.get(l.situacao === "novo" ? "primeiro_contato" : "retomar");
+      // Ex-aluno não tem mensagem pronta: só abre a conversa.
+      const texto = l.situacao === "ex_aluno" ? null : modelo.get(l.situacao === "novo" ? "primeiro_contato" : "retomar");
       const mensagem = texto
         ? montarMensagem(texto, { nome: l.nome, atendente: perfil?.nome ?? "", curso: l.curso?.nome ?? null, parcelas: null, valorParcela: null, formas: [], documentos: [] })
         : null;
@@ -207,7 +208,7 @@ async function leadsParaFalar(supabase: Cliente, usuarioId: string, hoje: string
         matriculaId: null,
         nome: l.nome,
         titulo: `Falar com ${l.nome}`,
-        detalhe: `${l.curso?.nome ?? "Lead"} · ${motivo}`,
+        detalhe: `${l.situacao === "ex_aluno" ? "Ex-aluno" : (l.curso?.nome ?? "Lead")} · ${motivo}`,
         desde: c.desde,
         atraso: diasDesde(c.desde, hoje),
         // Mensagem editada que peça um dado que falta (ex.: valor): só abre a conversa.

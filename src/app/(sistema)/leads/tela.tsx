@@ -10,6 +10,7 @@ import { botaoPrimario, painel, selo } from "@/components/estilos";
 import { formatarData, formatarTelefone } from "@/lib/formatos";
 import { ABERTAS, DIAS_PARADO, ETAPAS, cobranca, descreverProposta, etapaAberta, type Etapa } from "@/lib/leads";
 import { mudarEtapa } from "./actions";
+import { BotaoWhatsApp } from "./botao-whatsapp";
 import { FichaLead } from "./ficha-lead";
 import { JanelaDesistiu } from "./desistiu";
 import { JanelaMensagens } from "./mensagens";
@@ -49,6 +50,7 @@ export function TelaLeads({ leads: doServidor, ver, quadro, hoje, abrir, opcoes 
     const lead = leads.find((l) => l.id === id);
     if (!lead || lead.situacao === etapa || lead.situacao === "matriculou") return;
     if (etapa === "matriculou") return router.push(`/alunos/novo?interessado=${id}`);
+    if (etapa === "ex_aluno" && !lead.exAlunoId) return avisar("Só para quem já foi aluno");
     if (etapa === "desistiu") return setAberta({ tipo: "desistiu", id });
     setErro(null);
     iniciar(async () => {
@@ -64,7 +66,7 @@ export function TelaLeads({ leads: doServidor, ver, quadro, hoje, abrir, opcoes 
     if (abrir) router.replace("/leads", { scroll: false });
   }
 
-  const itens = leads.filter((l) => (ver === "todos" ? true : ver === "abertos" ? etapaAberta(l.situacao) : l.situacao === ver));
+  const itens = leads.filter((l) => (ver === "todos" ? l.situacao !== "desistiu" : ver === "abertos" ? etapaAberta(l.situacao) : l.situacao === ver));
   const escolhido = aberta && aberta.tipo !== "novo" ? leads.find((l) => l.id === aberta.id) : undefined;
   const acoes = {
     abrir: (id: string) => setAberta({ tipo: "ficha", id }),
@@ -74,9 +76,12 @@ export function TelaLeads({ leads: doServidor, ver, quadro, hoje, abrir, opcoes 
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={() => setAberta({ tipo: "novo" })} className={botaoPrimario}>
-          <span aria-hidden="true" className="text-xl leading-none">+</span> Novo lead
-        </button>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => setAberta({ tipo: "novo" })} className={botaoPrimario}>
+            <span aria-hidden="true" className="text-xl leading-none">+</span> Novo lead
+          </button>
+          <Desistencias total={leads.filter((l) => l.situacao === "desistiu").length} ativo={ver === "desistiu"} soltar={(id) => mudar(id, "desistiu")} />
+        </div>
         <nav aria-label="Modo de ver" className="hidden rounded-full bg-white p-1 md:flex">
           <Link href="/leads" aria-current={quadro ? "page" : undefined} className={`rounded-full px-4 py-1 text-sm font-semibold ${quadro ? "bg-marinho text-white" : "text-tinta hover:bg-azul-claro"}`}>
             Quadro
@@ -114,6 +119,56 @@ export function TelaLeads({ leads: doServidor, ver, quadro, hoje, abrir, opcoes 
   );
 }
 
+/** Quem desistiu, à parte dos outros: ícone com a contagem. Abre a lista e recebe o cartão arrastado do quadro. */
+function Desistencias({ total, ativo, soltar }: { total: number; ativo: boolean; soltar: (id: string) => void }) {
+  const [sobre, setSobre] = useState(false);
+  return (
+    <Dica texto={ativo ? "Voltar para os leads" : "Desistências"} lado="centro">
+      <Link
+        href={ativo ? "/leads" : "/leads?ver=desistiu"}
+        aria-label={ativo ? "Voltar para os leads" : `Desistências: ${total}`}
+        aria-current={ativo ? "page" : undefined}
+        draggable={false}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes("text/lead")) return;
+          e.preventDefault();
+          setSobre(true);
+        }}
+        onDragLeave={() => setSobre(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setSobre(false);
+          soltar(e.dataTransfer.getData("text/lead"));
+        }}
+        className={`relative flex size-11 items-center justify-center rounded-full ${sobre ? "bg-perigo-claro text-perigo ring-2 ring-perigo" : ativo ? "bg-marinho text-white" : "bg-white text-suave hover:text-perigo"}`}
+      >
+        <Icone d={ICONES.desistir} />
+        {total > 0 && <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-perigo px-1 text-xs font-bold text-white">{total}</span>}
+      </Link>
+    </Dica>
+  );
+}
+
+/** Ex-aluno: o que fez, quando, e o que oferecer. */
+function JaFez({ lead: l }: { lead: Lead }) {
+  if (l.fez.length === 0) return null;
+  return (
+    <>
+      {l.fez.map((f, i) => (
+        <span key={i} className="block text-sm text-suave">
+          Fez {f.curso}
+          {f.quando ? ` em ${formatarData(f.quando)}` : ""}
+        </span>
+      ))}
+      {l.oferecer && l.situacao === "ex_aluno" && (
+        <span className="block text-sm">
+          Oferecer: <b className="font-semibold">{l.oferecer}</b>
+        </span>
+      )}
+    </>
+  );
+}
+
 type Acoes = { abrir: (id: string) => void; mensagens: (id: string) => void };
 
 function Linha({ lead: l, hoje, abrir, mensagens }: { lead: Lead; hoje: string } & Acoes) {
@@ -127,8 +182,9 @@ function Linha({ lead: l, hoje, abrir, mensagens }: { lead: Lead; hoje: string }
           <Prazo lead={l} hoje={hoje} />
         </span>
         <span className="block text-sm text-suave">
-          {[l.telefone && formatarTelefone(l.telefone), l.curso ?? "Curso a definir", proposta, l.origem, l.vendedor && `Responsável: ${l.vendedor}`].filter(Boolean).join(" · ")}
+          {[l.telefone && formatarTelefone(l.telefone), l.situacao === "ex_aluno" ? null : (l.curso ?? "Curso a definir"), proposta, l.exAlunoId ? null : l.origem, l.vendedor && `Responsável: ${l.vendedor}`].filter(Boolean).join(" · ")}
         </span>
+        <JaFez lead={l} />
         {(l.situacao === "desistiu" ? l.motivo : l.observacao) && (
           <span className="line-clamp-2 text-sm text-[#33405f]">{l.situacao === "desistiu" ? `Motivo: ${l.motivo}` : l.observacao}</span>
         )}
@@ -147,9 +203,9 @@ function BotoesDoLead({ lead: l, mensagens }: { lead: Lead; mensagens: (id: stri
     <span className="flex shrink-0 items-center">
       {l.telefone && (
         <Dica texto="WhatsApp">
-          <button type="button" onClick={() => mensagens(l.id)} aria-label={`WhatsApp de ${l.nome}`} className={botaoIconeLista}>
+          <BotaoWhatsApp lead={l} mensagens={mensagens} aria-label={`WhatsApp de ${l.nome}`} className={botaoIconeLista}>
             <IconeWhatsApp className="h-5 w-5" />
-          </button>
+          </BotaoWhatsApp>
         </Dica>
       )}
       {etapaAberta(l.situacao) && (
@@ -170,7 +226,7 @@ function BotoesDoLead({ lead: l, mensagens }: { lead: Lead; mensagens: (id: stri
   );
 }
 
-// Quadro do computador: uma coluna por etapa; Matriculou e Desistiu mostram os últimos, com link para todos. Arrastar muda a etapa; em "Matriculou" abre o cadastro do aluno e em
+// Quadro do computador: uma coluna por etapa; Matriculou mostra os últimos, com link para todos. Arrastar muda a etapa; em "Matriculou" abre o cadastro do aluno e em
 // "Desistiu" pede o motivo. Sem mouse, a etapa também muda dentro do lead.
 const ULTIMOS = 10;
 
@@ -197,7 +253,7 @@ function Quadro({ leads, hoje, mudar, abrir, mensagens }: { leads: Lead[]; hoje:
     <div className="hidden flex-col gap-3 md:flex">
       <div className="overflow-x-auto pb-2">
         <div className="grid min-w-[62rem] grid-cols-5 items-start gap-3">
-          {([...ABERTAS, "matriculou", "desistiu"] as Etapa[]).map((etapa) => {
+          {([...ABERTAS, "matriculou"] as Etapa[]).map((etapa) => {
             const todos = leads.filter((l) => l.situacao === etapa);
             const daColuna = etapaAberta(etapa) ? todos : todos.slice(0, ULTIMOS);
             return (
@@ -247,8 +303,9 @@ function Cartao({ lead: l, hoje, abrir, mensagens }: { lead: Lead; hoje: string 
     >
       <button type="button" onClick={() => abrir(l.id)} className="block w-full rounded text-left focus-visible:outline-2 focus-visible:outline-azul">
         <span className="block font-semibold break-words hover:text-azul">{l.nome}</span>
-        <span className="block text-sm text-suave">{l.curso ?? "Curso a definir"}</span>
-        {l.situacao === "desistiu" ? l.motivo && <span className="block text-sm">{l.motivo}</span> : proposta && <span className="block text-sm">{proposta}</span>}
+        <JaFez lead={l} />
+        {l.situacao !== "ex_aluno" && <span className="block text-sm text-suave">{l.curso ?? "Curso a definir"}</span>}
+        {proposta && <span className="block text-sm">{proposta}</span>}
         <Prazo lead={l} hoje={hoje} />
       </button>
       <div className="mt-1 -mb-1 flex items-center justify-between gap-2">

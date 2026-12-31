@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // "Interessados" virou "Leads" (31/12/2026): links salvos e avisos antigos continuam abrindo.
   async redirects() {
-    return [{ source: "/interessados", destination: "/leads", permanent: false }];
+    return ["/interessados", "/ex-alunos"].map((source) => ({ source, destination: "/leads", permanent: false }));
   },
   async headers() {
     return [

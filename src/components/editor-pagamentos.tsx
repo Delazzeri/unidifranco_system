@@ -91,7 +91,7 @@ export function EditorPagamentos({
         const valorLinha = combinado ? (lerMoeda(l.valor) ?? 0) : total;
         const parcelavel = PARCELAVEL.has(l.forma);
         return (
-          <div key={i} className="flex flex-col gap-3 rounded-xl border border-[#dbe3ee] p-4">
+          <div key={i} className="group flex flex-col gap-3 rounded-xl border border-[#dbe3ee] p-4">
             <div className="flex flex-wrap items-end gap-3">
               <label className={`${rotulo} min-w-44 flex-1`}>
                 {combinado ? `Forma ${i + 1} *` : "Forma *"}
@@ -154,16 +154,18 @@ export function EditorPagamentos({
               )}
 
               {combinado && (
-                <Dica texto="Remover esta forma">
-                  <button
-                    type="button"
-                    onClick={() => tirar(i)}
-                    aria-label={`Remover forma ${i + 1}`}
-                    className="flex h-12 w-12 items-center justify-center rounded-xl text-perigo hover:bg-perigo-claro focus-visible:outline-2 focus-visible:outline-perigo"
-                  >
-                    <Icone d={ICONES.lixeira} />
-                  </button>
-                </Dica>
+                <span className="acoes-hover flex">
+                  <Dica texto="Remover esta forma">
+                    <button
+                      type="button"
+                      onClick={() => tirar(i)}
+                      aria-label={`Remover forma ${i + 1}`}
+                      className="flex h-12 w-12 items-center justify-center rounded-xl text-perigo hover:bg-perigo-claro focus-visible:outline-2 focus-visible:outline-perigo"
+                    >
+                      <Icone d={ICONES.lixeira} />
+                    </button>
+                  </Dica>
+                </span>
               )}
             </div>
 

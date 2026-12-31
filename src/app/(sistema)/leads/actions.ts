@@ -24,7 +24,6 @@ function uuid(fd: FormData, nome: string): string | null {
 
 function atualizar() {
   revalidatePath("/leads");
-  revalidatePath("/ex-alunos");
   revalidatePath("/", "layout");
 }
 
@@ -114,7 +113,7 @@ export async function mudarEtapa(id: string, etapa: EtapaAberta | "desistiu", mo
     .eq("id", id)
     .in("situacao", [...ABERTAS, "desistiu"])
     .select("id");
-  if (error) return { erro: FALHA };
+  if (error) return { erro: error.code === "23514" ? "“Ex-aluno” é só para quem já foi aluno." : FALHA };
   if (!data.length) return { erro: "Este lead já se matriculou ou foi apagado." };
   atualizar();
   return { erro: null };
@@ -140,7 +139,7 @@ export async function registrarMensagem(id: string, chave: ChaveMensagem | null)
   const erro = await registrarContato(await createClient(), id, {
     tipo: "mensagem",
     texto: m ? `Abriu a mensagem “${m.rotulo}”` : "Abriu a conversa no WhatsApp",
-    avancar: chave === "valores" ? { de: ["novo", "conversa"], para: "proposta" } : { de: ["novo"], para: "conversa" },
+    avancar: chave === "valores" ? { de: ["novo", "ex_aluno", "conversa"], para: "proposta" } : { de: ["novo", "ex_aluno"], para: "conversa" },
   });
   atualizar();
   return { erro };
@@ -186,50 +185,4 @@ export async function apagarLead(id: string): Promise<Resultado> {
   if (error || !data?.length) return { erro: "Não foi possível apagar." };
   atualizar();
   return { erro: null };
-}
-
-/** Ex-aluno: "Contatado" esconde da lista por 90 dias (fica registrado quem e quando). */
-export async function marcarContatado(alunoId: string): Promise<Resultado> {
-  if (!UUID.test(alunoId)) return { erro: "Aluno inválido." };
-  const supabase = await createClient();
-  const { data: c } = await supabase.auth.getClaims();
-  const eu = c?.claims?.sub;
-  if (!eu) return { erro: "Sessão expirada. Entre de novo." };
-  const { error } = await supabase.from("ex_alunos_contatos").insert({ aluno_id: alunoId, contatado_por: eu });
-  if (error) return { erro: "Não foi possível registrar. Tente de novo." };
-  atualizar();
-  return { erro: null };
-}
-
-/** Ex-aluno que quer outro curso vira lead (sai da lista de ex-alunos enquanto estiver aberto). */
-export async function exAlunoVirouLead(alunoId: string, cursoId: string | null): Promise<Resultado> {
-  if (!UUID.test(alunoId) || (cursoId !== null && !UUID.test(cursoId))) return { erro: "Aluno inválido." };
-  const supabase = await createClient();
-  const { data: c } = await supabase.auth.getClaims();
-  const eu = c?.claims?.sub;
-  if (!eu) return { erro: "Sessão expirada. Entre de novo." };
-  const [{ data: aluno }, { data: origem }, { data: vendedor }] = await Promise.all([
-    supabase.from("alunos").select("nome, telefone, interesse_outro_curso").eq("id", alunoId).maybeSingle(),
-    supabase.from("origens").select("id").is("pai_id", null).ilike("nome", "já foi aluno").maybeSingle(),
-    supabase.from("vendedores").select("id").eq("usuario_id", eu).maybeSingle(),
-  ]);
-  if (!aluno) return { erro: "Aluno não encontrado." };
-  const fone = somenteDigitos(aluno.telefone ?? "");
-  const { data, error } = await supabase
-    .from("interessados")
-    .insert({
-      nome: aluno.nome,
-      telefone: fone.length === 10 || fone.length === 11 ? fone : null,
-      curso_id: cursoId,
-      origem_id: origem?.id ?? null,
-      vendedor_id: vendedor?.id ?? null,
-      observacao: aluno.interesse_outro_curso ? `Interesse informado no cadastro: ${aluno.interesse_outro_curso}` : null,
-      situacao: "conversa",
-      ex_aluno_id: alunoId,
-    })
-    .select("id")
-    .single();
-  if (error || !data) return { erro: "Não foi possível criar o lead." };
-  atualizar();
-  return { erro: null, id: data.id };
 }

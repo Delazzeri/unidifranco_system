@@ -122,7 +122,7 @@ function Cartao({ p, editar }: { p: Plataforma; editar: () => void }) {
   const [ocupado, iniciar] = useTransition();
 
   return (
-    <li className={`${painel} flex flex-col gap-3`}>
+    <li className={`${painel} group flex flex-col gap-3`}>
       <div className="flex items-start gap-3">
         <Foto nome={p.nome} url={p.foto} />
         <div className="min-w-0 flex-1">
@@ -136,6 +136,32 @@ function Cartao({ p, editar }: { p: Plataforma; editar: () => void }) {
           )}
         </div>
         <div className="flex shrink-0">
+          <span className="acoes-hover flex">
+            <Dica texto="Alterar">
+              <button type="button" onClick={editar} aria-label={`Alterar ${p.nome}`} className={botaoIconeLista}>
+                <Icone d={ICONES.lapis} />
+              </button>
+            </Dica>
+            <Dica texto="Excluir">
+              <button
+                type="button"
+                disabled={ocupado}
+                aria-label={`Excluir ${p.nome}`}
+                onClick={() => {
+                  if (!confirm(`Excluir a plataforma “${p.nome}”? O e-mail e a senha guardados somem junto.`)) return;
+                  iniciar(async () => {
+                    const r = await apagarPlataforma(p.id);
+                    if (r.erro) return avisar(r.erro);
+                    avisar("Plataforma excluída");
+                    router.refresh();
+                  });
+                }}
+                className={`${botaoIconeLista} hover:text-perigo`}
+              >
+                <Icone d={ICONES.lixeira} />
+              </button>
+            </Dica>
+          </span>
           {p.suporteWhatsapp && (
             <Dica texto="Suporte no WhatsApp">
               <a href={linkWhatsApp(p.suporteWhatsapp)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp do suporte de ${p.nome}`} className={botaoIconeLista}>
@@ -150,30 +176,6 @@ function Cartao({ p, editar }: { p: Plataforma; editar: () => void }) {
               </a>
             </Dica>
           )}
-          <Dica texto="Alterar">
-            <button type="button" onClick={editar} aria-label={`Alterar ${p.nome}`} className={botaoIconeLista}>
-              <Icone d={ICONES.lapis} />
-            </button>
-          </Dica>
-          <Dica texto="Excluir">
-            <button
-              type="button"
-              disabled={ocupado}
-              aria-label={`Excluir ${p.nome}`}
-              onClick={() => {
-                if (!confirm(`Excluir a plataforma “${p.nome}”? O e-mail e a senha guardados somem junto.`)) return;
-                iniciar(async () => {
-                  const r = await apagarPlataforma(p.id);
-                  if (r.erro) return avisar(r.erro);
-                  avisar("Plataforma excluída");
-                  router.refresh();
-                });
-              }}
-              className={`${botaoIconeLista} hover:text-perigo`}
-            >
-              <Icone d={ICONES.lixeira} />
-            </button>
-          </Dica>
         </div>
       </div>
 

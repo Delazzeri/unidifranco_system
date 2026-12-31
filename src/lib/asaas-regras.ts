@@ -49,7 +49,7 @@ export function itemDaCobranca(parcela: ParcelaAsaas, c: Cobranca, hoje: string)
 /**
  * Descobre qual cobrança é de qual parcela de um mesmo aluno, da pista mais forte para a mais fraca:
  * referência do sistema; mesmo valor e vencimento; mesmo valor e mês; e, para parcela sem vencimento, a ordem, só quando
- * a quantidade é a mesma. Parcela já recebida aqui com cobrança aberta lá não é ligada (vai em `divergentes`).
+ * a quantidade é a mesma. Entre cobranças iguais, a paga vem primeiro. Parcela já recebida aqui com cobrança aberta lá não é ligada (vai em `divergentes`).
  */
 export function casarCobrancas(parcelas: ParcelaAsaas[], cobrancas: Cobranca[]) {
   let ps = [...parcelas].sort((a, b) => (a.vencimento ?? "").localeCompare(b.vencimento ?? ""));
@@ -67,7 +67,8 @@ export function casarCobrancas(parcelas: ParcelaAsaas[], cobrancas: Cobranca[]) 
   };
   const rodada = (igual: (p: ParcelaAsaas, c: Cobranca) => boolean) => {
     for (const p of [...ps]) {
-      const c = cs.find((x) => igual(p, x));
+      const iguais = cs.filter((x) => igual(p, x));
+      const c = iguais.find(estaPaga) ?? iguais[0];
       if (c) ligar(p, c);
     }
   };
@@ -80,6 +81,16 @@ export function casarCobrancas(parcelas: ParcelaAsaas[], cobrancas: Cobranca[]) 
   if (semData.length > 0 && semData.length === cs.length && semData.every((p, i) => perto(p.valor, doBoleto(cs[i])))) {
     const alvo = [...cs];
     semData.forEach((p, i) => ligar(p, alvo[i]));
+  }
+  // Cobrança repetida no Asaas (mesmo valor e mês): se a ligada está em aberto e a que sobrou foi paga, vale a paga.
+  for (const par of pares) {
+    const aberta = par.cobranca;
+    if (estaPaga(aberta) || par.parcela.pago_em) continue;
+    const mes = (c: Cobranca) => (c.originalDueDate ?? c.dueDate).slice(0, 7);
+    const paga = cs.find((c) => estaPaga(c) && perto(doBoleto(c), doBoleto(aberta)) && mes(c) === mes(aberta));
+    if (!paga) continue;
+    par.cobranca = paga;
+    cs = cs.map((c) => (c === paga ? aberta : c));
   }
   return { pares, divergentes, semParcela: cs };
 }

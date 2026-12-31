@@ -71,7 +71,7 @@ export async function carregarRelatorio(supabase: Cliente, mes: string) {
     painel(supabase),
     supabase.from("matriculas").select("id", { count: "exact", head: true }).gte("data_conclusao", de).lte("data_conclusao", ate),
     supabase.from("matriculas").select("id", { count: "exact", head: true }).gte("data_retirada_certificado", de).lte("data_retirada_certificado", ate),
-    supabase.from("interessados").select("situacao, criado_em, etapa_em"),
+    supabase.from("interessados").select("situacao, criado_em, etapa_em, ex_aluno_id"),
   ]);
   // Dia do mês em Brasília de um timestamp.
   const noMes = (t: string) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7) === mes;
@@ -85,7 +85,8 @@ export async function carregarRelatorio(supabase: Cliente, mes: string) {
     concluidos: concluidos.count ?? 0,
     entregues: entregues.count ?? 0,
     interessados: {
-      novos: lista.filter((i) => noMes(i.criado_em)).length,
+      // Ex-aluno entra sozinho ao concluir o curso: não é gente nova.
+      novos: lista.filter((i) => !i.ex_aluno_id && noMes(i.criado_em)).length,
       matricularam: lista.filter((i) => i.situacao === "matriculou" && noMes(i.etapa_em)).length,
       desistiram: lista.filter((i) => i.situacao === "desistiu" && noMes(i.etapa_em)).length,
       emAberto: lista.filter((i) => etapaAberta(i.situacao)).length,

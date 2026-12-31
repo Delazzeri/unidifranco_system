@@ -41,7 +41,7 @@ export function EntregaCertificado({ alunoId, fotos, drivePronto }: { alunoId: s
             ) : (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {lista.map((f) => (
-                  <li key={f.id} className="relative">
+                  <li key={f.id} className="group relative">
                     <a
                       href={`https://drive.google.com/file/d/${f.drive_file_id}/view`}
                       target="_blank"
@@ -51,7 +51,7 @@ export function EntregaCertificado({ alunoId, fotos, drivePronto }: { alunoId: s
                       <span className="truncate font-semibold">{f.nome_arquivo}</span>
                       <span className="text-sm text-suave">{formatarData(f.enviado_em)}</span>
                     </a>
-                    <span className="absolute top-1 right-1">
+                    <span className="acoes-hover absolute top-1 right-1">
                       <RemoverArquivo alunoId={alunoId} origem="entrega" id={f.id} nome={f.nome_arquivo} />
                     </span>
                   </li>

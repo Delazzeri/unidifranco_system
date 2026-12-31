@@ -93,33 +93,35 @@ export function Categorias({ categorias }: { categorias: Categoria[] }) {
               <Editor inicial={c} pronto={() => setEditando(null)} cancelar={() => setEditando(null)} />
             </li>
           ) : (
-            <li key={c.id} className="flex items-center gap-2 py-1.5">
+            <li key={c.id} className="group flex items-center gap-2 py-1.5">
               <span className="min-w-0 flex-1 truncate">
                 {c.nome}
                 {c.aquisicao && <span className="text-sm text-suave"> · traz alunos</span>}
               </span>
-              <Dica texto="Alterar">
-                <button type="button" onClick={() => setEditando(c.id)} aria-label={`Alterar ${c.nome}`} className={botaoIconeLista}>
-                  <Icone d={ICONES.lapis} />
-                </button>
-              </Dica>
-              <Dica texto="Excluir">
-                <button
-                  type="button"
-                  disabled={ocupado}
-                  aria-label={`Excluir ${c.nome}`}
-                  onClick={() => {
-                    if (!confirm(`Excluir a categoria “${c.nome}”?`)) return;
-                    iniciar(async () => {
-                      const r = await excluirCategoria(c.id);
-                      avisar(r.erro ?? "Categoria excluída");
-                    });
-                  }}
-                  className={`${botaoIconeLista} hover:text-perigo`}
-                >
-                  <Icone d={ICONES.lixeira} />
-                </button>
-              </Dica>
+              <span className="acoes-hover flex">
+                <Dica texto="Alterar">
+                  <button type="button" onClick={() => setEditando(c.id)} aria-label={`Alterar ${c.nome}`} className={botaoIconeLista}>
+                    <Icone d={ICONES.lapis} />
+                  </button>
+                </Dica>
+                <Dica texto="Excluir">
+                  <button
+                    type="button"
+                    disabled={ocupado}
+                    aria-label={`Excluir ${c.nome}`}
+                    onClick={() => {
+                      if (!confirm(`Excluir a categoria “${c.nome}”?`)) return;
+                      iniciar(async () => {
+                        const r = await excluirCategoria(c.id);
+                        avisar(r.erro ?? "Categoria excluída");
+                      });
+                    }}
+                    className={`${botaoIconeLista} hover:text-perigo`}
+                  >
+                    <Icone d={ICONES.lixeira} />
+                  </button>
+                </Dica>
+              </span>
             </li>
           ),
         )}

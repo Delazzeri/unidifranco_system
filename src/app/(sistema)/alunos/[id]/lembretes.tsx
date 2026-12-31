@@ -29,7 +29,7 @@ export function LembretesAluno({ alunoId, lembretes }: { alunoId: string; lembre
       {lembretes.length > 0 && (
         <ul className="flex flex-col divide-y divide-[#eef1f6]">
           {lembretes.map((l) => (
-            <li key={l.id} className="flex items-center justify-between gap-2 py-2">
+            <li key={l.id} className="group flex items-center justify-between gap-2 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block">{l.texto}</span>
                 <span className={`text-sm ${l.data < dia ? "font-semibold text-perigo" : "text-suave"}`}>
@@ -37,27 +37,29 @@ export function LembretesAluno({ alunoId, lembretes }: { alunoId: string; lembre
                 </span>
               </span>
               {l.meu && (
-                <Dica texto="Apagar lembrete">
-                  <button
-                    type="button"
-                    disabled={salvando}
-                    aria-label={`Apagar lembrete: ${l.texto}`}
-                    onClick={() => {
-                      if (!window.confirm("Apagar este lembrete?")) return;
-                      iniciar(async () => {
-                        const r = await apagarLembrete(l.id);
-                        if (r.erro) setErro(r.erro);
-                        else {
-                          avisar("Lembrete apagado");
-                          router.refresh();
-                        }
-                      });
-                    }}
-                    className={`${botaoIconeLista} text-suave hover:bg-perigo-claro hover:text-perigo`}
-                  >
-                    <Icone d={ICONES.lixeira} />
-                  </button>
-                </Dica>
+                <span className="acoes-hover flex">
+                  <Dica texto="Apagar lembrete">
+                    <button
+                      type="button"
+                      disabled={salvando}
+                      aria-label={`Apagar lembrete: ${l.texto}`}
+                      onClick={() => {
+                        if (!window.confirm("Apagar este lembrete?")) return;
+                        iniciar(async () => {
+                          const r = await apagarLembrete(l.id);
+                          if (r.erro) setErro(r.erro);
+                          else {
+                            avisar("Lembrete apagado");
+                            router.refresh();
+                          }
+                        });
+                      }}
+                      className={`${botaoIconeLista} text-suave hover:bg-perigo-claro hover:text-perigo`}
+                    >
+                      <Icone d={ICONES.lixeira} />
+                    </button>
+                  </Dica>
+                </span>
               )}
             </li>
           ))}

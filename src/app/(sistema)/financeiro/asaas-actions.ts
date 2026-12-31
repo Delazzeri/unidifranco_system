@@ -114,7 +114,7 @@ export type Conferencia = {
 };
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const descrever = (nome: string, c: Cobranca) => `${nome}: ${brl.format(c.value)}, vence ${c.dueDate.split("-").reverse().join("/")}`;
+const descrever = (nome: string, c: Cobranca) => `${nome}: ${brl.format(c.value)}, vence ${c.dueDate.split("-").reverse().join("/")} · ${estaPaga(c) ? "paga" : "não paga"}`;
 
 /** Compara o Asaas com as parcelas. aplicar = false só mostra o que mudaria. */
 export async function conferirComAsaas(gravar: boolean): Promise<Conferencia> {

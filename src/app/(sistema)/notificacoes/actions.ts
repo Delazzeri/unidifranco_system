@@ -53,12 +53,12 @@ export async function marcarFeito(t: {
   return { erro: null };
 }
 
-// Lead: "Feito" conta como contato (some do sino) e passa "Novo" para "Em conversa".
+// Lead: "Feito" conta como contato (some do sino) e passa "Novo" e "Ex-aluno" para "Em conversa".
 async function concluirRetorno(leadId: string): Promise<Resultado> {
   if (!UUID.test(leadId)) return { erro: "Lead inválido." };
   const { supabase, id } = await usuario();
   if (!id) return { erro: "Sessão expirada. Entre de novo." };
-  const erro = await registrarContato(supabase, leadId, { tipo: "feito", texto: "Marcou “Feito” no sino", avancar: { de: ["novo"], para: "conversa" } });
+  const erro = await registrarContato(supabase, leadId, { tipo: "feito", texto: "Marcou “Feito” no sino", avancar: { de: ["novo", "ex_aluno"], para: "conversa" } });
   revalidatePath("/", "layout");
   return { erro };
 }

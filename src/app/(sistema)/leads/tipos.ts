@@ -22,6 +22,10 @@ export type Lead = {
   motivo: string | null;
   motivoNome: string | null;
   alunoId: string | null;
+  /** Lead que nasceu de um ex-aluno: o que concluiu, quando, e o próximo curso a oferecer. */
+  exAlunoId: string | null;
+  fez: { curso: string; quando: string | null }[];
+  oferecer: string | null;
   criadoEm: string;
   etapaEm: string;
   ultimoContato: string;

@@ -10,6 +10,7 @@ import { botaoPrimario, botaoSecundario, campo, rotulo } from "@/components/esti
 import { formatarData, formatarDataHora, formatarTelefone, somenteDigitos } from "@/lib/formatos";
 import { ABERTAS, ETAPAS, descreverProposta, etapaAberta, type Etapa } from "@/lib/leads";
 import { anotar, apagarLead, buscarWhatsApp, lerHistorico, salvarLead, type ItemHistorico, type JaExiste } from "./actions";
+import { BotaoWhatsApp } from "./botao-whatsapp";
 import { CamposProposta } from "./campos-proposta";
 import { Janela } from "./janela";
 import type { Lead, Opcoes } from "./tipos";
@@ -46,6 +47,11 @@ export function FichaLead(p: Props) {
   return (
     <Janela titulo={lead.nome} largura="38rem" fechar={fechar}>
       {resumo && <p className="-mt-3 text-[15px] text-suave">{resumo}</p>}
+      {lead.fez.length > 0 && (
+        <p className="-mt-2 text-[15px]">
+          Já fez {lead.fez.map((f) => (f.quando ? `${f.curso} (${formatarData(f.quando)})` : f.curso)).join(" e ")}.{lead.oferecer && ` Oferecer: ${lead.oferecer}.`}
+        </p>
+      )}
       <Atalhos {...p} lead={lead} />
       <Conversa lead={lead} hoje={p.hoje} />
       <Recolhido titulo="Dados e proposta">
@@ -78,25 +84,23 @@ function Atalhos({ lead, mudar, mensagens }: Props & { lead: Lead }) {
           <span className="font-semibold text-sucesso">Matriculou</span>
         ) : (
           <select aria-label="Etapa" value={lead.situacao} onChange={(e) => mudar(lead.id, e.target.value as Etapa)} className={`${campo} basis-full font-semibold sm:min-w-44 sm:flex-1 sm:basis-0`}>
-            {[...ABERTAS, "desistiu" as const].map((e) => (
+            {[...ABERTAS.filter((e) => e !== "ex_aluno" || lead.exAlunoId), "desistiu" as const].map((e) => (
               <option key={e} value={e}>
                 {ETAPAS[e].rotulo}
               </option>
             ))}
           </select>
         )}
-        {lead.telefone && (
-          <button type="button" onClick={() => mensagens(lead.id)} className={`${botaoSecundario} flex-1 sm:flex-none`}>
-            <IconeWhatsApp className="h-5 w-5" /> WhatsApp
-          </button>
-        )}
+        <BotaoWhatsApp lead={lead} mensagens={mensagens} className={`${botaoSecundario} flex-1 sm:flex-none`}>
+          <IconeWhatsApp className="h-5 w-5" /> WhatsApp
+        </BotaoWhatsApp>
         {etapaAberta(lead.situacao) && (
           <Link href={`/alunos/novo?interessado=${lead.id}`} className={`${botaoSecundario} flex-1 sm:flex-none`}>
             Matricular
           </Link>
         )}
-        {lead.alunoId && (
-          <Link href={`/alunos/${lead.alunoId}`} className={`${botaoSecundario} flex-1 sm:flex-none`}>
+        {(lead.alunoId ?? lead.exAlunoId) && (
+          <Link href={`/alunos/${lead.alunoId ?? lead.exAlunoId}`} className={`${botaoSecundario} flex-1 sm:flex-none`}>
             Abrir ficha do aluno
           </Link>
         )}

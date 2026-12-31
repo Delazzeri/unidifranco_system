@@ -87,7 +87,7 @@ export function ListaDespesas({
           </span>
           <ul className="flex flex-col divide-y divide-[#eef1f6]">
             {despesas.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+              <li key={d.id} className="group flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                 <div className="min-w-0 flex-1 basis-52">
                   <span className="block truncate font-semibold">{d.descricao}</span>
                   <span className="text-sm text-suave">
@@ -98,6 +98,18 @@ export function ListaDespesas({
                 <span className={`${selo} ${SELO[d.situacao].classe}`}>{SELO[d.situacao].rotulo}</span>
                 <b className="min-w-24 text-right tabular-nums">{formatarMoeda(d.valor)}</b>
                 <div className="ml-auto flex">
+                  <span className="acoes-hover flex">
+                    <Dica texto="Alterar">
+                      <button type="button" onClick={() => setEditando(d)} aria-label={`Alterar ${d.descricao}`} className={botaoIconeLista}>
+                        <Icone d={ICONES.lapis} />
+                      </button>
+                    </Dica>
+                    <Dica texto="Excluir">
+                      <button type="button" onClick={() => setExcluindo(d)} aria-label={`Excluir ${d.descricao}`} className={`${botaoIconeLista} hover:text-perigo`}>
+                        <Icone d={ICONES.lixeira} />
+                      </button>
+                    </Dica>
+                  </span>
                   {d.comprovante && (
                     <Dica texto="Ver comprovante">
                       <button type="button" onClick={() => void abrirComprovante(d.comprovante!)} aria-label={`Ver comprovante de ${d.descricao}`} className={botaoIconeLista}>
@@ -114,16 +126,6 @@ export function ListaDespesas({
                       className={botaoIconeLista}
                     >
                       <Icone d={d.pagoEm ? ICONES.reabrir : ICONES.certo} />
-                    </button>
-                  </Dica>
-                  <Dica texto="Alterar">
-                    <button type="button" onClick={() => setEditando(d)} aria-label={`Alterar ${d.descricao}`} className={botaoIconeLista}>
-                      <Icone d={ICONES.lapis} />
-                    </button>
-                  </Dica>
-                  <Dica texto="Excluir">
-                    <button type="button" onClick={() => setExcluindo(d)} aria-label={`Excluir ${d.descricao}`} className={`${botaoIconeLista} hover:text-perigo`}>
-                      <Icone d={ICONES.lixeira} />
                     </button>
                   </Dica>
                 </div>

@@ -91,7 +91,7 @@ export function ListaRecebimentos({ parcelas, situacao, hoje }: { parcelas: Parc
 
       <ul className="flex flex-col divide-y divide-[#eef1f6]">
         {parcelas.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 py-2.5">
+          <li key={p.id} className="group flex items-center gap-3 py-2.5">
             {marcavel && (
               <input
                 type="checkbox"
@@ -144,11 +144,13 @@ export function ListaRecebimentos({ parcelas, situacao, hoje }: { parcelas: Parc
               </Dica>
             )}
             {situacao === "sem_data" && (
-              <Dica texto="Informar o vencimento">
-                <Link href={`/alunos/${p.alunoId}/editar`} aria-label={`Informar o vencimento de ${p.nome}`} className={botaoIconeLista}>
-                  <Icone d={ICONES.lapis} />
-                </Link>
-              </Dica>
+              <span className="acoes-hover flex">
+                <Dica texto="Informar o vencimento">
+                  <Link href={`/alunos/${p.alunoId}/editar`} aria-label={`Informar o vencimento de ${p.nome}`} className={botaoIconeLista}>
+                    <Icone d={ICONES.lapis} />
+                  </Link>
+                </Dica>
+              </span>
             )}
           </li>
         ))}

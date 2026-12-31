@@ -1246,7 +1246,7 @@ function FormCadastroInterno({
                       key={e.id}
                       aoSoltar={(l) => anexar(escolhido ?? tipoAtual, l)}
                       texto={`Solte para anexar: ${nomeTipo(escolhido ?? tipoAtual)}`}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                      className="group flex flex-wrap items-center justify-between gap-3 py-3"
                     >
                       <span>
                         <b>{e.nome}</b>
@@ -1301,7 +1301,7 @@ function FormCadastroInterno({
                         key={t.id}
                         aoSoltar={(l) => anexar(t.id, l)}
                         texto={`Solte para anexar: ${t.nome}`}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2"
+                        className="group flex flex-wrap items-center justify-between gap-2 py-2"
                       >
                         {t.nome}
                         {anexos[t.id]?.length ? (
@@ -1441,16 +1441,18 @@ function ArquivoEscolhido({
   return (
     <span className="flex shrink-0 items-center gap-1">
       <EscolherArquivo aoEscolher={aoSomar} documento={documento} mais />
-      <Dica texto="Tirar o arquivo">
-        <button
-          type="button"
-          onClick={aoTirar}
-          aria-label={`Tirar o arquivo de ${documento}`}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-perigo hover:bg-perigo-claro focus-visible:outline-2 focus-visible:outline-perigo"
-        >
-          <Icone d={ICONES.lixeira} />
-        </button>
-      </Dica>
+      <span className="acoes-hover flex">
+        <Dica texto="Tirar o arquivo">
+          <button
+            type="button"
+            onClick={aoTirar}
+            aria-label={`Tirar o arquivo de ${documento}`}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-perigo hover:bg-perigo-claro focus-visible:outline-2 focus-visible:outline-perigo"
+          >
+            <Icone d={ICONES.lixeira} />
+          </button>
+        </Dica>
+      </span>
       <Dica texto={rotulo} lado="esquerda">
         <span tabIndex={0} aria-label={`Anexado: ${rotulo}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso">
           <Icone d={ICONES.certo} />

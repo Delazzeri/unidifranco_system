@@ -526,11 +526,14 @@ ASAAS_WEBHOOK_TOKEN=
     cancela o boleto primeiro. O preço do curso, com boleto aberto, só muda se o total bater com o pagamento. Parcela ligada não recebe baixa à mão.
   - Financeiro > Ajustes, "Conferir com o Asaas": mostra o que vai mudar, liga os boletos às parcelas pelo CPF, valor e vencimento e dá baixa
     nos pagos. Recebida aqui e aberta lá só aparece na lista, não muda.
-  - Conta da escola ligada em 31/12/2026 (244 boletos ligados, 142 recebidos); falta criar o aviso (webhook) no painel. A configuração de avisos do Asaas
+  - Conta da escola ligada em 31/12/2026 (244 boletos ligados, 142 recebidos); aviso (webhook) criado no painel, falta ver o primeiro pagamento real dar baixa. A configuração de avisos do Asaas
     não é alterada pelo sistema (decisão do usuário) e nada é enviado a aluno sem clique da equipe: a única exceção é "Gerar boletos", que desliga
     os avisos só daquele aluno antes de criar (o Asaas agenda os avisos ao criar o boleto); se não desligar, não gera. Cancelar boletos pede a senha de acesso e avisa que vale no Asaas.
-  - Boleto pago com juros casa pelo `originalValue`. O Asaas é a referência quando a ficha diverge (usuário, 31/12/2026).
+  - Boleto pago com juros casa pelo `originalValue`; entre cobranças repetidas no mês vale a paga, mesmo que a aberta já estivesse ligada. O Asaas é a referência quando a ficha diverge (usuário, 31/12/2026).
   - Chaves: `node scripts/asaas-configurar.mjs` (a chave fica no .env.local sem o "$"; o tipo dela define testes ou produção).
+
+- Ícones de editar e excluir (31/12/2026, pedido do usuário): em listas e cartões só aparecem ao passar o mouse (classe `acoes-hover` dentro de um
+  elemento `group`, em `globals.css`) ou pelo teclado; em tela de toque ficam à vista. Configurações segue com `classeAcoes`.
 
 - Etapa 4 publicada (31/12/2026, migration `leads_crm`; falta o teste do usuário): "Interessados" passou a se
   chamar **Leads** nas telas (`/leads`; `/interessados` redireciona). No banco a tabela segue `interessados` e o tipo de aviso, `interessado`.
@@ -553,6 +556,17 @@ ASAAS_WEBHOOK_TOKEN=
   - 31/12/2026: menu do computador mais espaçado (alturas e vãos crescem com a tela; em tela baixa ficam no mínimo, sem rolar). Barra do
     celular: fundo desfocado atrás do círculo da aba (fora de elementos com filter/mask, senão o desfoque não funciona).
   - "Acesso às plataformas" virou "Acessos da escola" e foi do grupo Alunos para o rodapé do menu (no celular, em "Mais").
+
+- Etapa 5 publicada (31/12/2026, migration `leads_ex_aluno`): cross-sell dentro de Leads. Decisões do usuário: só ao concluir o curso; sem desconto; sem
+  mensagem pronta (o WhatsApp do ex-aluno só abre a conversa); avisos iguais aos dos demais leads.
+  - Concluiu o curso → gatilho em `matriculas` cria o lead na coluna "Ex-aluno" (`criar_lead_ex_aluno`), com vendedor e polo da matrícula. Não cria
+    com outro curso em andamento, lead aberto ou curso mais alto; desistiu depois da conclusão, não volta. Conclusão desfeita tira o cartão
+    intocado; matrícula nova por fora passa para "Matriculou"; aluno excluído leva o lead.
+  - Oferta (`oQueOferecer` em `src/lib/leads.ts`; níveis repetidos em `nivel_curso` no banco): Fundamental → Médio; Médio → Técnico, Técnico por
+    Competência ou Graduação; Técnicos → Graduação; Graduação → Pós.
+  - A tela Ex-alunos saiu (`/ex-alunos` leva para `/leads`; tabela `ex_alunos_contatos` sem uso).
+  - Desistências fora do quadro e dos filtros: só no ícone com contagem ao lado de "Novo lead" (abre a lista; aceita o cartão arrastado). A ideia
+    é não insistir com quem desistiu.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

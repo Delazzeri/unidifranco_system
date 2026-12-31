@@ -1,12 +1,13 @@
 // Leads (CRM): etapas do funil, prazos de retorno e mensagens prontas de WhatsApp. Puro, sem imports: usado no
 // servidor, no navegador e nos testes. No banco a tabela continua `interessados`.
 
-export const ABERTAS = ["novo", "conversa", "proposta"] as const;
+export const ABERTAS = ["novo", "ex_aluno", "conversa", "proposta"] as const;
 export type EtapaAberta = (typeof ABERTAS)[number];
 export type Etapa = EtapaAberta | "matriculou" | "desistiu";
 
 export const ETAPAS: Record<Etapa, { rotulo: string; cor: string; linha: string }> = {
   novo: { rotulo: "Novo", cor: "bg-azul-claro text-azul", linha: "bg-azul" },
+  ex_aluno: { rotulo: "Ex-aluno", cor: "bg-[#dff3f2] text-[#0b6664]", linha: "bg-[#14a3a0]" },
   conversa: { rotulo: "Em conversa", cor: "bg-alerta-claro text-alerta", linha: "bg-[#e0a100]" },
   proposta: { rotulo: "Proposta enviada", cor: "bg-[#f0eaf8] text-[#5b2a8c]", linha: "bg-[#7b45b5]" },
   matriculou: { rotulo: "Matriculou", cor: "bg-sucesso-claro text-sucesso", linha: "bg-sucesso" },
@@ -15,6 +16,16 @@ export const ETAPAS: Record<Etapa, { rotulo: string; cor: string; linha: string 
 
 export function etapaAberta(e: string): e is EtapaAberta {
   return (ABERTAS as readonly string[]).includes(e);
+}
+
+// Nível de cada curso, para saber o próximo (o mesmo da função `nivel_curso` do banco).
+const NIVEL: Record<string, number> = { fundamental: 1, medio: 2, "medio e fundamental": 2, tecnico: 3, "tecnico por competencia": 3, graduacao: 4, "pos graduacao": 5 };
+const OFERECER: Record<number, string> = { 1: "Médio", 2: "Técnico, Técnico por Competência ou Graduação", 3: "Graduação", 4: "Pós Graduação" };
+
+/** O que oferecer a quem concluiu estes cursos (vale o mais alto); null = não há próximo. */
+export function oQueOferecer(cursos: string[]): string | null {
+  const niveis = cursos.map((c) => NIVEL[c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()] ?? 0);
+  return OFERECER[Math.max(0, ...niveis)] ?? null;
 }
 
 /** Lead novo sem contato em 1 dia e lead em aberto parado há 3 dias (sem retorno marcado) pedem retorno. */

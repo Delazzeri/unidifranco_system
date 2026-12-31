@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { obterPerfil } from "@/lib/auth/sessao";
 import { createClient } from "@/lib/supabase/server";
-import { hojeISO } from "@/lib/formatos";
+import { hojeISO, nomeDoCurso } from "@/lib/formatos";
 import { carregarExigencias } from "@/lib/exigencias";
-import { ABERTAS, ETAPAS, MENSAGENS, cobranca, etapaAberta, type ChaveMensagem, type Etapa } from "@/lib/leads";
+import { ABERTAS, ETAPAS, MENSAGENS, cobranca, etapaAberta, oQueOferecer, type ChaveMensagem, type Etapa } from "@/lib/leads";
 import { painel, tituloPagina } from "@/components/estilos";
 import { EsqueletoLista } from "@/components/esqueleto";
 import { FiltrosCelular } from "@/components/filtros-celular";
@@ -18,7 +18,6 @@ const VER = [
   { id: "abertos", rotulo: "Em aberto" },
   ...ABERTAS.map((e) => ({ id: e as string, rotulo: ETAPAS[e].rotulo })),
   { id: "matriculou", rotulo: "Matricularam" },
-  { id: "desistiu", rotulo: "Desistiram" },
   { id: "todos", rotulo: "Todos" },
 ];
 
@@ -27,7 +26,7 @@ export default function Page(props: PageProps<"/leads">) {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className={tituloPagina}>Leads</h1>
-        <p className="text-suave">Quem perguntou e ainda não se matriculou. Ficam só aqui: não usam número de matrícula.</p>
+        <p className="text-suave">Quem perguntou de um curso e ex-alunos que podem fazer o próximo.</p>
       </div>
       <Suspense fallback={<EsqueletoLista resumo={false} />}>
         <Carregar searchParams={props.searchParams} />
@@ -43,7 +42,8 @@ function primeiro(v: string | string[] | undefined) {
 async function Carregar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const verLido = primeiro(sp.ver);
-  const ver = VER.some((v) => v.id === verLido) ? verLido! : "abertos";
+  // Quem desistiu fica à parte, só pelo ícone ao lado de "Novo lead".
+  const ver = verLido === "desistiu" || VER.some((v) => v.id === verLido) ? verLido! : "abertos";
   // No computador abre no quadro; no celular é sempre a lista.
   const quadro = !verLido && primeiro(sp.modo) !== "lista";
   const perfil = await obterPerfil();
@@ -53,7 +53,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     supabase
       .from("interessados")
       .select(
-        "id, nome, telefone, curso_id, origem_id, origem_detalhe_id, origem_indicacao, indicado_por_id, vendedor_id, polo_id, observacao, retorno_em, situacao, motivo, motivo_id, aluno_id, criado_em, etapa_em, ultimo_contato_em, proposta_parcelas, proposta_valor_parcela, proposta_formas, curso:cursos(nome), origem:origens!interessados_origem_id_fkey(nome), detalhe:origens!interessados_origem_detalhe_fkey(nome), vendedor:vendedores(nome), polo:polos(nome), motivo_lista:motivos_desistencia(nome), autor:perfis!interessados_criado_por_fkey(nome)",
+        "id, nome, telefone, curso_id, origem_id, origem_detalhe_id, origem_indicacao, indicado_por_id, vendedor_id, polo_id, observacao, retorno_em, situacao, motivo, motivo_id, aluno_id, criado_em, etapa_em, ultimo_contato_em, proposta_parcelas, proposta_valor_parcela, proposta_formas, curso:cursos(nome), origem:origens!interessados_origem_id_fkey(nome), detalhe:origens!interessados_origem_detalhe_fkey(nome), vendedor:vendedores(nome), polo:polos(nome), motivo_lista:motivos_desistencia(nome), autor:perfis!interessados_criado_por_fkey(nome), ex_aluno_id, ex:alunos!interessados_ex_aluno_id_fkey(matriculas(status, data_conclusao, curso:cursos(nome), habilitacao:habilitacoes(nome)))",
       )
       .order("criado_em", { ascending: false }),
     supabase.from("cursos").select("id, nome").eq("ativo", true).order("nome", ordem),
@@ -67,6 +67,10 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
   ]);
   if (leads.error) return <p className={`${painel} text-perigo`}>Não foi possível carregar os leads. Recarregue a página.</p>;
 
+  const concluidas = (i: (typeof leads.data)[number]) =>
+    (i.ex?.matriculas ?? [])
+      .filter((m) => m.status === "concluido" || m.status === "certificado_retirado")
+      .sort((a, b) => (b.data_conclusao ?? "").localeCompare(a.data_conclusao ?? ""));
   const todos: Lead[] = leads.data.map((i) => ({
     id: i.id,
     nome: i.nome,
@@ -88,6 +92,9 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     motivo: [i.motivo_lista?.nome, i.motivo].filter(Boolean).join(": ") || null,
     motivoNome: i.motivo_lista?.nome ?? null,
     alunoId: i.aluno_id,
+    exAlunoId: i.ex_aluno_id,
+    fez: concluidas(i).map((m) => ({ curso: nomeDoCurso(m), quando: m.data_conclusao })),
+    oferecer: oQueOferecer(concluidas(i).map((m) => m.curso?.nome ?? "")),
     criadoEm: i.criado_em,
     etapaEm: i.etapa_em,
     ultimoContato: i.ultimo_contato_em,
@@ -110,7 +117,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     return etapaAberta(a.situacao) && etapaAberta(b.situacao) ? 0 : b.etapaEm.localeCompare(a.etapaEm);
   });
 
-  const filtro = (id: string) => (l: Lead) => (id === "todos" ? true : id === "abertos" ? etapaAberta(l.situacao) : l.situacao === id);
+  const filtro = (id: string) => (l: Lead) => (id === "todos" ? l.situacao !== "desistiu" : id === "abertos" ? etapaAberta(l.situacao) : l.situacao === id);
   const contagem = Object.fromEntries(VER.map((v) => [v.id, todos.filter(filtro(v.id)).length]));
   const href = (id: string) => (id === "abertos" ? "/leads?modo=lista" : `/leads?ver=${id}`);
 
@@ -130,7 +137,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
 
   return (
     <>
-      {!quadro && (
+      {!quadro && ver !== "desistiu" && (
         <nav aria-label="Etapa" className="hidden flex-wrap gap-2 md:flex">
           {VER.map((v) => (
             <Link key={v.id} href={href(v.id)} aria-current={v.id === ver ? "page" : undefined} className={aba(v.id === ver)}>
@@ -139,9 +146,11 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
           ))}
         </nav>
       )}
-      <div className="md:hidden">
-        <FiltrosCelular sempre grupos={[{ rotulo: "Etapa", atual: href(ver), opcoes: VER.map((v) => ({ rotulo: `${v.rotulo} (${contagem[v.id]})`, href: href(v.id) })) }]} />
-      </div>
+      {ver !== "desistiu" && (
+        <div className="md:hidden">
+          <FiltrosCelular sempre grupos={[{ rotulo: "Etapa", atual: href(ver), opcoes: VER.map((v) => ({ rotulo: `${v.rotulo} (${contagem[v.id]})`, href: href(v.id) })) }]} />
+        </div>
+      )}
 
       {motivosContados.length > 0 && (
         <section className={painel}>

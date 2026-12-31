@@ -34,6 +34,18 @@ test("o dia exato vence o mesmo mês (dois cursos no mesmo mês)", () => {
   assert.deepEqual(ids(r), ["a=pay_2", "b=pay_1"]);
 });
 
+test("cobrança repetida no mês: vale a paga, também quando a aberta já estava ligada", () => {
+  const aberta = cob("pay_1", "2027-01-15");
+  const paga = cob("pay_2", "2027-01-18", 100, { status: "RECEIVED", clientPaymentDate: "2027-01-17" });
+  for (const p of [par("a", "2027-01-15"), par("a", "2027-01-15", 100, { asaas_id: "pay_1" })]) {
+    const r = casarCobrancas([p], [aberta, paga]);
+    assert.deepEqual([ids(r), r.semParcela.map((c) => c.id)], [["a=pay_2"], ["pay_1"]]);
+  }
+  // Paga de outro mês ou outro valor não toma o lugar.
+  const outra = cob("pay_3", "2027-02-15", 100, { status: "RECEIVED" });
+  assert.deepEqual(ids(casarCobrancas([par("a", "2027-01-15")], [aberta, outra])), ["a=pay_1"]);
+});
+
 test("sem vencimento: liga pela ordem só com a mesma quantidade", () => {
   const ps = [par("a", null), par("b", null)];
   assert.equal(casarCobrancas(ps, [cob("pay_1", "2027-01-10"), cob("pay_2", "2027-02-10")]).pares.length, 2);

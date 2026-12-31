@@ -340,6 +340,11 @@ export function BarraCelular({ pathname }: { pathname: string }) {
 
   return (
     <>
+    {/* Desfoque embaixo e dos lados da barra, até a borda da tela: o texto da página não aparece legível por baixo dela. */}
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[calc(env(safe-area-inset-bottom)+4.75rem)] mask-[linear-gradient(to_top,#000_55%,transparent)] backdrop-blur-[6px] md:hidden print:hidden"
+    />
     <nav
       aria-label="Seções"
       className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 touch-none select-none md:hidden print:hidden"
@@ -375,12 +380,12 @@ export function BarraCelular({ pathname }: { pathname: string }) {
         }
       }}
     >
-      {/* Vidro fosco no recorte, atrás do círculo. Fica fora da sombra da barra: dentro de um elemento com filter ou mask o
+      {/* Desfoque sem cor no recorte, atrás do círculo, com a borda sumindo aos poucos. Fica fora da sombra da barra: dentro de um elemento com filter ou mask o
           desfoque não enxerga a página. */}
       {ativo >= 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 size-[76px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-fundo/60 backdrop-blur-md"
+          className="pointer-events-none absolute top-0 size-[92px] -translate-x-1/2 -translate-y-1/2 rounded-full mask-[radial-gradient(circle,#000_36px,transparent_46px)] backdrop-blur-[6px]"
           style={{ left: "var(--entalhe)" }}
         />
       )}
@@ -429,7 +434,7 @@ export function BarraCelular({ pathname }: { pathname: string }) {
       {ativo >= 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-marinho text-white shadow-[0_8px_20px_rgb(0_23_128/0.35)]"
+          className="pointer-events-none absolute top-0 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-marinho text-white shadow-[0_3px_8px_rgb(0_23_128/0.18)]"
           style={{ left: "var(--entalhe)" }}
         >
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

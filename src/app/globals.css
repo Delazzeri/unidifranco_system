@@ -43,6 +43,20 @@ body {
 }
 
 
+/* Editar e excluir só aparecem ao passar o mouse na linha ou no cartão (elemento com "group") ou pelo
+   teclado. Em tela de toque, sem mouse, ficam sempre à vista. */
+@media (hover: hover) {
+  .acoes-hover {
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .group:hover .acoes-hover,
+  .group:has(:focus-visible) .acoes-hover,
+  .acoes-hover:has([role="alert"]) {
+    opacity: 1;
+  }
+}
+
 /* Barra inferior do celular: posição do recorte do item ativo (animável). */
 @property --entalhe {
   syntax: "<percentage>";
