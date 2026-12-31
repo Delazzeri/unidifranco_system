@@ -48,7 +48,8 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [aberto]);
 
-  const classeLinha = "relative flex h-[clamp(2.25rem,5.5dvh,2.75rem)] w-full items-center gap-3 rounded-xl text-[15px] font-medium";
+  // Alturas e espaços crescem com a tela; em tela baixa ficam no mínimo, para o menu não rolar.
+  const classeLinha = "relative flex h-[clamp(2.25rem,calc(10dvh-1.9rem),3rem)] w-full items-center gap-3.5 rounded-xl text-[15px] font-medium";
   const cor = (ativo: boolean) => (ativo ? "bg-white/12 text-white" : "text-[#aeb9e3] hover:bg-white/8 hover:text-white");
 
   // Menu aberto: o grupo abre e fecha no lugar, um por vez. Recolhido: o ícone leva à primeira tela e as outras aparecem
@@ -73,14 +74,14 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
-          <ul id={`menu-${g.id}`} hidden={!expandido} className="ml-6 border-l border-white/15 pl-2">
+          <ul id={`menu-${g.id}`} hidden={!expandido} className="mt-1 mb-1.5 ml-6 border-l border-white/15 pl-3">
             {g.telas.map((t) => (
               <li key={t.href}>
                 <Link
                   href={t.href}
                   onClick={() => setAberto(false)}
                   aria-current={t.href === alvo ? "page" : undefined}
-                  className={`flex h-[clamp(2rem,5dvh,2.5rem)] items-center rounded-lg px-3 text-[15px] ${cor(t.href === alvo)}`}
+                  className={`flex h-[clamp(2rem,calc(9dvh-1.75rem),2.75rem)] items-center rounded-lg px-3.5 text-[15px] ${cor(t.href === alvo)}`}
                 >
                   <span className="truncate">{t.rotulo}</span>
                 </Link>
@@ -211,7 +212,7 @@ export function MenuLateral({ nome, foto }: { nome: string; foto: string | null 
           </Link>
         </div>
 
-        <div className="relative flex flex-col gap-0.5">
+        <div className="relative flex flex-col gap-[clamp(0.125rem,calc(3dvh-1.1rem),0.5rem)]">
           {titulo("Principal")}
           {GRUPOS.map(grupo)}
         </div>
@@ -341,7 +342,7 @@ export function BarraCelular({ pathname }: { pathname: string }) {
     <>
     <nav
       aria-label="Seções"
-      className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 touch-none drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)] select-none md:hidden print:hidden"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] left-1/2 z-30 w-[calc(100%-2.5rem)] max-w-sm -translate-x-1/2 touch-none select-none md:hidden print:hidden"
       style={{ "--entalhe": x, transition: dedo !== null ? "none" : "--entalhe 300ms ease" } as CSSProperties}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -374,6 +375,16 @@ export function BarraCelular({ pathname }: { pathname: string }) {
         }
       }}
     >
+      {/* Vidro fosco no recorte, atrás do círculo. Fica fora da sombra da barra: dentro de um elemento com filter ou mask o
+          desfoque não enxerga a página. */}
+      {ativo >= 0 && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 size-[76px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-fundo/60 backdrop-blur-md"
+          style={{ left: "var(--entalhe)" }}
+        />
+      )}
+      <div className="relative drop-shadow-[0_-6px_18px_rgb(0_23_128/0.12)]">
       <div className="rounded-[1.75rem] bg-white" style={estilo}>
         <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${COLUNAS}, minmax(0, 1fr))` }}>
           {NA_BARRA.map((item, i) => (
@@ -413,6 +424,7 @@ export function BarraCelular({ pathname }: { pathname: string }) {
             )}
           </button>
         </div>
+      </div>
       </div>
       {ativo >= 0 && (
         <span

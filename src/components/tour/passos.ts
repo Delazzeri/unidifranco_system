@@ -142,7 +142,8 @@ const TELAS: Record<string, Passo[]> = {
     {
       alvo: 'nav[aria-label="Seções da ficha"]',
       titulo: "A ficha do aluno",
-      texto: "A ficha é dividida em partes: Resumo, Cursos, Documentos, Entrega e Histórico. Toque numa delas para ver só aquela parte.",
+      texto: "A ficha é dividida em partes: Resumo, Cursos e financeiro, Documentos e Histórico. Toque numa delas para ver só aquela parte.",
+      celular: "A ficha é dividida em partes: Resumo, Cursos (com o financeiro), Docs (documentos) e Histórico. Toque numa delas para ver só aquela parte.",
     },
     {
       alvo: '[aria-label="Ações"]',

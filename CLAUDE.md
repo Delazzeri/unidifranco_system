@@ -536,7 +536,8 @@ ASAAS_WEBHOOK_TOKEN=
   chamar **Leads** nas telas (`/leads`; `/interessados` redireciona). No banco a tabela segue `interessados` e o tipo de aviso, `interessado`.
   - Funil: Novo → Em conversa → Proposta enviada → Matriculou ou Desistiu (`src/lib/leads.ts`). Computador: quadro com
     arrastar (Matriculou abre o cadastro; Desistiu pede o motivo) ou lista; celular: lista com filtro.
-  - 31/12/2026 (migration `leads_sem_vai_matricular`): saiu a etapa "Vai matricular"; Desistiu virou coluna do quadro (mês atual, com "Ver todos").
+  - 31/12/2026 (migration `leads_sem_vai_matricular`): saiu a etapa "Vai matricular"; Desistiu virou coluna do quadro. Cada coluna tem uma linha
+    colorida (`linha` em `ETAPAS`); Matriculou e Desistiu mostram os 10 últimos, com "Ver todos". Sem números do mês na tela.
     Quem desistiu fica registrado e pode voltar para outra etapa, sem data nem aviso para chamar de novo (decisão do usuário). Ficha do lead só com o que se usa na conversa (mudança de etapa
     fica no histórico, fora da tela); demais campos recolhidos, também em "Novo lead".
   - Obrigatórios: nome, WhatsApp e como conheceu. WhatsApp repetido (lead ou aluno) avisa e oferece abrir, sem bloquear.
@@ -548,8 +549,9 @@ ASAAS_WEBHOOK_TOKEN=
   - Mensagens de WhatsApp (textos do usuário) em `mensagens_leads`, editáveis em Configurações. Quem envia é a pessoa. "Valores" passa para
     Proposta enviada. {atendente} = quem está usando; as linhas {documento_1..3} viram a lista inteira de exigências do curso, sem o contrato.
   - `motivos_desistencia`: lista editável; "Outro" é fixo e pede texto. Contagem no filtro "Desistiram".
-  - % do mês = dos leads que entraram no mês, quantos já se matricularam.
   - Contatos antigos não são importados: entram quando voltarem a falar.
+  - 31/12/2026: menu do computador mais espaçado (alturas e vãos crescem com a tela; em tela baixa ficam no mínimo, sem rolar). Barra do
+    celular: fundo desfocado atrás do círculo da aba (fora de elementos com filter/mask, senão o desfoque não funciona).
   - "Acesso às plataformas" virou "Acessos da escola" e foi do grupo Alunos para o rodapé do menu (no celular, em "Mais").
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)

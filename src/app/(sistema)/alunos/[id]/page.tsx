@@ -38,7 +38,7 @@ export const metadata: Metadata = { title: "Ficha do aluno" };
 
 const ABAS = [
   { id: "resumo", rotulo: "Resumo" },
-  { id: "cursos", rotulo: "Cursos" },
+  { id: "cursos", rotulo: "Cursos e financeiro", curto: "Cursos" },
   { id: "documentos", rotulo: "Documentos", curto: "Docs" },
   { id: "historico", rotulo: "Histórico" },
 ] as const;
