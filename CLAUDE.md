@@ -570,7 +570,8 @@ ASAAS_WEBHOOK_TOKEN=
     é não insistir com quem desistiu.
 
 - Etapa 6 publicada (31/12/2026, migration `metricas_financeiro`): aba Métricas no Financeiro (`/financeiro/metricas`), para toda a equipe, contando desde
-  01/01/2027 (`INICIO_METRICAS` em `src/lib/metricas.ts`). Cada número tem um "i" com o que é, a conta e a régua de bom, médio e ruim.
+  01/01/2027 (`INICIO_METRICAS` em `src/lib/metricas.ts`). O "i" de cada número abre um balão curto:
+  uma frase e as três situações; passar o mouse (ou tocar) em cada uma mostra o que falta para chegar nela (`comoMudar`).
   - Aluno novo = primeira matrícula não cancelada no período. CAC = despesas "traz alunos" pagas ÷ alunos novos (só a categoria Placas, antiga
     Marketing, por decisão do usuário). LTV = o que esses alunos já pagaram, líquido de taxas ÷ alunos novos. Régua dos dois: LTV/CAC 3 e 1.
   - Leads matriculados: 20% e 10%; ex-aluno fora do total, aparece por origem. Sobra sobre o que entrou: 20% e 0%.

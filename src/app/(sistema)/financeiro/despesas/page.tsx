@@ -5,7 +5,8 @@ import { hojeISO } from "@/lib/formatos";
 import { lerMes, limitesDoMes, situacaoDespesa } from "@/lib/financeiro";
 import { tituloPagina } from "@/components/estilos";
 import { EsqueletoLista } from "@/components/esqueleto";
-import { FiltrosCelular } from "@/components/filtros-celular";
+import { FiltrosBotoes } from "@/components/filtros-botoes";
+import type { GrupoFiltro } from "@/components/filtros-celular";
 import { EscolherMes } from "../mes";
 import { ListaDespesas, type Despesa } from "./lista";
 
@@ -30,7 +31,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
   const hoje = hojeISO();
   const mes = lerMes(sp.mes, hoje);
   const filtro = (Object.keys(SITUACAO) as Filtro[]).find((f) => f === sp.situacao) ?? "todas";
-  const polo = typeof sp.polo === "string" && /^([0-9a-f-]{36}|geral)$/i.test(sp.polo) ? sp.polo : "";
+  const polo = typeof sp.polo === "string" && /^[0-9a-f-]{36}$/i.test(sp.polo) ? sp.polo : "";
   const href = (p: { situacao?: Filtro; mes?: string; polo?: string }) => {
     const u = new URLSearchParams();
     const s = p.situacao ?? filtro;
@@ -48,7 +49,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     .from("despesas")
     .select("id, fixa_id, descricao, categoria_id, polo_id, valor, vencimento, pago_em, observacao, comprovante_path, categoria:categorias_despesa(nome), polo:polos(nome)");
   consulta = filtro === "vencida" ? consulta.is("pago_em", null).lt("vencimento", hoje) : consulta.gte("vencimento", de).lt("vencimento", ate);
-  if (polo) consulta = polo === "geral" ? consulta.is("polo_id", null) : consulta.eq("polo_id", polo);
+  if (polo) consulta = consulta.eq("polo_id", polo);
   const [{ data, error }, { data: categorias }, { data: polos }] = await Promise.all([
     consulta.order("vencimento").order("descricao"),
     supabase.from("categorias_despesa").select("id, nome").order("nome"),
@@ -73,23 +74,19 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     }))
     .filter((d) => filtro === "todas" || filtro === "vencida" || (filtro === "paga" ? d.situacao === "paga" : d.situacao !== "paga"));
 
+  const atual = href({});
+  const grupos: GrupoFiltro[] = [
+    { rotulo: "Mostrar", atual, opcoes: (Object.keys(SITUACAO) as Filtro[]).map((f) => ({ rotulo: SITUACAO[f], href: href({ situacao: f }) })) },
+    {
+      rotulo: "Polo",
+      atual,
+      opcoes: [{ rotulo: "Todos os polos", href: href({ polo: "" }) }, ...(polos ?? []).map((p) => ({ rotulo: p.nome, href: href({ polo: p.id }) }))],
+    },
+  ];
+
   return (
     <>
-      <FiltrosCelular
-        sempre
-        grupos={[
-          { rotulo: "Mostrar", atual: href({}), opcoes: (Object.keys(SITUACAO) as Filtro[]).map((f) => ({ rotulo: SITUACAO[f], href: href({ situacao: f }) })) },
-          {
-            rotulo: "Polo",
-            atual: href({}),
-            opcoes: [
-              { rotulo: "Todos", href: href({ polo: "" }) },
-              { rotulo: "Geral", href: href({ polo: "geral" }) },
-              ...(polos ?? []).map((p) => ({ rotulo: p.nome, href: href({ polo: p.id }) })),
-            ],
-          },
-        ]}
-      />
+      <FiltrosBotoes grupos={grupos} />
       {filtro !== "vencida" && <EscolherMes mes={mes} href={(m) => href({ mes: m })} />}
       {error ? (
         <p className="rounded-2xl bg-white p-5 text-perigo">Não foi possível carregar as despesas. Atualize a página.</p>

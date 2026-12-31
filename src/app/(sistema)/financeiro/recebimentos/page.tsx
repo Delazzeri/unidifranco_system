@@ -6,7 +6,7 @@ import { contemPalavras } from "@/lib/busca";
 import { SITUACOES, lerMes, limitesDoMes, type Situacao } from "@/lib/financeiro";
 import { botaoSecundario, campo, tituloPagina } from "@/components/estilos";
 import { EsqueletoLista } from "@/components/esqueleto";
-import { FiltrosCelular } from "@/components/filtros-celular";
+import { FiltrosBotoes } from "@/components/filtros-botoes";
 import { EscolherMes } from "../mes";
 import { ListaRecebimentos, type Parcela } from "./lista";
 
@@ -93,7 +93,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
 
   return (
     <>
-      <FiltrosCelular sempre grupos={[{ rotulo: "Mostrar", atual: href({}), opcoes: FILTROS.map((f) => ({ rotulo: SITUACOES[f].rotulo, href: href({ situacao: f }) })) }]} />
+      <FiltrosBotoes grupos={[{ rotulo: "Mostrar", atual: href({}), opcoes: FILTROS.map((f) => ({ rotulo: SITUACOES[f].rotulo, href: href({ situacao: f }) })) }]} />
       <div className="flex flex-wrap items-center gap-3">
         {porMes && <EscolherMes mes={mes} href={(m) => href({ mes: m })} />}
         <form className="flex min-w-0 flex-1 gap-2 sm:max-w-md">

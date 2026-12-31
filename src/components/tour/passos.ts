@@ -229,7 +229,7 @@ const TELAS: Record<string, Passo[]> = {
   "/financeiro/metricas": [
     {
       titulo: "Métricas",
-      texto: "Mostra quanto custa trazer cada aluno, quanto cada um rende, quantos leads se matriculam e quanto sobra. Toque no “i” de cada quadro para ver como a conta é feita e se está bom, médio ou ruim.",
+      texto: "Mostra quanto custa trazer cada aluno, quanto cada um rende, quantos leads se matriculam e quanto sobra. Toque no “i” de cada quadro para ver se está bom, médio ou ruim e o que falta para mudar.",
     },
   ],
   "/financeiro/ajustes": [
