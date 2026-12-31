@@ -522,7 +522,7 @@ ASAAS_WEBHOOK_TOKEN=
     Asaas (`src/lib/asaas.ts`); regras puras em `src/lib/asaas-regras.ts`. Vai para o Asaas só nome, CPF, valor e vencimento.
   - Aviso (webhook) em `/api/asaas`, protegido por `ASAAS_WEBHOOK_TOKEN`: só diz qual cobrança mudou; a situação é lida na API.
   - Parcela com boleto aberto no Asaas não é apagada nem muda de valor (gatilho `proteger_boleto_asaas`, erro `boleto_asaas_aberto`):
-    cancela o boleto primeiro. Parcela ligada não recebe baixa à mão.
+    cancela o boleto primeiro. O preço do curso, com boleto aberto, só muda se o total bater com o pagamento. Parcela ligada não recebe baixa à mão.
   - Financeiro > Ajustes, "Conferir com o Asaas": mostra o que vai mudar, liga os boletos às parcelas pelo CPF, valor e vencimento e dá baixa
     nos pagos. Recebida aqui e aberta lá só aparece na lista, não muda.
   - Chaves: `node scripts/asaas-configurar.mjs` (a chave fica no .env.local sem o "$"; o tipo dela define testes ou produção).

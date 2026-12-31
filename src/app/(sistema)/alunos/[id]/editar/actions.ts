@@ -97,6 +97,25 @@ export async function salvarAluno(_: EstadoEdicao, fd: FormData): Promise<Estado
   return { erro: null, ok: true };
 }
 
+// Com boleto aberto no Asaas, o preço do curso só muda se o total continuar igual ao que está sendo cobrado.
+async function conferirPrecoComBoletos(supabase: Awaited<ReturnType<typeof createClient>>, matriculaId: string, preco: number): Promise<string | null> {
+  const { data: atual, error } = await supabase.from("matriculas").select("aluno_id, preco").eq("id", matriculaId).maybeSingle();
+  if (error) return erroBanco(error.code);
+  if (!atual || (atual.preco ?? 0) === preco) return null;
+  const [boletos, cursos, pagamentos] = await Promise.all([
+    supabase.from("parcelas").select("id", { count: "exact", head: true }).eq("aluno_id", atual.aluno_id).not("asaas_id", "is", null).is("pago_em", null),
+    supabase.from("matriculas").select("id, preco, status").eq("aluno_id", atual.aluno_id),
+    supabase.from("pagamentos").select("valor").eq("aluno_id", atual.aluno_id),
+  ]);
+  const falha = boletos.error ?? cursos.error ?? pagamentos.error;
+  if (falha) return erroBanco(falha.code);
+  if (!boletos.count) return null;
+  const total = (cursos.data ?? []).filter((m) => m.status !== "cancelado").reduce((s, m) => s + (m.id === matriculaId ? preco : (m.preco ?? 0)), 0);
+  const cobrado = (pagamentos.data ?? []).reduce((s, p) => s + p.valor, 0);
+  if (Math.round(total * 100) === Math.round(cobrado * 100)) return null;
+  return `Há boletos abertos no Asaas e o pagamento combinado é ${formatarMoeda(cobrado)}. Para mudar o preço, cancele os boletos na ficha, em Cursos, mude o preço e o pagamento e gere de novo.`;
+}
+
 export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<EstadoEdicao> {
   const matriculaId = id(fd, "matricula_id");
   // Situação não se escolhe: só Trancado, Abandono ou Cancelado. Fora isso, ela sai das datas de cada etapa (veja abaixo).
@@ -189,6 +208,9 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     data_prova: dataProva,
     ...(provaUnica ? { plataforma_senha_cifrada: null } : {}),
   };
+
+  const erroPreco = await conferirPrecoComBoletos(supabase, matriculaId, dados.preco ?? 0);
+  if (erroPreco) return { erro: erroPreco };
 
   // Senha: em branco mantém a atual; nova é cifrada. Trocar uma senha já salva exige a liberação dada ao confirmar
   // a própria senha de acesso (vale 10 minutos, só para esta matrícula e este usuário).
