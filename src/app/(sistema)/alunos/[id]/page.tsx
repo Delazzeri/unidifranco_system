@@ -90,7 +90,7 @@ async function Ficha({
       supabase
         .from("matriculas")
         .select(
-          "*, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome)",
+          "*, curso:cursos(nome, modalidade), habilitacao:habilitacoes(nome), polo:polos(nome), instituicao:instituicoes_certificadoras(nome), vendedor:vendedores(nome), repasse:repasses(valor, devolvido)",
         )
         .eq("aluno_id", id)
         .order("data_inicio"),
@@ -165,6 +165,7 @@ async function Ficha({
   });
   const whatsapp = aluno.telefone ? `https://api.whatsapp.com/send?phone=55${somenteDigitos(aluno.telefone)}` : null;
   const total = (matriculas ?? []).reduce((s, m) => s + (m.preco ?? 0), 0);
+  const repasses = (matriculas ?? []).flatMap((m) => (m.repasse && !m.repasse.devolvido && m.repasse.valor !== null ? [m.repasse] : []));
 
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -301,6 +302,7 @@ async function Ficha({
                 </h2>
                 <Linha rotulo="Polo" valor={m.polo?.nome} />
                 <Linha rotulo="Intermediadora" valor={m.instituicao?.nome} />
+                {m.repasse && <LinhaRepasse valor={m.repasse.valor} devolvido={m.repasse.devolvido} />}
                 <Linha rotulo="Certificadora" valor={m.instituicao_certificadora} />
                 <Linha rotulo="Vendedor" valor={m.vendedor?.nome} />
                 <Linha rotulo="Provas" valor={m.provas ? PROVAS[m.provas] : null} />
@@ -342,6 +344,7 @@ async function Ficha({
               <Linha key={m.id} rotulo={nomeDoCurso(m)} valor={formatarMoeda(m.preco)} />
             ))}
             <Linha rotulo="Total" valor={formatarMoeda(total)} forte />
+            {repasses.length > 0 && <LinhaRepasse valor={repasses.reduce((s, r) => s + (r.valor ?? 0), 0)} />}
             <h3 className="mt-2 font-semibold text-suave">{(pagamentos ?? []).length > 1 ? "Pagamentos" : "Pagamento"}</h3>
             {(pagamentos ?? []).length === 0 && <p className="text-suave">Forma de pagamento não informada.</p>}
             {(pagamentos ?? []).map((p) => (
@@ -641,6 +644,22 @@ function AvisoPendentes({ id, n }: { id: string; n: number }) {
       </svg>
       {n} documento{n > 1 ? "s" : ""} pendente{n > 1 ? "s" : ""}
     </Link>
+  );
+}
+
+// Quanto a escola paga à instituição. Só nesta tela: nunca na ficha impressa nem no ficha.pdf, que o aluno recebe.
+function LinhaRepasse({ valor, devolvido }: { valor: number | null; devolvido?: boolean }) {
+  return (
+    <div className="flex flex-wrap justify-between gap-x-3 print:hidden">
+      <span className="text-suave">Repasse à instituição</span>
+      {devolvido ? (
+        <span className="text-right font-semibold text-suave">Devolvido (cancelou em até 7 dias)</span>
+      ) : valor === null ? (
+        <span className="text-right font-semibold text-alerta">Sem valor definido</span>
+      ) : (
+        <span className="text-right font-semibold text-perigo tabular-nums">− {formatarMoeda(valor)}</span>
+      )}
+    </div>
   );
 }
 

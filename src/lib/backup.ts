@@ -20,6 +20,8 @@ const TABELAS: { nome: Tabela; ordem: string }[] = [
   { nome: "despesas", ordem: "id" },
   { nome: "despesas_fixas", ordem: "id" },
   { nome: "categorias_despesa", ordem: "nome" },
+  { nome: "repasses", ordem: "matricula_id" },
+  { nome: "repasse_valores", ordem: "id" },
   { nome: "documentos", ordem: "id" },
   { nome: "fotos_entrega", ordem: "id" },
   { nome: "tarefas_feitas", ordem: "id" },

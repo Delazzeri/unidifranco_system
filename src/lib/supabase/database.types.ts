@@ -1038,6 +1038,7 @@ export type Database = {
           boleto_condicoes: string | null
           boleto_primeira_parcela: string | null
           boleto_ultima_parcela: string | null
+          cancelado_em: string | null
           certificado_chegou_em: string | null
           certificado_solicitado_em: string | null
           curso_id: string
@@ -1073,6 +1074,7 @@ export type Database = {
           boleto_condicoes?: string | null
           boleto_primeira_parcela?: string | null
           boleto_ultima_parcela?: string | null
+          cancelado_em?: string | null
           certificado_chegou_em?: string | null
           certificado_solicitado_em?: string | null
           curso_id: string
@@ -1109,6 +1111,7 @@ export type Database = {
           boleto_condicoes?: string | null
           boleto_primeira_parcela?: string | null
           boleto_ultima_parcela?: string | null
+          cancelado_em?: string | null
           certificado_chegou_em?: string | null
           certificado_solicitado_em?: string | null
           curso_id?: string
@@ -1672,6 +1675,80 @@ export type Database = {
         }
         Relationships: []
       }
+      repasse_valores: {
+        Row: {
+          curso_id: string
+          id: string
+          instituicao_id: string
+          prova_unica: boolean
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          curso_id: string
+          id?: string
+          instituicao_id: string
+          prova_unica?: boolean
+          valor: number
+        }
+        Update: {
+          curso_id?: string
+          id?: string
+          instituicao_id?: string
+          prova_unica?: boolean
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repasse_valores_curso_id_fkey"
+            columns: ["curso_id"]
+            isOneToOne: false
+            referencedRelation: "cursos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repasse_valores_instituicao_id_fkey"
+            columns: ["instituicao_id"]
+            isOneToOne: false
+            referencedRelation: "instituicoes_certificadoras"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repasses: {
+        Row: {
+          devolvido: boolean
+          matricula_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          devolvido?: boolean
+          matricula_id: string
+          valor?: number | null
+        }
+        Update: {
+          devolvido?: boolean
+          matricula_id?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repasses_matricula_id_fkey"
+            columns: ["matricula_id"]
+            isOneToOne: true
+            referencedRelation: "matriculas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repasses_matricula_id_fkey"
+            columns: ["matricula_id"]
+            isOneToOne: true
+            referencedRelation: "pendencias"
+            referencedColumns: ["matricula_id"]
+          },
+        ]
+      }
       tarefas_feitas: {
         Row: {
           aluno_id: string
@@ -1833,6 +1910,7 @@ export type Database = {
           alunos: number | null
           origem_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       parcelas_lista: {
@@ -1896,6 +1974,17 @@ export type Database = {
             Args: { aluno: Json; matricula: Json; pagamentos: Json }
             Returns: string
           }
+      calcular_repasses: {
+        Args: {
+          p_aluno: string
+          p_inicio: string
+          p_instituicao: string
+          p_prova_unica: boolean
+          so_vazios: boolean
+        }
+        Returns: undefined
+      }
+      criar_lead_ex_aluno: { Args: { p_aluno: string }; Returns: undefined }
       definir_segredo_push: { Args: { valor: string }; Returns: undefined }
       dia_no_mes: { Args: { dia: number; mes: string }; Returns: string }
       excluir_aluno: { Args: { aluno: string; senha: string }; Returns: Json }
@@ -1912,6 +2001,7 @@ export type Database = {
         Args: { em?: string; ids: string[] }
         Returns: number
       }
+      metricas_financeiro: { Args: { ate: string; de: string }; Returns: Json }
       montar_parcelas: {
         Args: {
           p: Omit<
@@ -1921,11 +2011,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      nivel_curso: { Args: { nome: string }; Returns: number }
       painel_dashboard: {
         Args: { ate?: string; de?: string; polo?: string }
         Returns: Json
       }
-      metricas_financeiro: { Args: { ate: string; de: string }; Returns: Json }
       resumo_financeiro: { Args: { mes: string }; Returns: Json }
       salvar_despesa: {
         Args: {
@@ -1935,6 +2025,10 @@ export type Database = {
           repetir?: boolean
         }
         Returns: string
+      }
+      salvar_repasse_valores: {
+        Args: { instituicao: string; itens: Json }
+        Returns: undefined
       }
       salvar_taxas_cartao: { Args: { taxas: Json }; Returns: undefined }
       usuario_ativo: { Args: Record<PropertyKey, never>; Returns: boolean }

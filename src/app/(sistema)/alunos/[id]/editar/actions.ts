@@ -126,6 +126,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   const chegou = data(fd, "certificado_chegou_em");
   const agendada = data(fd, "retirada_agendada");
   const inicio = data(fd, "data_inicio");
+  const canceladoEm = especial === "cancelado" ? data(fd, "cancelado_em") : null;
   if (!matriculaId || !especial) return { erro: "Matrícula inválida." };
   const supabase = await createClient();
 
@@ -161,6 +162,7 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
   if (futuras.length) {
     return { erro: `A data de ${futuras.map(([, n]) => n).join(", ")} não pode ser depois de hoje. Preencha no dia em que acontecer.` };
   }
+  if (canceladoEm && (canceladoEm > hoje || canceladoEm < inicio)) return { erro: "A data do cancelamento precisa ficar entre a data do contrato e hoje." };
   if (retirada && !conclusao) return { erro: "Para informar a retirada do certificado, informe também a conclusão." };
   if (conclusao && conclusao < inicio) return { erro: "A conclusão não pode ser antes do contrato." };
   if (retirada && conclusao && retirada < conclusao) return { erro: "A retirada não pode ser antes da conclusão." };
@@ -191,6 +193,8 @@ export async function salvarMatricula(_: EstadoEdicao, fd: FormData): Promise<Es
     certificado_solicitado_em: solicitado,
     certificado_chegou_em: chegou,
     retirada_agendada: agendada,
+    // Em branco, o banco põe o dia de hoje.
+    cancelado_em: canceladoEm,
     polo_id: id(fd, "polo_id"),
     instituicao_id: instituicaoId,
     instituicao_certificadora: texto(fd, "instituicao_certificadora", 150),

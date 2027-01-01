@@ -16,6 +16,7 @@ const TABELAS: Record<string, string> = {
   exigencia_documentos: "Documento aceito",
   cursos: "Curso",
   placas: "Placa",
+  repasse_valores: "Valor de repasse",
   perfis: "Usuário",
 };
 

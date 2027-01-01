@@ -27,7 +27,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     ? await supabase.from("interessados").select("id, nome, telefone, curso_id, origem_id, origem_detalhe_id, origem_indicacao, indicado_por_id, vendedor_id, polo_id, proposta_parcelas, proposta_valor_parcela, proposta_formas").eq("id", idInteressado).in("situacao", [...ABERTAS]).maybeSingle()
     : { data: null };
   const ordem = { ascending: true } as const;
-  const [cursos, polos, instituicoes, vendedores, origens, bairros, habilitacoes, tipos, exigencias] = await Promise.all([
+  const [cursos, polos, instituicoes, vendedores, origens, bairros, habilitacoes, tipos, exigencias, repasses] = await Promise.all([
     supabase.from("cursos").select("id, nome, modalidade").eq("ativo", true).order("nome", ordem),
     supabase.from("polos").select("id, nome").eq("ativo", true).order("nome", ordem),
     supabase.from("instituicoes_certificadoras").select("id, nome, tem_plataforma, tem_prova_unica").eq("ativo", true).order("nome", ordem),
@@ -38,6 +38,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
     supabase.from("habilitacoes").select("id, curso_id, nome").eq("ativo", true).order("nome", ordem),
     supabase.from("tipos_documento").select("id, nome").order("nome", ordem),
     carregarExigencias(supabase),
+    supabase.from("repasse_valores").select("instituicao_id, curso_id, prova_unica, valor"),
   ]);
 
   return (
@@ -47,6 +48,7 @@ async function Carregar({ searchParams }: { searchParams: Promise<Record<string,
       polos={polos.data ?? []}
       instituicoes={instituicoes.data ?? []}
       vendedores={vendedores.data ?? []}
+      repasses={repasses.data ?? []}
       origens={origens.data ?? []}
       habilitacoes={habilitacoes.data ?? []}
       tipos={tipos.data ?? []}

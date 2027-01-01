@@ -15,6 +15,7 @@ export type Resumo = {
   conferir_n: number;
   sem_data_n: number;
   despesas_pagas: number;
+  repasses: number;
   despesas_abertas: number;
   despesas_vencidas_n: number;
   categorias: { nome: string; previsto: number; pago: number }[];
@@ -34,7 +35,8 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 export function PainelResumo({ r, mes }: { r: Resumo; mes: string }) {
   const taxas = r.recebido - r.liquido;
-  const saldo = r.liquido - r.despesas_pagas;
+  const saiu = r.despesas_pagas + r.repasses;
+  const saldo = r.liquido - saiu;
 
   const avisos = [
     r.atrasado_n > 0 && { href: "/financeiro/recebimentos?situacao=atrasada", texto: plural(r.atrasado_n, "parcela atrasada", "parcelas atrasadas"), valor: r.atrasado, cor: "text-perigo" },
@@ -55,7 +57,7 @@ export function PainelResumo({ r, mes }: { r: Resumo; mes: string }) {
           cor="text-sucesso"
           nota={taxas > 0 ? `${formatarMoeda(r.recebido)} menos ${formatarMoeda(taxas)} de taxas` : undefined}
         />
-        <Numero titulo="Saiu" valor={r.despesas_pagas} />
+        <Numero titulo="Saiu" valor={saiu} nota={r.repasses > 0 ? `${formatarMoeda(r.despesas_pagas)} de despesas e ${formatarMoeda(r.repasses)} de repasse` : undefined} />
         <Numero titulo={saldo < 0 ? "Faltou" : "Sobrou"} valor={Math.abs(saldo)} cor={saldo < 0 ? "text-perigo" : "text-marinho"} />
       </section>
 

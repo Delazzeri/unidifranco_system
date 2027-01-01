@@ -260,3 +260,22 @@ export async function salvarTaxas(fd: FormData): Promise<Resultado> {
   atualizar();
   return { erro: null };
 }
+
+/** Valores do repasse de uma instituição. Campo em branco = sem valor definido. */
+export async function salvarRepasses(instituicaoId: string, fd: FormData): Promise<Resultado> {
+  if (!UUID.test(instituicaoId)) return { erro: "Escolha a instituição." };
+  const itens: { curso_id: string; prova_unica: boolean; valor: number | null }[] = [];
+  for (const [chave, v] of fd.entries()) {
+    const [modo, curso] = chave.split("_");
+    if ((modo !== "plataforma" && modo !== "prova") || !UUID.test(curso ?? "")) continue;
+    const lido = String(v).trim();
+    const valor = lido ? lerMoeda(lido) : null;
+    if (lido && (valor === null || valor > 99_999_999)) return { erro: "Confira os valores: só números, como 240,00." };
+    itens.push({ curso_id: curso, prova_unica: modo === "prova", valor });
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("salvar_repasse_valores", { instituicao: instituicaoId, itens });
+  if (error) return { erro: FALHA };
+  atualizar();
+  return { erro: null };
+}

@@ -18,7 +18,7 @@ imprimir. Assinado pelo link, vai sozinho para a pasta do aluno no Drive e o Con
 1. Só o contrato vai para assinatura.
 2. Cada instituição intermediadora tem o seu modelo (a princípio; dito em 31/12/2026).
 3. O sistema preenche o modelo com os dados da ficha.
-4. Assinam Frank e o aluno.
+4. Assinam a escola (Frank) e o aluno contratante. Aluno menor de idade: o responsável legal entra como segunda assinatura (Frank e Glores, 01/01/2027).
 5. Assinado no papel: escanear na ficha (cartão Contrato), sem passar pela Assine Mais.
 6. Assinado pelo link: vai sozinho para a pasta do aluno e marca o Contrato como entregue.
 7. Nada sai para aluno sem clique da equipe. Lembrete automático sempre desligado.
@@ -40,8 +40,8 @@ imprimir. Assinado pelo link, vai sozinho para a pasta do aluno no Drive e o Con
 3. Aluno com cursos em instituições diferentes: um contrato para cada uma?
 4. Como Frank assina: a assinatura já vem no modelo ou ele assina cada contrato? (Em 95 das 100 solicitações consultadas só
    uma pessoa assinou.)
-5. Aluno menor de idade: quem assina? Sugestão a confirmar com o advogado da escola: 16 e 17 anos, aluno e responsável;
-   menos de 16, só o responsável. Exigiria guardar nome, CPF e contato do responsável, que a ficha não tem.
+5. Aluno menor de idade: respondido em 01/01/2027, o responsável legal assina junto com o aluno. A confirmar com o advogado da escola:
+   menos de 16 anos, só o responsável? Exige guardar nome, CPF e contato do responsável, que a ficha não tem.
 6. A Assine Mais pode mandar a mensagem ao aluno quando a equipe clicar, ou só o WhatsApp da escola?
 7. Bastam 10 contratos por mês? Já houve meses com 11, 13 e 14. Pelo site deles: Super, R$ 54, 20 por mês; Mega, R$ 110, 50.
 8. Dados que o contrato conhecido pede e a ficha não guarda (RG com emissão e órgão, estado civil, nome da mãe, rua e

@@ -20,7 +20,7 @@ export default function Page(props: PageProps<"/dashboard">) {
 }
 
 type Dados = {
-  totais: { matriculas: number; alunos: number; faturamento: number; ticket_medio: number; cancelados: number };
+  totais: { matriculas: number; alunos: number; faturamento: number; ticket_medio: number; cancelados: number; repasse: number; repasse_sem_valor: number };
   por_situacao: Record<string, number>;
   por_mes: { mes: string; matriculas: number; faturamento: number }[];
   por_curso: { nome: string; n: number }[];
@@ -140,7 +140,12 @@ async function Dashboard({ searchParams }: { searchParams: Promise<Record<string
       <section aria-label="Totais" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Numero rotulo="Matrículas" valor={d.totais.matriculas.toLocaleString("pt-BR")} nota={d.totais.cancelados ? `+ ${plural(d.totais.cancelados, "cancelada", "canceladas")}` : undefined} />
         <Numero rotulo="Alunos" valor={d.totais.alunos.toLocaleString("pt-BR")} />
-        <Numero rotulo="Faturamento" valor={real(Number(d.totais.faturamento))} />
+        <Numero
+          rotulo="Faturamento"
+          valor={real(Number(d.totais.faturamento))}
+          desconto={Number(d.totais.repasse) > 0 ? `− ${real(Number(d.totais.repasse))} de repasse` : undefined}
+          nota={d.totais.repasse_sem_valor > 0 ? `${plural(d.totais.repasse_sem_valor, "matrícula", "matrículas")} sem valor de repasse` : undefined}
+        />
         <Numero
           rotulo="Ticket médio"
           valor={real(Number(d.totais.ticket_medio))}
@@ -216,7 +221,7 @@ function explicarTicket(t: Dados["totais"]) {
     : de;
 }
 
-function Numero({ rotulo, valor, nota, explicacao }: { rotulo: string; valor: string; nota?: string; explicacao?: string }) {
+function Numero({ rotulo, valor, desconto, nota, explicacao }: { rotulo: string; valor: string; desconto?: string; nota?: string; explicacao?: string }) {
   if (explicacao) {
     // Explicação ao passar o mouse; no celular, ao tocar no cartão.
     return (
@@ -243,6 +248,7 @@ function Numero({ rotulo, valor, nota, explicacao }: { rotulo: string; valor: st
     <div className={`${painel} flex flex-col gap-1`}>
       <span className="text-sm font-semibold text-suave">{rotulo}</span>
       <span className="font-titulo text-2xl font-semibold text-marinho tabular-nums sm:text-3xl">{valor}</span>
+      {desconto && <span className="text-sm font-semibold text-perigo tabular-nums">{desconto}</span>}
       {nota && <span className="text-sm text-suave">{nota}</span>}
     </div>
   );

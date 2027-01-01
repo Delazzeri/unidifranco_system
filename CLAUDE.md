@@ -503,8 +503,8 @@ ASAAS_WEBHOOK_TOKEN=
 
 - Etapa 2 feita (31/12/2026, migration `financeiro_despesas_recebimentos`): grupo Financeiro no menu,
   visível para toda a equipe por enquanto: `/financeiro` (entrou, saiu e sobrou no mês), `/recebimentos`, `/despesas` e `/ajustes`.
-  Decisões do usuário: vendedor não tem comissão; repasse à instituição é por aluno (valor e momento a definir; por ora é uma categoria
-  de despesa lançada à mão); despesa com polo opcional ("Geral"); só boleto espera baixa, as outras formas entram como recebidas.
+  Decisões do usuário: vendedor não tem comissão; repasse à instituição é por aluno (ver "Repasse às instituições",
+  01/01/2027); despesa com polo opcional ("Geral"); só boleto espera baixa, as outras formas entram como recebidas.
   - `pagamentos` segue sendo o combinado; `parcelas` é o que entra de fato, criada só por gatilho em `pagamentos` (o app altera apenas
     `pago_em`, `conferir` e `taxa`). Editar pagamento altera a linha existente (`cruzarPagamentos` em `src/lib/financeiro.ts`), nunca
     apaga e recria: parcela recebida fica e o que falta é redividido. Boleto com parcela recebida não sai nem troca de forma.
@@ -517,7 +517,7 @@ ASAAS_WEBHOOK_TOKEN=
 
 - Etapa 3 publicada (31/12/2026, migration `asaas_boletos`; testada só na conta de testes; falta a chave da conta da escola na Vercel e o aviso): boletos pelo Asaas.
   Decisões do usuário: gerar por botão na ficha, depois de conferir; ligar os boletos que já existem no Asaas e dar baixa sozinho; sem
-  multa nem juros por enquanto; a equipe avisa o aluno pelo WhatsApp (cliente novo é criado com os avisos do Asaas desligados); aluno
+  multa nem juros enviados pelo sistema (valem os da conta do Asaas, ver 01/01/2027); a equipe avisa o aluno pelo WhatsApp (cliente novo é criado com os avisos do Asaas desligados); aluno
   cancelado: a ficha pergunta se quer cancelar os boletos abertos. Pix no boleto depende da conta do Asaas.
   - Uma cobrança por parcela (`externalReference` = id da parcela; `parcelas.asaas_id`, `asaas_link`, `tarifa`). Só o servidor fala com o
     Asaas (`src/lib/asaas.ts`); regras puras em `src/lib/asaas-regras.ts`. Vai para o Asaas só nome, CPF, valor e vencimento.
@@ -578,7 +578,7 @@ ASAAS_WEBHOOK_TOKEN=
     Marketing, por decisão do usuário). LTV = o que esses alunos já pagaram, líquido de taxas ÷ alunos novos. Régua dos dois: LTV/CAC 3 e 1.
   - Leads matriculados: 20% e 10%; ex-aluno fora do total, aparece por origem. Sobra sobre o que entrou: 20% e 0%.
   - Menos de 5 alunos novos, menos de 10 leads ou sem despesa paga: "Cedo para avaliar".
-  - Pendente do usuário: valor e momento do repasse à instituição, para descontar do LTV.
+  - O repasse à instituição (valor e momento) foi definido em 01/01/2027: ver "Repasse às instituições".
 
 - Ajustes do financeiro, "Custos fixos" (31/12/2026, pedido do usuário; era "Categorias de despesa"): lista `despesas_fixas` ativas com polo (ou Geral),
   valor e total por mês. Só o que tem o mesmo valor todo mês; luz e água, que variam, vão em Despesas. Nome escrito, sem lista. Novo repete
@@ -607,6 +607,19 @@ ASAAS_WEBHOOK_TOKEN=
   obrigatórios; a busca (Nominatim) aceita 1 consulta por segundo e só pelo botão, nunca a cada letra. Serviço gratuito, sem garantia: se sair do ar, trocar o fornecedor.
   Rendimento (pedido do usuário): `placas.origem_id` liga a placa à opção dela no tópico Placas de Como conheceu (uma opção, uma placa); o número do pino são os
   alunos dela (view `alunos_por_opcao`, mesma regra do Dashboard, todo o período). Opção sem lugar aparece em "Falta colocar no mapa"; placa nova pode criar a opção.
+
+- Repasse às instituições (01/01/2027, pedido do usuário; migration `repasses`): valor fixo por matrícula, por instituição, curso e modalidade, pago na
+  matrícula. Valores em Financeiro > Ajustes (`repasse_valores`); o de cada matrícula fica gravado em `repasses`, só por gatilho. Vale para todas as matrículas,
+  inclusive as antigas. **Nunca na ficha impressa nem no ficha.pdf** (o aluno não pode ver): por isso fica fora de `matriculas`.
+  - Aparece ao escolher a instituição (cadastro e edição), na ficha (aba Cursos), embaixo do Faturamento no Dashboard (-Y de repasse) e somado no "Saiu" do
+    Financeiro, no mês do contrato. Não vira conta em Despesas.
+  - Cancelou até o 7º dia depois da data do contrato (inclusive): volta (`devolvido`); depois se perde e continua contando (migration `repasse_setimo_dia`). `matriculas.cancelado_em` = dia do
+    cancelamento, corrigível em "Atualizar situação". Quem para de pagar não devolve.
+  - Fundamental e Médio separados no mesmo contrato (mesma instituição, modalidade e data) pagam o valor de "Médio e fundamental", metade em cada.
+  - Curso sem valor na tabela: "Sem valor definido"; ao preencher, as matrículas antigas sem valor são completadas. Mudar um valor não mexe nas antigas.
+  - Ftec e Unicorp não trabalham mais com a escola, mas continuam no cadastro (decisão do usuário).
+- Multa e juros dos boletos (01/01/2027): 2% e 10% ao mês, configurados na conta do Asaas. O sistema não envia `fine` nem `interest`: pela documentação, assim vale
+  a configuração da conta, e mandar vazio a apagaria. Sem desconto para quem paga antes; exceções caso a caso.
 
 ## Pendências para o usuário revisar (testar com alunos fictícios na Vercel e depois excluir)
 - Fase 6: "Enviar teste" chegando no iPhone, no computador e no Android; o 1º resumo das 9h chega uma vez só

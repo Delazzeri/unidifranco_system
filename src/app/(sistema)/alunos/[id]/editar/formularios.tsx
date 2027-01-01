@@ -12,6 +12,8 @@ import { EditorPagamentos, type LinhaPagamento } from "@/components/editor-pagam
 import { AvisoCpf } from "@/components/aviso-cpf";
 import { CampoCidade } from "@/components/campo-cidade";
 import { CampoSenha, propsSemSalvar } from "@/components/campo-senha";
+import { PreviaRepasse } from "@/components/previa-repasse";
+import type { ValorRepasse } from "@/lib/repasse";
 import { DataProva, EscolhaModalidade, useModalidade, type InstituicaoModalidade } from "@/components/modalidade";
 import { CampoLiberacao, CampoMeses, CamposPrazos, usePrazosPlataforma } from "@/components/prazos-plataforma";
 import { PROVAS, STATUS_MATRICULA, formatarCPF, formatarNome, formatarTelefone, hojeISO } from "@/lib/formatos";
@@ -157,7 +159,9 @@ export function FormMatricula({
   instituicoes,
   vendedores,
   parte,
+  repasses,
 }: {
+  repasses: ValorRepasse[];
   parte: "dados" | "situacao";
   matricula: Matricula;
   habilitacoes: Opcao[];
@@ -246,6 +250,13 @@ export function FormMatricula({
         {especial === "cancelado" && (
           <p className="text-sm text-perigo">Cancelado: o aluno sai das pendências e dos prazos, mas o cadastro fica guardado. Se houver boletos abertos no Asaas, a ficha pergunta se quer cancelar.</p>
         )}
+        {especial === "cancelado" && (
+          <label className={`${rotulo} max-w-xs`}>
+            Data do cancelamento
+            <CampoData name="cancelado_em" max={hoje} defaultValue={m.cancelado_em ?? hoje} className={campo} />
+            <span className="text-sm font-normal text-suave">Até 7 dias depois da data do contrato, o repasse à instituição volta. Depois, se perde.</span>
+          </label>
+        )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {modalidade.provaUnica ? (
             <DataProva provas={provas} defaultValue={m.data_prova} rotulo={rotulo} campo={campo} />
@@ -300,6 +311,15 @@ export function FormMatricula({
               </option>
             ))}
           </select>
+          {/* Só ao trocar: o valor já gravado (com a regra de Fundamental e Médio juntos) está na ficha. */}
+          {(modalidade.instituicaoId !== (m.instituicao_id ?? "") || modalidade.provaUnica !== m.prova_unica) && (
+            <PreviaRepasse
+              valores={repasses}
+              instituicaoId={modalidade.instituicaoId}
+              modo={modalidade.modo}
+              cursos={[{ id: m.curso_id, nome: m.curso?.nome ?? "", quantidade: 1 }]}
+            />
+          )}
         </label>
         <EscolhaModalidade modos={modalidade.modos} modo={modalidade.modo} aoMudar={modalidade.setModo} rotulo={rotulo} />
         <Selecao nome="vendedor_id" rotuloTexto="Vendedor" valor={m.vendedor_id} opcoes={vendedores} vazio="Não informado" />

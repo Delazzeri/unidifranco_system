@@ -14,6 +14,8 @@ import { GrupoPlataforma } from "@/components/prazos-plataforma";
 import { Dica, ICONES, Icone, botaoIconeLista } from "@/components/dica";
 import type { Exigencia } from "@/lib/exigencias";
 import { CampoSenha } from "@/components/campo-senha";
+import { PreviaRepasse } from "@/components/previa-repasse";
+import type { ValorRepasse } from "@/lib/repasse";
 import { DataProva, EscolhaModalidade, useModalidade, type InstituicaoModalidade, type Modo } from "@/components/modalidade";
 import { EditorPagamentos } from "@/components/editor-pagamentos";
 import { AvisoCpf, type SituacaoCpf } from "@/components/aviso-cpf";
@@ -151,6 +153,7 @@ function FormCadastroInterno({
   cursos,
   polos,
   instituicoes,
+  repasses,
   vendedores,
   origens,
   bairros,
@@ -164,6 +167,7 @@ function FormCadastroInterno({
   cursos: Curso[];
   polos: Opcao[];
   instituicoes: InstituicaoModalidade[];
+  repasses: ValorRepasse[];
   vendedores: Opcao[];
   origens: Origem[];
   bairros: { cidade: string; bairro: string }[];
@@ -1094,6 +1098,12 @@ function FormCadastroInterno({
                   </option>
                 ))}
               </select>
+              <PreviaRepasse
+                valores={repasses}
+                instituicaoId={modalidade.instituicaoId}
+                modo={modalidade.modo}
+                cursos={cursos.map((c) => ({ id: c.id, nome: c.nome, quantidade: quantidades[c.id] ?? 0 }))}
+              />
             </label>
             <EscolhaModalidade modos={modalidade.modos} modo={modalidade.modo} aoMudar={modalidade.setModo} rotulo={rotulo} />
             <label className={rotulo}>

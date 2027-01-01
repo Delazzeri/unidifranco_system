@@ -94,6 +94,7 @@ export async function criarBoleto(p: { cliente: string; parcelaId: string; valor
   const jaTem = await pedir<{ data: Cobranca[] }>("GET", `/payments?externalReference=${p.parcelaId}`);
   const antiga = jaTem.data.find((c) => !c.deleted && c.status !== "REFUNDED");
   if (antiga) return antiga;
+  // Sem `fine` e `interest` de propósito: valem a multa e os juros configurados na conta do Asaas (mandar vazio os apagaria).
   return pedir<Cobranca>("POST", "/payments", {
     customer: p.cliente,
     billingType: "BOLETO",
