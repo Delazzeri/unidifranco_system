@@ -240,6 +240,8 @@ ASAAS_WEBHOOK_TOKEN=
 - Registros (26/12/2026): planilha com todas as notificações (abertas, de todos os tipos, e feitas), da mais nova para a
   mais antiga pelo dia em que começaram (`tarefas_feitas.aviso_desde`, migration `fase4_tarefas_aviso_desde`). Status:
   nova (hoje), atrasada há X dias ou feita (quando e por quem). Busca por nome e filtros de tipo e status nas colunas.
+  Dentro do dia, pelo horário (01/01/2027, `src/lib/registros-ordem.ts`): a hora vem do histórico ou da criação do lembrete e aparece embaixo da data;
+  aviso do calendário (aniversário, prazo) ou data lançada em outro dia não tem hora e fica no fim do dia.
 - Atrasos (26/12/2026): aviso aberto conta dias desde que começou. Aniversário fica no sino até 3 dias depois
   (`ANIVERSARIO_DIAS_ABERTO`, só aniversários depois do cadastro do aluno) e então vira "Não feito" em Registros; os
   outros tipos ficam até serem resolvidos ou feitos. Aniversários sempre no topo do sino (29/12/2026), logo abaixo os lembretes; depois os atrasados, em vermelho; o balão volta a cada dia de

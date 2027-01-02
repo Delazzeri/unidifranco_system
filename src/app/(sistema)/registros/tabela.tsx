@@ -4,7 +4,7 @@ import Link from "next/link";
 import { contemPalavras } from "@/lib/busca";
 import { IconeWhatsApp } from "@/components/icone-whatsapp";
 import { useMemo, useState } from "react";
-import { formatarData, formatarDataHora } from "@/lib/formatos";
+import { FUSO, formatarData, formatarDataHora } from "@/lib/formatos";
 import { ANIVERSARIO_DIAS_ABERTO, LISTA_TIPOS_AVISO, TIPOS_AVISO, type TipoAviso } from "@/lib/notificacoes";
 
 export type Linha = {
@@ -15,6 +15,8 @@ export type Linha = {
   detalhe: string;
   /** Dia em que a notificação começou ("aaaa-mm-dd"). */
   desde: string;
+  /** Momento em que começou (ISO), quando se sabe; senão, null e fica no fim do dia. */
+  hora: string | null;
   situacao: { feito: true; em: string; por: string; whatsapp: boolean } | { feito: false; dias: number; naoFeito?: boolean };
 };
 
@@ -104,7 +106,10 @@ export function TabelaRegistros({ linhas }: { linhas: Linha[] }) {
           <tbody className="divide-y divide-[#eef1f6]">
             {filtradas.slice(0, limite).map((l) => (
               <tr key={l.chave} className="hover:bg-fundo/50">
-                <td className="px-3 py-2.5 whitespace-nowrap text-suave">{formatarData(l.desde)}</td>
+                <td className="px-3 py-2.5 whitespace-nowrap text-suave">
+                  {formatarData(l.desde)}
+                  {l.hora && <span className="block text-xs">{new Date(l.hora).toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" })}</span>}
+                </td>
                 <td className="px-3 py-2.5">{TIPOS_AVISO[l.tipo].rotulo}</td>
                 <td className="px-3 py-2.5">
                   {l.alunoId ? (
