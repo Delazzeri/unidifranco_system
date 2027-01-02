@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { formatarData, nomeDoCurso } from "@/lib/formatos";
+import { formatarData, nomeDoCurso, numeroMatricula } from "@/lib/formatos";
 import { painel, tituloPagina } from "@/components/estilos";
 import { EsqueletoPaineis } from "@/components/esqueleto";
 import { FiltrosCelular } from "@/components/filtros-celular";
@@ -39,7 +39,7 @@ async function Galeria({ searchParams }: { searchParams: Promise<Record<string, 
   const supabase = await createClient();
   const { data: arquivos } = await supabase
     .from("fotos_entrega")
-    .select("id, aluno_id, tipo, enviado_em, aluno:alunos(nome, matriculas(curso:cursos(nome), habilitacao:habilitacoes(nome)))")
+    .select("id, aluno_id, tipo, enviado_em, aluno:alunos(nome, matricula_numero, matriculas(curso:cursos(nome), habilitacao:habilitacoes(nome)))")
     .in("tipo", ["foto", "termo"])
     .order("enviado_em", { ascending: false });
 
@@ -53,6 +53,13 @@ async function Galeria({ searchParams }: { searchParams: Promise<Record<string, 
     }));
   const liberadas = fotos.filter((f) => comTermo.has(f.aluno_id));
   const semTermo = fotos.length - liberadas.length;
+  // Quem tem foto mas não tem o termo: um item por aluno, com quantas fotos.
+  const alunosSemTermo = [
+    ...fotos
+      .filter((f) => !comTermo.has(f.aluno_id))
+      .reduce((m, f) => m.set(f.aluno_id, { id: f.aluno_id, nome: f.aluno?.nome ?? "", numero: f.aluno?.matricula_numero ?? 0, n: (m.get(f.aluno_id)?.n ?? 0) + 1 }), new Map<string, { id: string; nome: string; numero: number; n: number }>())
+      .values(),
+  ].sort((a, b) => a.numero - b.numero);
 
   const meses = [...new Set(liberadas.map((f) => f.mes))].sort().reverse();
   const cursos = [...new Set(liberadas.flatMap((f) => f.cursos))].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -89,9 +96,21 @@ async function Galeria({ searchParams }: { searchParams: Promise<Record<string, 
         />
       )}
       {semTermo > 0 && (
-        <p className="text-sm font-semibold text-alerta">
-          {semTermo} foto{semTermo > 1 ? "s" : ""} sem termo de imagem não aparece{semTermo > 1 ? "m" : ""} aqui (não divulgar).
-        </p>
+        <div className="flex flex-col gap-1 text-sm">
+          <p className="font-semibold text-alerta">
+            {semTermo} foto{semTermo > 1 ? "s" : ""} sem termo de imagem não aparece{semTermo > 1 ? "m" : ""} aqui (não divulgar):
+          </p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+            {alunosSemTermo.map((a) => (
+              <li key={a.id}>
+                <Link href={`/alunos/${a.id}/editar?parte=situacao#entrega`} className="font-semibold text-marinho hover:underline">
+                  {numeroMatricula(a.numero)} · {a.nome}
+                </Link>
+                {a.n > 1 && <span className="text-suave"> ({a.n} fotos)</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {visiveis.length === 0 ? (
         <p className={`${painel} text-center text-suave`}>
@@ -113,6 +132,7 @@ async function Galeria({ searchParams }: { searchParams: Promise<Record<string, 
                   <Link href={`/alunos/${f.aluno_id}/editar?parte=situacao#entrega`} className="block truncate font-semibold text-marinho hover:underline">
                     {f.aluno?.nome}
                   </Link>
+                  <p className="text-sm text-suave">Matrícula {numeroMatricula(f.aluno?.matricula_numero ?? 0)}</p>
                   <p className="truncate text-sm text-suave">
                     {f.cursos.join(", ")} · {formatarData(f.enviado_em)}
                   </p>
